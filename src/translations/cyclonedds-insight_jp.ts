@@ -1290,6 +1290,84 @@
     <message id="config.network.copy.address">
         <translation>コピー</translation>
     </message>
+    <message id="listener.replay.export">
+        <translation>記録／リプレイをエクスポート…</translation>
+    </message>
+    <message id="listener.replay.import">
+        <translation>記録／リプレイをインポート…</translation>
+    </message>
+    <message id="listener.tree">
+        <translation>ツリー表示</translation>
+    </message>
+    <message id="listener.watch.add">
+        <translation>ウォッチリストに追加</translation>
+    </message>
+    <message id="listener.watch.remove">
+        <translation>ウォッチリストから削除</translation>
+    </message>
+    <message id="listener.watch.clear">
+        <translation>ウォッチリストをクリア</translation>
+    </message>
+    <message id="listener.error.format">
+        <translation>テスタープリセットまたは記録のJSONオブジェクトが必要です</translation>
+    </message>
+    <message id="listener.error.preset">
+        <translation>無効なプリセット</translation>
+    </message>
+    <message id="listener.error.preset.id">
+        <translation>プリセットIDが無効または重複しています</translation>
+    </message>
+    <message id="listener.error.metadata">
+        <translation>ドメイン、トピック、QoSのメタデータが無効です</translation>
+    </message>
+    <message id="listener.error.messages">
+        <translation>メッセージ一覧が無効です</translation>
+    </message>
+    <message id="listener.error.message">
+        <translation>プリセットのメッセージが無効です</translation>
+    </message>
+    <message id="listener.error.message.id">
+        <translation>メッセージIDが無効または重複しています</translation>
+    </message>
+    <message id="listener.error.types">
+        <translation>必要なIDLを先にインポートしてください: %1</translation>
+    </message>
+    <message id="listener.error.empty">
+        <translation>このファイルにはプリセットまたはシーケンスのステップがありません</translation>
+    </message>
+    <message id="listener.error.event">
+        <translation>シーケンスのステップが無効です</translation>
+    </message>
+    <message id="listener.error.reference">
+        <translation>シーケンスが不明なメッセージを参照しています</translation>
+    </message>
+    <message id="listener.error.timestamps">
+        <translation>シーケンスの待機時間は有限の非負の値で、2147483647 ms 以下である必要があります</translation>
+    </message>
+    <message id="listener.error.range">
+        <translation>シーケンスの選択または間隔が無効です</translation>
+    </message>
+    <message id="listener.error.timeout">
+        <translation>DDS 操作の待機がタイムアウトしました</translation>
+    </message>
+    <message id="listener.error.import">
+        <translation>プリセットまたは記録をインポートできません: %1</translation>
+    </message>
+    <message id="listener.error.reader">
+        <translation>リーダーのメタデータがありません</translation>
+    </message>
+    <message id="listener.error.samples">
+        <translation>リスナーに有効なサンプルがありません</translation>
+    </message>
+    <message id="listener.error.export">
+        <translation>リプレイをエクスポートできません: %1</translation>
+    </message>
+    <message id="listener.error.union">
+        <translation>プリセットのデータツリーはunion値に対応していません</translation>
+    </message>
+    <message id="listener.error.writer">
+        <translation>シーケンスの Writer は利用できなくなりました</translation>
+    </message>
     <message id="entity.endpoints">
         <translation>エンドポイント</translation>
     </message>
@@ -1313,6 +1391,69 @@
     </message>
     <message id="node.view.zoom">
         <translation>ズーム</translation>
+    </message>
+    <message id="tester.sequence.select.all">
+        <translation>すべて選択</translation>
+    </message>
+    <message id="tester.sequence.deselect.all">
+        <translation>すべて選択解除</translation>
+    </message>
+    <message id="tester.sequence.selected.count">
+        <translation>%2 件中 %1 件を選択</translation>
+    </message>
+    <message id="tester.sequence.send.single">
+        <translation>ステップを送信</translation>
+    </message>
+    <message id="tester.sequence.delay">
+        <translation>待機時間 (ms)</translation>
+    </message>
+    <message id="tester.sequence.move.up">
+        <translation>ステップを上へ移動</translation>
+    </message>
+    <message id="tester.sequence.move.down">
+        <translation>ステップを下へ移動</translation>
+    </message>
+    <message id="tester.sequence.timing">
+        <translation>シーケンスの待機時間を使用</translation>
+    </message>
+    <message id="tester.sequence.fixed.interval">
+        <translation>固定間隔</translation>
+    </message>
+    <message id="tester.sequence.interval">
+        <translation>間隔 (ms)</translation>
+    </message>
+    <message id="tester.sequence.stop">
+        <translation>停止</translation>
+    </message>
+    <message id="tester.sequence.play">
+        <translation>再生</translation>
+    </message>
+    <message id="tester.sequence.preparing">
+        <translation>Writer を準備中…</translation>
+    </message>
+    <message id="tester.sequence.finishing">
+        <translation>実行中の DDS 操作の完了を待機中…</translation>
+    </message>
+    <message id="tester.sequence.progress">
+        <translation>%2 ステップ中 %1 ステップが完了</translation>
+    </message>
+    <message id="tester.sequence.error">
+        <translation>シーケンスの再生に失敗しました: %1</translation>
+    </message>
+    <message id="tester.sequence.busy">
+        <translation>プリセットを変更する前にシーケンスの再生を停止してください。</translation>
+    </message>
+    <message id="tester.sequence.repeat">
+        <translation>繰り返す</translation>
+    </message>
+    <message id="preset.io.import">
+        <translation>プリセットと記録をインポート中...</translation>
+    </message>
+    <message id="preset.io.export">
+        <translation>プリセットと記録をエクスポート中...</translation>
+    </message>
+    <message id="preset.io.busy">
+        <translation>プリセットの処理またはシーケンスの再生が進行中です。</translation>
     </message>
 </context>
 </TS>

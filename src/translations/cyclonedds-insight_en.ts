@@ -1290,6 +1290,84 @@
     <message id="config.network.copy.address">
         <translation>Copy</translation>
     </message>
+    <message id="listener.replay.export">
+        <translation>Export Record/Replay…</translation>
+    </message>
+    <message id="listener.replay.import">
+        <translation>Import Record/Replay…</translation>
+    </message>
+    <message id="listener.tree">
+        <translation>Tree view</translation>
+    </message>
+    <message id="listener.watch.add">
+        <translation>Add to watchlist</translation>
+    </message>
+    <message id="listener.watch.remove">
+        <translation>Remove from watchlist</translation>
+    </message>
+    <message id="listener.watch.clear">
+        <translation>Clear watchlist</translation>
+    </message>
+    <message id="listener.error.format">
+        <translation>Expected a tester preset or recording JSON object</translation>
+    </message>
+    <message id="listener.error.preset">
+        <translation>Invalid preset</translation>
+    </message>
+    <message id="listener.error.preset.id">
+        <translation>Invalid or duplicate preset ID</translation>
+    </message>
+    <message id="listener.error.metadata">
+        <translation>Invalid domain, topic or QoS metadata</translation>
+    </message>
+    <message id="listener.error.messages">
+        <translation>Invalid messages list</translation>
+    </message>
+    <message id="listener.error.message">
+        <translation>Invalid preset message</translation>
+    </message>
+    <message id="listener.error.message.id">
+        <translation>Invalid or duplicate message ID</translation>
+    </message>
+    <message id="listener.error.types">
+        <translation>Import the required IDL first: %1</translation>
+    </message>
+    <message id="listener.error.empty">
+        <translation>No presets or sequence steps in this file</translation>
+    </message>
+    <message id="listener.error.event">
+        <translation>Invalid sequence step</translation>
+    </message>
+    <message id="listener.error.reference">
+        <translation>Sequence references an unknown message</translation>
+    </message>
+    <message id="listener.error.timestamps">
+        <translation>Sequence delays must be finite, nonnegative and at most 2147483647 ms</translation>
+    </message>
+    <message id="listener.error.range">
+        <translation>Invalid sequence selection or interval</translation>
+    </message>
+    <message id="listener.error.timeout">
+        <translation>Timed out waiting for a DDS operation</translation>
+    </message>
+    <message id="listener.error.import">
+        <translation>Cannot import presets or recording: %1</translation>
+    </message>
+    <message id="listener.error.reader">
+        <translation>Reader metadata is unavailable</translation>
+    </message>
+    <message id="listener.error.samples">
+        <translation>No valid samples in the listener</translation>
+    </message>
+    <message id="listener.error.export">
+        <translation>Cannot export replay: %1</translation>
+    </message>
+    <message id="listener.error.union">
+        <translation>Union values are not supported by the preset data tree</translation>
+    </message>
+    <message id="listener.error.writer">
+        <translation>Sequence writer is no longer available</translation>
+    </message>
     <message id="entity.endpoints">
         <translation>Endpoints</translation>
     </message>
@@ -1313,6 +1391,69 @@
     </message>
     <message id="node.view.zoom">
         <translation>Zoom</translation>
+    </message>
+    <message id="tester.sequence.select.all">
+        <translation>Select all</translation>
+    </message>
+    <message id="tester.sequence.deselect.all">
+        <translation>Deselect all</translation>
+    </message>
+    <message id="tester.sequence.selected.count">
+        <translation>%1 of %2 selected</translation>
+    </message>
+    <message id="tester.sequence.send.single">
+        <translation>Send step</translation>
+    </message>
+    <message id="tester.sequence.delay">
+        <translation>Delay (ms)</translation>
+    </message>
+    <message id="tester.sequence.move.up">
+        <translation>Move step up</translation>
+    </message>
+    <message id="tester.sequence.move.down">
+        <translation>Move step down</translation>
+    </message>
+    <message id="tester.sequence.timing">
+        <translation>Use sequence delays</translation>
+    </message>
+    <message id="tester.sequence.fixed.interval">
+        <translation>Fixed interval</translation>
+    </message>
+    <message id="tester.sequence.interval">
+        <translation>Interval (ms)</translation>
+    </message>
+    <message id="tester.sequence.stop">
+        <translation>Stop</translation>
+    </message>
+    <message id="tester.sequence.play">
+        <translation>Play</translation>
+    </message>
+    <message id="tester.sequence.preparing">
+        <translation>Preparing writers…</translation>
+    </message>
+    <message id="tester.sequence.finishing">
+        <translation>Waiting for the current DDS operation…</translation>
+    </message>
+    <message id="tester.sequence.progress">
+        <translation>%1 of %2 steps completed</translation>
+    </message>
+    <message id="tester.sequence.error">
+        <translation>Sequence playback failed: %1</translation>
+    </message>
+    <message id="tester.sequence.busy">
+        <translation>Stop sequence playback before changing presets.</translation>
+    </message>
+    <message id="tester.sequence.repeat">
+        <translation>Repeat</translation>
+    </message>
+    <message id="preset.io.import">
+        <translation>Importing presets and recording...</translation>
+    </message>
+    <message id="preset.io.export">
+        <translation>Exporting presets and recording...</translation>
+    </message>
+    <message id="preset.io.busy">
+        <translation>Another preset operation or sequence playback is in progress.</translation>
     </message>
 </context>
 </TS>

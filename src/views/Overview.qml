@@ -25,6 +25,7 @@ import "qrc:/src/views/selection_details"
 
 SplitView {
     id: overviewRoot
+    objectName: "overview"
     orientation: Qt.Horizontal
     handle: sidebarCollapsed ? collapsedSidebarHandle : expandedSidebarHandle
     property Component expandedSidebarHandle: ResizeHandle {
@@ -334,6 +335,7 @@ SplitView {
 
                 Rectangle {
                     id: sideBySideButton
+                    opacity: enabled ? 1 : 0.4
                     anchors.right: parent.right
                     anchors.rightMargin: 6
                     anchors.verticalCenter: parent.verticalCenter
@@ -624,7 +626,9 @@ SplitView {
             return splitStatistics
         if (index === 2)
             return splitTester
-        return splitListener
+        if (index === 3)
+            return splitListener
+        return false
     }
 
     function setSplitViewSelected(index, selected) {
@@ -634,7 +638,7 @@ SplitView {
             splitStatistics = selected
         else if (index === 2)
             splitTester = selected
-        else
+        else if (index === 3)
             splitListener = selected
     }
 
@@ -668,10 +672,7 @@ SplitView {
             }
         }
         splitModeActive = false
-        splitDetails = false
-        splitStatistics = false
-        splitTester = false
-        splitListener = false
+        clearSplitViews()
     }
 
     function clearSplitViews() {
@@ -702,12 +703,23 @@ SplitView {
         })
     }
 
+    function showTester(selectedIndex) {
+        bar.currentIndex = 2
+        if (multiViewEnabled) {
+            setSplitViewSelected(2, true)
+            resetSplitViewWidths()
+        }
+        testerView.selectPreset(selectedIndex)
+        Qt.callLater(function() { tabFlickable.revealTab(2) })
+    }
+
     function activateView(index) {
         if (multiViewEnabled) {
             toggleSplitView(index)
         } else {
             bar.currentIndex = index
         }
+        Qt.callLater(function() { tabFlickable.revealTab(index) })
     }
 
     function tabToggleToolTip(index) {
