@@ -30,6 +30,8 @@ TabButton {
     property bool paneIncluded: false
     property string paneToggleToolTip: ""
 
+    hoverEnabled: true
+
     leftInset: 0
     rightInset: 0
     topInset: 0
@@ -142,6 +144,8 @@ TabButton {
             text: control.tabText
             font.pixelSize: 16
             font.bold: control.checked
+            elide: Text.ElideMiddle
+            Layout.minimumWidth: 0
 
             Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
             Layout.leftMargin: control.tabIcon.length > 0 ? 8 : 16

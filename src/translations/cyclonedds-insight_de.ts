@@ -1290,6 +1290,84 @@
     <message id="config.network.copy.address">
         <translation>Kopieren</translation>
     </message>
+    <message id="listener.replay.export">
+        <translation>Record/Replay exportieren…</translation>
+    </message>
+    <message id="listener.replay.import">
+        <translation>Record/Replay importieren…</translation>
+    </message>
+    <message id="listener.tree">
+        <translation>Baumansicht</translation>
+    </message>
+    <message id="listener.watch.add">
+        <translation>Zur Watchliste hinzufügen</translation>
+    </message>
+    <message id="listener.watch.remove">
+        <translation>Aus Watchliste entfernen</translation>
+    </message>
+    <message id="listener.watch.clear">
+        <translation>Watchliste leeren</translation>
+    </message>
+    <message id="listener.error.format">
+        <translation>Tester-Preset oder Aufnahme als JSON-Objekt erwartet</translation>
+    </message>
+    <message id="listener.error.preset">
+        <translation>Ungültiges Preset</translation>
+    </message>
+    <message id="listener.error.preset.id">
+        <translation>Ungültige oder doppelte Preset-ID</translation>
+    </message>
+    <message id="listener.error.metadata">
+        <translation>Ungültige Domain-, Topic- oder QoS-Metadaten</translation>
+    </message>
+    <message id="listener.error.messages">
+        <translation>Ungültige Nachrichtenliste</translation>
+    </message>
+    <message id="listener.error.message">
+        <translation>Ungültige Preset-Nachricht</translation>
+    </message>
+    <message id="listener.error.message.id">
+        <translation>Ungültige oder doppelte Nachrichten-ID</translation>
+    </message>
+    <message id="listener.error.types">
+        <translation>Zuerst die erforderliche IDL importieren: %1</translation>
+    </message>
+    <message id="listener.error.empty">
+        <translation>Diese Datei enthält keine Presets oder Sequenzschritte</translation>
+    </message>
+    <message id="listener.error.event">
+        <translation>Ungültiger Sequenzschritt</translation>
+    </message>
+    <message id="listener.error.reference">
+        <translation>Die Sequenz verweist auf eine unbekannte Nachricht</translation>
+    </message>
+    <message id="listener.error.timestamps">
+        <translation>Sequenzwartezeiten müssen endlich, nicht negativ und höchstens 2147483647 ms sein</translation>
+    </message>
+    <message id="listener.error.range">
+        <translation>Ungültige Sequenzauswahl oder ungültiger Zeitabstand</translation>
+    </message>
+    <message id="listener.error.timeout">
+        <translation>Zeitüberschreitung beim Warten auf einen DDS-Aufruf</translation>
+    </message>
+    <message id="listener.error.import">
+        <translation>Presets oder Aufnahme können nicht importiert werden: %1</translation>
+    </message>
+    <message id="listener.error.reader">
+        <translation>Reader-Metadaten sind nicht verfügbar</translation>
+    </message>
+    <message id="listener.error.samples">
+        <translation>Keine gültigen Samples im Listener</translation>
+    </message>
+    <message id="listener.error.export">
+        <translation>Replay kann nicht exportiert werden: %1</translation>
+    </message>
+    <message id="listener.error.union">
+        <translation>Union-Werte werden vom Preset-Datenbaum nicht unterstützt</translation>
+    </message>
+    <message id="listener.error.writer">
+        <translation>Der Sequenz-Writer ist nicht mehr verfügbar</translation>
+    </message>
     <message id="entity.endpoints">
         <translation>Endpunkte</translation>
     </message>
@@ -1313,6 +1391,69 @@
     </message>
     <message id="node.view.zoom">
         <translation>Zoom</translation>
+    </message>
+    <message id="tester.sequence.select.all">
+        <translation>Alle auswählen</translation>
+    </message>
+    <message id="tester.sequence.deselect.all">
+        <translation>Alle abwählen</translation>
+    </message>
+    <message id="tester.sequence.selected.count">
+        <translation>%1 von %2 ausgewählt</translation>
+    </message>
+    <message id="tester.sequence.send.single">
+        <translation>Schritt senden</translation>
+    </message>
+    <message id="tester.sequence.delay">
+        <translation>Wartezeit (ms)</translation>
+    </message>
+    <message id="tester.sequence.move.up">
+        <translation>Schritt nach oben verschieben</translation>
+    </message>
+    <message id="tester.sequence.move.down">
+        <translation>Schritt nach unten verschieben</translation>
+    </message>
+    <message id="tester.sequence.timing">
+        <translation>Zeitabstände der Sequenz verwenden</translation>
+    </message>
+    <message id="tester.sequence.fixed.interval">
+        <translation>Fester Zeitabstand</translation>
+    </message>
+    <message id="tester.sequence.interval">
+        <translation>Zeitabstand (ms)</translation>
+    </message>
+    <message id="tester.sequence.stop">
+        <translation>Stoppen</translation>
+    </message>
+    <message id="tester.sequence.play">
+        <translation>Abspielen</translation>
+    </message>
+    <message id="tester.sequence.preparing">
+        <translation>Writer werden vorbereitet…</translation>
+    </message>
+    <message id="tester.sequence.finishing">
+        <translation>Warten auf den laufenden DDS-Aufruf…</translation>
+    </message>
+    <message id="tester.sequence.progress">
+        <translation>%1 von %2 Schritten abgeschlossen</translation>
+    </message>
+    <message id="tester.sequence.error">
+        <translation>Sequenzwiedergabe fehlgeschlagen: %1</translation>
+    </message>
+    <message id="tester.sequence.busy">
+        <translation>Stoppen Sie die Sequenzwiedergabe, bevor Sie Presets ändern.</translation>
+    </message>
+    <message id="tester.sequence.repeat">
+        <translation>Wiederholen</translation>
+    </message>
+    <message id="preset.io.import">
+        <translation>Presets und Aufnahme werden importiert...</translation>
+    </message>
+    <message id="preset.io.export">
+        <translation>Presets und Aufnahme werden exportiert...</translation>
+    </message>
+    <message id="preset.io.busy">
+        <translation>Ein Preset-Vorgang oder eine Sequenzwiedergabe läuft bereits.</translation>
     </message>
 </context>
 </TS>

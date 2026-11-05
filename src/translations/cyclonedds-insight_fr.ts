@@ -1290,6 +1290,84 @@
     <message id="config.network.copy.address">
         <translation>Copier</translation>
     </message>
+    <message id="listener.replay.export">
+        <translation>Exporter un enregistrement/une relecture…</translation>
+    </message>
+    <message id="listener.replay.import">
+        <translation>Importer un enregistrement/une relecture…</translation>
+    </message>
+    <message id="listener.tree">
+        <translation>Vue arborescente</translation>
+    </message>
+    <message id="listener.watch.add">
+        <translation>Ajouter à la liste de surveillance</translation>
+    </message>
+    <message id="listener.watch.remove">
+        <translation>Retirer de la liste de surveillance</translation>
+    </message>
+    <message id="listener.watch.clear">
+        <translation>Vider la liste de surveillance</translation>
+    </message>
+    <message id="listener.error.format">
+        <translation>Un objet JSON de préréglage du testeur ou d’enregistrement est attendu</translation>
+    </message>
+    <message id="listener.error.preset">
+        <translation>Préréglage invalide</translation>
+    </message>
+    <message id="listener.error.preset.id">
+        <translation>ID de préréglage invalide ou en double</translation>
+    </message>
+    <message id="listener.error.metadata">
+        <translation>Métadonnées de domaine, de topic ou de QoS invalides</translation>
+    </message>
+    <message id="listener.error.messages">
+        <translation>Liste de messages invalide</translation>
+    </message>
+    <message id="listener.error.message">
+        <translation>Message de préréglage invalide</translation>
+    </message>
+    <message id="listener.error.message.id">
+        <translation>ID de message invalide ou en double</translation>
+    </message>
+    <message id="listener.error.types">
+        <translation>Importez d’abord l’IDL requis : %1</translation>
+    </message>
+    <message id="listener.error.empty">
+        <translation>Ce fichier ne contient aucun préréglage ni aucune étape de séquence</translation>
+    </message>
+    <message id="listener.error.event">
+        <translation>Étape de séquence invalide</translation>
+    </message>
+    <message id="listener.error.reference">
+        <translation>La séquence fait référence à un message inconnu</translation>
+    </message>
+    <message id="listener.error.timestamps">
+        <translation>Les délais de séquence doivent être finis, positifs ou nuls et ne pas dépasser 2147483647 ms</translation>
+    </message>
+    <message id="listener.error.range">
+        <translation>Sélection de séquence ou intervalle invalide</translation>
+    </message>
+    <message id="listener.error.timeout">
+        <translation>Délai d’attente d’une opération DDS dépassé</translation>
+    </message>
+    <message id="listener.error.import">
+        <translation>Impossible d’importer les préréglages ou l’enregistrement : %1</translation>
+    </message>
+    <message id="listener.error.reader">
+        <translation>Métadonnées du lecteur indisponibles</translation>
+    </message>
+    <message id="listener.error.samples">
+        <translation>Aucun échantillon valide dans le récepteur</translation>
+    </message>
+    <message id="listener.error.export">
+        <translation>Impossible d’exporter la relecture : %1</translation>
+    </message>
+    <message id="listener.error.union">
+        <translation>Les valeurs union ne sont pas prises en charge par l’arbre de données des préréglages</translation>
+    </message>
+    <message id="listener.error.writer">
+        <translation>Le writer de la séquence n’est plus disponible</translation>
+    </message>
     <message id="entity.endpoints">
         <translation>Points de terminaison</translation>
     </message>
@@ -1313,6 +1391,69 @@
     </message>
     <message id="node.view.zoom">
         <translation>Zoom</translation>
+    </message>
+    <message id="tester.sequence.select.all">
+        <translation>Tout sélectionner</translation>
+    </message>
+    <message id="tester.sequence.deselect.all">
+        <translation>Tout désélectionner</translation>
+    </message>
+    <message id="tester.sequence.selected.count">
+        <translation>%1 sur %2 sélectionnés</translation>
+    </message>
+    <message id="tester.sequence.send.single">
+        <translation>Envoyer cette étape</translation>
+    </message>
+    <message id="tester.sequence.delay">
+        <translation>Délai (ms)</translation>
+    </message>
+    <message id="tester.sequence.move.up">
+        <translation>Déplacer cette étape vers le haut</translation>
+    </message>
+    <message id="tester.sequence.move.down">
+        <translation>Déplacer cette étape vers le bas</translation>
+    </message>
+    <message id="tester.sequence.timing">
+        <translation>Utiliser les délais de la séquence</translation>
+    </message>
+    <message id="tester.sequence.fixed.interval">
+        <translation>Intervalle fixe</translation>
+    </message>
+    <message id="tester.sequence.interval">
+        <translation>Intervalle (ms)</translation>
+    </message>
+    <message id="tester.sequence.stop">
+        <translation>Arrêter</translation>
+    </message>
+    <message id="tester.sequence.play">
+        <translation>Lire</translation>
+    </message>
+    <message id="tester.sequence.preparing">
+        <translation>Préparation des writers…</translation>
+    </message>
+    <message id="tester.sequence.finishing">
+        <translation>Attente de la fin de l’opération DDS en cours…</translation>
+    </message>
+    <message id="tester.sequence.progress">
+        <translation>%1 étapes terminées sur %2</translation>
+    </message>
+    <message id="tester.sequence.error">
+        <translation>Échec de la lecture de la séquence : %1</translation>
+    </message>
+    <message id="tester.sequence.busy">
+        <translation>Arrêtez la lecture de la séquence avant de modifier les préréglages.</translation>
+    </message>
+    <message id="tester.sequence.repeat">
+        <translation>Répéter</translation>
+    </message>
+    <message id="preset.io.import">
+        <translation>Importation des préréglages et de l’enregistrement...</translation>
+    </message>
+    <message id="preset.io.export">
+        <translation>Exportation des préréglages et de l’enregistrement...</translation>
+    </message>
+    <message id="preset.io.busy">
+        <translation>Une opération sur les préréglages ou la lecture d’une séquence est déjà en cours.</translation>
     </message>
 </context>
 </TS>
