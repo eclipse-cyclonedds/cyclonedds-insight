@@ -126,7 +126,7 @@ class SequenceItem(QAbstractListModel):
             return
         row = len(self._steps)
         self.beginInsertRows(QModelIndex(), row, row)
-        self._steps.append({"message_id": dataItemId, "operation": "write", "delay_ms": 0})
+        self._steps.append({"message_id": dataItemId, "operation": "write", "delay_ms": 100})
         self._selected.add(row)
         self.endInsertRows()
         self.countChanged.emit()
