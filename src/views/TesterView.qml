@@ -1335,10 +1335,12 @@ Rectangle {
             }
         }
         Rectangle {
+            id: testerWriteActions
+            readonly property bool started: (testerRev, testerModel.getIsStarted(librariesCombobox.currentIndex))
             Layout.fillWidth: true
             Layout.preferredHeight: 46
             visible: testerModel.count > 0 && sequenceModel === null
-            enabled: !testerModel.playbackBusy && (testerRev, testerModel.getIsStarted(librariesCombobox.currentIndex))
+            enabled: !testerModel.playbackBusy
             radius: Constants.cardRadius
             color: listenerTabId.surfaceColor
             border.width: 1
@@ -1349,18 +1351,26 @@ Rectangle {
                 anchors.rightMargin: 8
                 spacing: 8
                 Button {
-                    text: qsTrId("general.write")
+                    text: testerWriteActions.started ? qsTrId("general.write") : qsTrId("general.start")
+                    highlighted: !testerWriteActions.started
                     font.bold: true
-                    onClicked: testerModel.writeData(librariesCombobox.currentIndex, currentDataIndex)
+                    onClicked: {
+                        if (testerWriteActions.started)
+                            testerModel.writeData(librariesCombobox.currentIndex, currentDataIndex)
+                        else
+                            testerModel.startItem(librariesCombobox.currentIndex)
+                    }
                 }
                 Item { Layout.fillWidth: true }
                 Button {
                     text: qsTrId("general.dispose")
+                    enabled: testerWriteActions.started
                     flat: true
                     onClicked: testerModel.disposeData(librariesCombobox.currentIndex, currentDataIndex)
                 }
                 Button {
                     text: qsTrId("general.unregister")
+                    enabled: testerWriteActions.started
                     flat: true
                     onClicked: testerModel.unregisterData(librariesCombobox.currentIndex, currentDataIndex)
                 }
