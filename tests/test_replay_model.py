@@ -232,6 +232,55 @@ class ReplayModelTest(unittest.TestCase):
         self.assertIsNone(tabs._loading)
         self.assertFalse(tabs.writerIds)
 
+    def _closed_tab_with_unacknowledged_writer(self):
+        tabs = ReplayTabsModel({0: self.thread}, self.handler, self.repo, ImmediateIo())
+        self.addCleanup(tabs.shutdown)
+        tester = TesterModel({0: self.thread}, self.handler, self.repo, presetIo=ImmediateIo(),
+                             excludedWriterIds=tabs.writerIds)
+        self.addCleanup(tester.sequencePlayback.shutdown)
+        tabs.loadFile(str(self.path))
+        session = tabs._sessions[0]
+        writer_id = next(iter(session.writerIds))
+        # Playback requested the writer, then failed (e.g. timeout) and stopped waiting.
+        session._startWriter(writer_id)
+        self.assertFalse(session.sequencePlayback.busy)
+        tabs.closeTab(0)
+        self.assertEqual(tabs.count, 0)
+        self.assertIn(writer_id, tabs.writerIds)
+        return tabs, tester, writer_id
+
+    def test_late_writer_of_closed_tab_is_deleted_instead_of_adopted_by_tester(self):
+        tabs, tester, writer_id = self._closed_tab_with_unacknowledged_writer()
+        deleted = self.thread.deleted.count(writer_id)
+        self.repo.newWriterSignal.emit(writer_id, 0, "test", "ReplaySample", {})
+        self.assertNotIn(writer_id, tester.items)
+        self.assertEqual(self.thread.deleted.count(writer_id), deleted + 1)
+        QCoreApplication.processEvents()
+        self.assertFalse(tabs.writerIds)
+        self.assertFalse(tabs._orphanStarts)
+
+    def test_failed_writer_of_closed_tab_is_forgotten(self):
+        tabs, tester, writer_id = self._closed_tab_with_unacknowledged_writer()
+        self.repo.endpointFailed.emit(writer_id, "failed")
+        QCoreApplication.processEvents()
+        self.assertFalse(tabs.writerIds)
+        self.assertFalse(tabs._orphanStarts)
+
+    def test_successful_load_reports_one_result_and_opens_one_tab(self):
+        tabs = ReplayTabsModel({0: self.thread}, self.handler, self.repo, ImmediateIo())
+        self.addCleanup(tabs.shutdown)
+        results, opened = [], []
+        tabs.opened.connect(opened.append)
+        original = ReplayModel._recordingDone
+        def record(session, *args):
+            session.loadFinished.connect(results.append)
+            original(session, *args)
+        with patch.object(ReplayModel, "_recordingDone", record):
+            self.assertTrue(tabs.loadFile(str(self.path)))
+        self.assertEqual(results, [True])
+        self.assertEqual(opened, [0])
+        self.assertIsNone(tabs._loading)
+
     def test_busy_session_rejects_loading_and_setting_changes(self):
         self.replay.loadFile(str(self.path))
         with patch.object(type(self.replay.sequencePlayback), "busy", new=property(lambda self: True)):

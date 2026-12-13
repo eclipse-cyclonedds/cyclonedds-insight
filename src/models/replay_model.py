@@ -12,7 +12,7 @@
 
 from pathlib import Path
 
-from PySide6.QtCore import QAbstractListModel, QModelIndex, Qt, Property, Signal, Slot, qtTrId
+from PySide6.QtCore import QAbstractListModel, QModelIndex, QTimer, Qt, Property, Signal, Slot, qtTrId
 
 from models.tester_model import TesterModel, WriterItem, SequenceItem
 from utils.preset_io import load_presets
@@ -22,7 +22,7 @@ from utils.sequence_utils import is_valid_playback_speed
 class ReplayModel(TesterModel):
     """Independent replay session using the shared preset format and playback engine."""
     metadataChanged = Signal()
-    loaded = Signal()
+    loadFinished = Signal(bool)
 
     def __init__(self, threads, dataModelHandler, datamodelRepoModel, presetIo=None):
         self.writerIds = set()
@@ -89,7 +89,8 @@ class ReplayModel(TesterModel):
         super()._importDone(result, error)
         imported = set(self.items) - previous
         if not imported:
-            return  # Keep the previous session when an import fails.
+            self.loadFinished.emit(False)  # Keep the previous session when an import fails.
+            return
         self._playback.clear()
         self.beginResetModel()
         for key in previous:
@@ -109,7 +110,7 @@ class ReplayModel(TesterModel):
         self._selectedSequence = 0
         self._filePath = path
         self.metadataChanged.emit()
-        self.loaded.emit()
+        self.loadFinished.emit(True)
 
     @Slot()
     def play(self):
@@ -119,7 +120,14 @@ class ReplayModel(TesterModel):
         self._playback.start(sequence, sequence.selectedRows, True, 100, speed=self._speed)
 
     def release(self):
-        """Release this session after pending DDS operations have acknowledged Stop."""
+        """Release this session after pending DDS operations have acknowledged Stop.
+
+        Returns the writers whose creation was requested but not yet
+        acknowledged. A failed or timed-out playback stops waiting for them,
+        but the DDS worker may still create them later.
+        """
+        unacknowledged = set(self._pendingStarts)
+        self._pendingStarts.clear()
         self._playback.shutdown()
         self._playback.clear()
         self.beginResetModel()
@@ -134,6 +142,7 @@ class ReplayModel(TesterModel):
         self.items.clear()
         self._sequences.clear()
         self.endResetModel()
+        return unacknowledged
 
 
 class ReplayTabsModel(QAbstractListModel):
@@ -155,6 +164,10 @@ class ReplayTabsModel(QAbstractListModel):
         self._closing = []
         self._loading = None
         self._collecting = False
+        # Writers of released sessions whose creation may still be acknowledged.
+        self._orphanStarts = set()
+        datamodelRepoModel.newWriterSignal.connect(self._orphanWriterCreated)
+        datamodelRepoModel.endpointFailed.connect(self._orphanWriterFailed)
 
     def rowCount(self, parent=QModelIndex()):
         return 0 if parent.isValid() else len(self._sessions)
@@ -190,21 +203,21 @@ class ReplayTabsModel(QAbstractListModel):
         self._loading = session
         session.operationError.connect(self.operationError.emit)
         session.playbackChanged.connect(self._sessionChanged)
-        session.loaded.connect(lambda: self._loaded(session))
-        session.importFinished.connect(lambda index: self._importFinished(session, index))
+        session.loadFinished.connect(lambda ok: self._loadFinished(session, ok))
         if not session.loadFile(path):
-            self._loading = None
-            session.deleteLater()
+            if self._loading is session:
+                self._loading = None
+                session.deleteLater()
             return False
         return True
 
-    def _importFinished(self, session, index):
-        if index < 0:
-            self._loading = None
-            session.deleteLater()
-
-    def _loaded(self, session):
+    def _loadFinished(self, session, ok):
+        if self._loading is not session:
+            return
         self._loading = None
+        if not ok:
+            session.deleteLater()
+            return
         row = len(self._sessions)
         self.writerIds.update(session.writerIds)
         self.beginInsertRows(QModelIndex(), row, row)
@@ -234,12 +247,31 @@ class ReplayTabsModel(QAbstractListModel):
             for session in self._closing[:]:
                 if not session.sequencePlayback.busy:
                     self._closing.remove(session)
-                    session.release()
-                    self.writerIds.difference_update(session.writerIds)
+                    orphans = session.release()
+                    self._orphanStarts.update(orphans)
+                    # Orphans stay excluded from the Tester until the DDS worker answers.
+                    self.writerIds.difference_update(session.writerIds - orphans)
                     session.deleteLater()
         finally:
             self._collecting = False
         self.changed.emit()
+
+    @Slot(str, int, str, str, object)
+    def _orphanWriterCreated(self, writer_id, domain, topic, typename, qos):
+        if writer_id not in self._orphanStarts:
+            return
+        self._orphanStarts.discard(writer_id)
+        if domain in self.threads:
+            self.threads[domain].deleteWriter(writer_id)
+        # Other receivers of this notification, such as the Tester, must still
+        # see the writer as excluded, so forget it only afterwards.
+        QTimer.singleShot(0, lambda: self.writerIds.discard(writer_id))
+
+    @Slot(str, str)
+    def _orphanWriterFailed(self, writer_id, error):
+        if writer_id in self._orphanStarts:
+            self._orphanStarts.discard(writer_id)
+            QTimer.singleShot(0, lambda: self.writerIds.discard(writer_id))
 
     @Slot()
     def shutdown(self):
