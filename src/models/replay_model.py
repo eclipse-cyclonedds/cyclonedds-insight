@@ -11,12 +11,12 @@
 """
 
 from pathlib import Path
-import math
 
 from PySide6.QtCore import QAbstractListModel, QModelIndex, Qt, Property, Signal, Slot, qtTrId
 
 from models.tester_model import TesterModel, WriterItem, SequenceItem
 from utils.preset_io import load_presets
+from utils.sequence_utils import is_valid_playback_speed
 
 
 class ReplayModel(TesterModel):
@@ -71,7 +71,7 @@ class ReplayModel(TesterModel):
 
     @speed.setter
     def speed(self, value):
-        if not self.playbackBusy and math.isfinite(value) and 0.1 <= value <= 10 and self._speed != value:
+        if not self.playbackBusy and is_valid_playback_speed(value) and self._speed != value:
             self._speed = value
             self.metadataChanged.emit()
 
@@ -86,7 +86,7 @@ class ReplayModel(TesterModel):
 
     def _recordingDone(self, result, error, path):
         previous = set(self.items)
-        super()._importDone(result, error, True)
+        super()._importDone(result, error)
         imported = set(self.items) - previous
         if not imported:
             return  # Keep the previous session when an import fails.

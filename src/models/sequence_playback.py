@@ -15,7 +15,7 @@ import time
 
 from PySide6.QtCore import QObject, Property, QTimer, Qt, Signal, Slot, qtTrId
 from loguru import logger as logging
-from utils.sequence_utils import SequenceMessage, sequence_steps
+from utils.sequence_utils import SequenceMessage, is_valid_playback_speed, sequence_steps
 
 
 class SequenceSender(QObject):
@@ -94,7 +94,7 @@ class SequencePlayback(QObject):
             rows = set(rows)
             if not rows or any(not 0 <= row < len(sequence.sequenceSteps) for row in rows) or not 1 <= interval <= 60000:
                 raise ValueError(qtTrId("listener.error.range"))
-            if not math.isfinite(speed) or not 0.1 <= speed <= 10:
+            if not is_valid_playback_speed(speed):
                 raise ValueError(qtTrId("listener.error.range"))
             type_snapshot = self.tester.dataModelHandler.getTypeSnapshot()
         except Exception as error:

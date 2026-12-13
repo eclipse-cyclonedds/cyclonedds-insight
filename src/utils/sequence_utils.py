@@ -17,9 +17,22 @@ from dataclasses import dataclass
 from PySide6.QtCore import qtTrId
 
 
+MIN_PLAYBACK_SPEED = 0.1
+MAX_PLAYBACK_SPEED = 10.0
+
+
+def is_valid_playback_speed(speed):
+    return isinstance(speed, (int, float)) and math.isfinite(speed) and MIN_PLAYBACK_SPEED <= speed <= MAX_PLAYBACK_SPEED
+
+
 @dataclass(frozen=True)
 class SequenceMessage:
-    """Read-only conversion input; contains no UI-owned Qt objects."""
+    """Conversion input for the DDS worker; contains no UI-owned Qt objects.
+
+    frozen only prevents rebinding the fields. root and type_snapshot are
+    shared with the GUI thread by reference, so neither side may mutate them
+    after the message has been created.
+    """
     topic_type: str
     root: dict
     type_snapshot: dict

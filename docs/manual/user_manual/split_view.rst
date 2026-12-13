@@ -32,8 +32,9 @@ Using Split View
 The final pane cannot be removed while split mode is active. Exit split mode to
 return to the normal single-tab view.
 
-Imported recordings are sequences in Tester. Place Tester beside Listener to
-play a recording and observe the resulting DDS messages at the same time.
+Each imported recording opens its own replay tab, which can be added to split
+mode like the other views. Place a replay tab beside Listener to play a recording
+and observe the resulting DDS messages at the same time.
 
 The ``Ctrl+5`` shortcut can also be used to enable or disable split mode.
 
