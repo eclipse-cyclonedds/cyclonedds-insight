@@ -3,6 +3,19 @@
 <TS version="2.1" language="zh_CN">
 <context>
     <name></name>
+    <message id="tester.preset.hide">
+        <translation>隐藏预设</translation>
+    </message>
+    <message id="tester.preset.unhide">
+        <translation>取消隐藏预设</translation>
+    </message>
+    <message id="tester.presets.show-hidden">
+        <translation>显示隐藏的预设</translation>
+    </message>
+    <message id="tester.export.hide-on-import">
+        <translation>导入时隐藏已导出的预设</translation>
+    </message>
+
     <message id="summary.overview">
         <translation>概览</translation>
     </message>

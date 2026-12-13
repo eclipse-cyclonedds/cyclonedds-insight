@@ -3,6 +3,19 @@
 <TS version="2.1" language="en">
 <context>
     <name></name>
+    <message id="tester.preset.hide">
+        <translation>Hide preset</translation>
+    </message>
+    <message id="tester.preset.unhide">
+        <translation>Unhide preset</translation>
+    </message>
+    <message id="tester.presets.show-hidden">
+        <translation>Show hidden presets</translation>
+    </message>
+    <message id="tester.export.hide-on-import">
+        <translation>Hide exported presets on import</translation>
+    </message>
+
     <message id="summary.overview">
         <translation>Overview</translation>
     </message>

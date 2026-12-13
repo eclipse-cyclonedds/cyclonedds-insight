@@ -3,6 +3,19 @@
 <TS version="2.1" language="ja_JP">
 <context>
     <name></name>
+    <message id="tester.preset.hide">
+        <translation>プリセットを非表示</translation>
+    </message>
+    <message id="tester.preset.unhide">
+        <translation>プリセットを再表示</translation>
+    </message>
+    <message id="tester.presets.show-hidden">
+        <translation>非表示のプリセットを表示</translation>
+    </message>
+    <message id="tester.export.hide-on-import">
+        <translation>エクスポートしたプリセットをインポート時に非表示にする</translation>
+    </message>
+
     <message id="summary.overview">
         <translation>概要</translation>
     </message>
