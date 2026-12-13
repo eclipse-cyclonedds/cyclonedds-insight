@@ -166,6 +166,7 @@ class ReplayTabsModel(QAbstractListModel):
         self._collecting = False
         # Writers of released sessions whose creation may still be acknowledged.
         self._orphanStarts = set()
+        self.presetIo.changed.connect(self.changed)
         datamodelRepoModel.newWriterSignal.connect(self._orphanWriterCreated)
         datamodelRepoModel.endpointFailed.connect(self._orphanWriterFailed)
 
@@ -193,6 +194,13 @@ class ReplayTabsModel(QAbstractListModel):
     def busy(self):
         return any(session.sequencePlayback.busy for session in self._sessions + self._closing)
 
+    @Property(bool, notify=changed)
+    def canLoad(self):
+        # Loading builds the session on the GUI thread, which would disturb the
+        # timing of a running playback; PresetIo.allowed covers that case.
+        allowed = getattr(self.presetIo, "allowed", lambda: True)
+        return self._loading is None and not self.presetIo.busy and allowed()
+
     @Slot(str, result=bool)
     def loadFile(self, path):
         if self._loading is not None or self.presetIo.busy:
@@ -204,10 +212,12 @@ class ReplayTabsModel(QAbstractListModel):
         session.operationError.connect(self.operationError.emit)
         session.playbackChanged.connect(self._sessionChanged)
         session.loadFinished.connect(lambda ok: self._loadFinished(session, ok))
+        self.changed.emit()
         if not session.loadFile(path):
             if self._loading is session:
                 self._loading = None
                 session.deleteLater()
+                self.changed.emit()
             return False
         return True
 
@@ -217,6 +227,7 @@ class ReplayTabsModel(QAbstractListModel):
         self._loading = None
         if not ok:
             session.deleteLater()
+            self.changed.emit()
             return
         row = len(self._sessions)
         self.writerIds.update(session.writerIds)

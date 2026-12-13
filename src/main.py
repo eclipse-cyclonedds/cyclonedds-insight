@@ -164,6 +164,8 @@ if __name__ == "__main__":
     presetIo.allowed = lambda: not testerModel.sequencePlayback.busy and not replayTabs.busy
     app.aboutToQuit.connect(testerModel.sequencePlayback.shutdown)
     app.aboutToQuit.connect(replayTabs.shutdown)
+    # Tester playback also blocks loading a recording (see ReplayTabsModel.canLoad).
+    testerModel.playbackChanged.connect(replayTabs.changed)
     participantRootItem = ParticipantTreeNode("Root")
     participantModel = ParticipantTreeModel(participantRootItem)
     shapesDemoModel = ShapesDemoModel()

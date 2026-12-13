@@ -281,6 +281,16 @@ class ReplayModelTest(unittest.TestCase):
         self.assertEqual(opened, [0])
         self.assertIsNone(tabs._loading)
 
+    def test_can_load_follows_shared_io_permission(self):
+        io = ImmediateIo()
+        blocked = [False]
+        io.allowed = lambda: not blocked[0]
+        tabs = ReplayTabsModel({0: self.thread}, self.handler, self.repo, io)
+        self.addCleanup(tabs.shutdown)
+        self.assertTrue(tabs.canLoad)
+        blocked[0] = True
+        self.assertFalse(tabs.canLoad)
+
     def test_busy_session_rejects_loading_and_setting_changes(self):
         self.replay.loadFile(str(self.path))
         with patch.object(type(self.replay.sequencePlayback), "busy", new=property(lambda self: True)):

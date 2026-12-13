@@ -42,7 +42,7 @@ Rectangle {
             Button {
                 objectName: "replayLoad"
                 text: qsTrId("replay.load")
-                enabled: !replayModel.playbackBusy
+                enabled: replayTabs.canLoad
                 onClicked: rootWindow.openReplayImport()
             }
         }
