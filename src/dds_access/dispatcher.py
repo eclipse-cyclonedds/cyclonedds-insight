@@ -124,8 +124,8 @@ class DispatcherThread(QThread):
                     raise RuntimeError(qtTrId("listener.error.writer"))
                 writer = self.writerData[id][1]
                 if isinstance(data, SequenceMessage):
-                    from module_handler import DataModelHandler
                     if self._sequenceTypeSnapshot is not data.type_snapshot:
+                        from module_handler import DataModelHandler
                         self._sequenceHandler = DataModelHandler.fromTypeSnapshot(data.type_snapshot)
                         self._sequenceTypeSnapshot = data.type_snapshot
                     data = self._sequenceHandler.sampleFromJson(data.topic_type, data.root)

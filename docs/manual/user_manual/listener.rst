@@ -86,12 +86,19 @@ receive timestamps as provenance. There is no separate ``replay`` section.
 For older Tester versions, ``sequence_items`` contains only Write steps.
 
 Use Import Record/Replay in the main menu, or File → Import Record/Replay on
-macOS. A successful import switches to Tester and selects the imported sequence;
-it never sends messages automatically. The normal Tester import accepts these
-files as well. There is no separate replay tab. Multiple recordings can be
-imported and selected as separate sequences in Tester.
+macOS. Each successful import opens its own replay tab named after the file; it
+never sends messages automatically. See the Tester chapter for playback in the
+replay tab.
 
-In the sequence editor, select the steps to play, choose sequence delays or a
+Because the file uses the tester preset format, the normal Tester import accepts
+it as well, for example to edit the recorded messages or to build new presets
+from them. The recording's writers are then hidden in the preset selector and
+its sequence is selected. Older Tester versions import the writers, all messages
+and a sequence with the recorded Write steps; Dispose steps, delays and the
+hidden state are ignored there. Files exported by older versions import as
+visible presets whose sequences contain Write steps without delays.
+
+In the Tester's sequence editor, select the steps to play, choose sequence delays or a
 fixed interval, then press Play. Use Edit sequence to change operations, delays
 and order. The first selected step is sent immediately. With sequence delays,
 skipping steps retains the elapsed time between the selected steps. A step's

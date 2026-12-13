@@ -479,7 +479,6 @@ class TesterModel(QAbstractListModel):
     selectionRequested = Signal(int)
     playbackChanged = Signal()
     importFinished = Signal(int)
-    recordingImported = Signal(int)
     exportFinished = Signal(bool)
 
     createEndpointFromTesterSignal = Signal(str, int, str, str, int, str, object, object)
@@ -1144,17 +1143,13 @@ class TesterModel(QAbstractListModel):
 
     @Slot(str, result=bool)
     def importJson(self, filePath):
-        return self._startImport([filePath], False)
+        return self._startImport([filePath])
 
     @Slot(list, result=bool)
     def importJsonFiles(self, paths):
-        return self._startImport(paths, False)
+        return self._startImport(paths)
 
-    @Slot(str, result=bool)
-    def importRecordReplay(self, filePath):
-        return self._startImport([filePath], True)
-
-    def _startImport(self, paths, recording):
+    def _startImport(self, paths):
         if self.playbackBusy or self._pendingStarts:
             self.operationError.emit(qtTrId("preset.io.busy"))
             return False
@@ -1163,10 +1158,10 @@ class TesterModel(QAbstractListModel):
         available = self._getAvailableDataReferences()
         used_ids = list(self.items)
         return self.presetIo.start("import", lambda progress, check:
-                                   load_presets(paths, recording, used_ids, available, progress, check),
-                                   lambda result, error: self._importDone(result, error, recording))
+                                   load_presets(paths, False, used_ids, available, progress, check),
+                                   lambda result, error: self._importDone(result, error))
 
-    def _importDone(self, result, error, recording):
+    def _importDone(self, result, error):
         selected_index = -1
         sequences = []
         try:
@@ -1200,8 +1195,6 @@ class TesterModel(QAbstractListModel):
             message = qtTrId("listener.error.import").replace("%1", str(failure))
             logging.error(message)
             self.operationError.emit(message)
-        if recording and selected_index >= 0:
-            self.recordingImported.emit(selected_index)
         self.importFinished.emit(selected_index)
 
     @Slot(str, int, result=bool)
