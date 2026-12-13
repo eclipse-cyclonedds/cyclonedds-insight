@@ -3,6 +3,31 @@
 <TS version="2.1" language="nl">
 <context>
     <name></name>
+    <message id="replay.close">
+        <translation>Opname sluiten</translation>
+    </message>
+    <message id="tab.replay">
+        <translation>Replay</translation>
+    </message>
+    <message id="replay.load">
+        <translation>Opname laden</translation>
+    </message>
+    <message id="replay.empty">
+        <translation>Geen opname geladen</translation>
+    </message>
+    <message id="replay.hint">
+        <translation>Laad een Record/Replay-bestand om het met de opgenomen tijdsintervallen af te spelen.</translation>
+    </message>
+    <message id="replay.sequence">
+        <translation>Sequentie</translation>
+    </message>
+    <message id="replay.ready">
+        <translation>%1 stappen klaar om af te spelen</translation>
+    </message>
+    <message id="replay.speed">
+        <translation>Snelheid</translation>
+    </message>
+
     <message id="tester.preset.hide">
         <translation>Preset verbergen</translation>
     </message>

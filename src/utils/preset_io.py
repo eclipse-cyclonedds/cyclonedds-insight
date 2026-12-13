@@ -78,7 +78,10 @@ class PresetIo(QObject):
         return self._progress
 
     def start(self, operation, function, callback):
-        if self.busy or self._closed or not self.allowed():
+        if self._closed:
+            return False
+        if self.busy or not self.allowed():
+            self.failed.emit(qtTrId("preset.io.busy"))
             return False
         self._operation, self._progress = operation, -1.0
         self._callback = callback
@@ -160,7 +163,7 @@ def save_json(path, document, check):
         raise
 
 
-def load_presets(paths, recording, used_ids, available, progress, check):
+def load_presets(paths, recording, used_ids, available, progress, check, remap_ids=False):
     """Validate/remap plain data on the worker; return descriptors for UI publication."""
     available = set(available)
     used_ids = set(used_ids) | available
@@ -186,7 +189,7 @@ def load_presets(paths, recording, used_ids, available, progress, check):
             source_id = preset.get("id", str(uuid.uuid4()))
             if not isinstance(source_id, str) or not source_id or source_id in references:
                 raise ValueError(qtTrId("listener.error.preset.id"))
-            writer_id = str(uuid.uuid4()) if source_id in used_ids else source_id
+            writer_id = str(uuid.uuid4()) if remap_ids or source_id in used_ids else source_id
             used_ids.add(writer_id)
             references[source_id] = writer_id
             domain, topic, typename, qos = (preset.get("domain_id", 0), preset.get("topic_name"),
@@ -208,7 +211,7 @@ def load_presets(paths, recording, used_ids, available, progress, check):
                 if (not isinstance(old_id, str) or not old_id or
                         (old_id in references and (index != 0 or old_id != source_id))):
                     raise ValueError(qtTrId("listener.error.message.id"))
-                message_id = writer_id if index == 0 else (str(uuid.uuid4()) if old_id in used_ids else old_id)
+                message_id = writer_id if index == 0 else (str(uuid.uuid4()) if remap_ids or old_id in used_ids else old_id)
                 used_ids.add(message_id)
                 references[old_id] = message_id
                 message["id"] = message_id
@@ -236,7 +239,7 @@ def load_presets(paths, recording, used_ids, available, progress, check):
             source_id = sequence.get("id", str(uuid.uuid4()))
             if not isinstance(source_id, str) or not source_id:
                 raise ValueError(qtTrId("listener.error.preset.id"))
-            sequence_id = str(uuid.uuid4()) if source_id in used_ids else source_id
+            sequence_id = str(uuid.uuid4()) if remap_ids or source_id in used_ids else source_id
             used_ids.add(sequence_id)
             sequence.pop("sequence_items", None)
             sequence.update(id=sequence_id, preset_name=sequence.get("preset_name", Path(path).stem), sequence_steps=steps)

@@ -390,6 +390,16 @@ class DataModelHandler(QObject):
         handler.customTypes = snapshot["customTypes"].copy()
         return handler
 
+    def sampleFromJson(self, topic_type, root):
+        """Convert on the calling worker, using only its own handler and tree."""
+        missing = set()
+        node = self.getRootNode(topic_type, missing)
+        if missing:
+            raise ValueError(qtTrId("listener.error.types").replace("%1", ", ".join(sorted(missing))))
+        tree = DataTreeModel(node)
+        tree.fromJson(root, self)
+        return tree.getDataObj()
+
     def sampleToJson(self, topic_type, sample, enum_names=False):
         """Convert a sample, optionally including enum labels for the listener."""
         missing = set()

@@ -25,6 +25,9 @@ TabButton {
     readonly property real minimumTabWidth: label.implicitWidth + 32
                                            + (tabIcon.length > 0 ? 26 : 0)
                                            + (paneToggleMode ? 30 : 0)
+                                           + (closable ? 32 : 0)
+    property bool closable: false
+    signal closeRequested()
     property bool showLeftSeparator: false
     property bool paneToggleMode: false
     property bool paneIncluded: false
@@ -146,13 +149,26 @@ TabButton {
             font.bold: control.checked
             elide: Text.ElideMiddle
             Layout.minimumWidth: 0
+            Layout.fillWidth: true
 
             Layout.alignment: Qt.AlignVCenter | Qt.AlignLeft
             Layout.leftMargin: control.tabIcon.length > 0 ? 8 : 16
         }
 
-        Item {
-            Layout.fillWidth: true
+        ToolButton {
+            objectName: "replayTabClose"
+            visible: control.closable
+            Layout.alignment: Qt.AlignVCenter
+            Layout.rightMargin: 6
+            Layout.preferredWidth: 22
+            Layout.preferredHeight: 22
+            text: "×"
+            font.pixelSize: 17
+            padding: 0
+            ToolTip.visible: hovered
+            ToolTip.text: qsTrId("replay.close")
+            Accessible.name: qsTrId("replay.close")
+            onClicked: control.closeRequested()
         }
 
         Rectangle {

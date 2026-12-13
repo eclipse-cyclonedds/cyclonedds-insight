@@ -3,6 +3,31 @@
 <TS version="2.1" language="fr">
 <context>
     <name></name>
+    <message id="replay.close">
+        <translation>Fermer l’enregistrement</translation>
+    </message>
+    <message id="tab.replay">
+        <translation>Replay</translation>
+    </message>
+    <message id="replay.load">
+        <translation>Charger un enregistrement</translation>
+    </message>
+    <message id="replay.empty">
+        <translation>Aucun enregistrement chargé</translation>
+    </message>
+    <message id="replay.hint">
+        <translation>Chargez un fichier Record/Replay pour le lire en respectant les intervalles enregistrés.</translation>
+    </message>
+    <message id="replay.sequence">
+        <translation>Séquence</translation>
+    </message>
+    <message id="replay.ready">
+        <translation>%1 étapes prêtes à être lues</translation>
+    </message>
+    <message id="replay.speed">
+        <translation>Vitesse</translation>
+    </message>
+
     <message id="tester.preset.hide">
         <translation>Masquer le préréglage</translation>
     </message>

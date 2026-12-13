@@ -78,6 +78,7 @@
         <file>src/views/errors/ErrorCenter.qml</file>
         <file>src/views/errors/ErrorsDialog.qml</file>
         <file>src/views/TesterView.qml</file>
+        <file>src/views/ReplayView.qml</file>
         <file>src/views/AboutView.qml</file>
         <file>src/views/updater/CheckForUpdates.qml</file>
         <file>src/views/ParticipantsOverview.qml</file>

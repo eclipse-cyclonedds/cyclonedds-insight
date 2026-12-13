@@ -498,12 +498,13 @@ class TesterModel(QAbstractListModel):
     untitiledSequenceCount = 1
     untitiledCount = 1
 
-    def __init__(self, threads, dataModelHandler, datamodelRepoModel, parent=QObject(), presetIo=None):
+    def __init__(self, threads, dataModelHandler, datamodelRepoModel, parent=QObject(), presetIo=None, excludedWriterIds=None):
         super().__init__()
         self.dataModelHandler = dataModelHandler
         self.datamodelRepoModel = datamodelRepoModel
         self.createEndpointFromTesterSignal.connect(self.datamodelRepoModel.createEndpointFromTester, Qt.ConnectionType.QueuedConnection)
         self.items = {}
+        self._excludedWriterIds = excludedWriterIds if excludedWriterIds is not None else set()
         self._visiblePresets = PresetVisibilityModel(self)
         self.threads = threads
         self.alreadyConnectedDomains = []
@@ -937,6 +938,8 @@ class TesterModel(QAbstractListModel):
 
     @Slot(str, int, str, str, object)
     def addWriter(self, id: str, domainId, topic_name, topic_type: str, qos):
+        if id in self._excludedWriterIds:
+            return
         self._pendingStarts.discard(id)
         if id in self._cancelledStarts:
             self._cancelledStarts.discard(id)
@@ -1088,9 +1091,11 @@ class TesterModel(QAbstractListModel):
                     tree.deleteLater()
             else:
                 item.deleteLater()
+        writerIds = [key for key, item in self.items.items() if isinstance(item, WriterItem)]
         self.items.clear()
-        for key in self.threads.keys():
-            self.threads[key].deleteAllWriters()
+        for thread in self.threads.values():
+            for writerId in writerIds:
+                thread.deleteWriter(writerId)
         self.endResetModel()
         self.countChanged.emit()
 

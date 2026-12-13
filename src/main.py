@@ -53,6 +53,7 @@ from models.endpoint_model import EndpointModel
 from models.datamodel_model.datamodel_model import DatamodelModel
 from models.datamodel_model.datamodel_proxy_model import DatamodelProxyModel
 from models.tester_model import TesterModel
+from models.replay_model import ReplayTabsModel
 from models.listener.listener_model import ListenerModel
 from models.listener.listener_proxy_model import ListenerProxyModel
 from models.listener.receiver_model import ReceiverModel
@@ -157,9 +158,12 @@ if __name__ == "__main__":
     listenerProxyModel = ListenerProxyModel()
     listenerProxyModel.setSourceModel(listenerModel)
 
-    testerModel = TesterModel(threads, dataModelHandler, datamodelRepoModel, presetIo=presetIo)
-    presetIo.allowed = lambda: not testerModel.sequencePlayback.busy
+    replayTabs = ReplayTabsModel(threads, dataModelHandler, datamodelRepoModel, presetIo=presetIo)
+    testerModel = TesterModel(threads, dataModelHandler, datamodelRepoModel, presetIo=presetIo,
+                             excludedWriterIds=replayTabs.writerIds)
+    presetIo.allowed = lambda: not testerModel.sequencePlayback.busy and not replayTabs.busy
     app.aboutToQuit.connect(testerModel.sequencePlayback.shutdown)
+    app.aboutToQuit.connect(replayTabs.shutdown)
     participantRootItem = ParticipantTreeNode("Root")
     participantModel = ParticipantTreeModel(participantRootItem)
     shapesDemoModel = ShapesDemoModel()
@@ -184,6 +188,7 @@ if __name__ == "__main__":
     engine.rootContext().setContextProperty("datamodelRepoModel", datamodelRepoModel)
     engine.rootContext().setContextProperty("datamodelRepoModelProxy", datamodelRepoModelProxy)
     engine.rootContext().setContextProperty("testerModel", testerModel)
+    engine.rootContext().setContextProperty("replayTabs", replayTabs)
     engine.rootContext().setContextProperty("presetIo", presetIo)
     engine.rootContext().setContextProperty("listenerModel", listenerModel)
     engine.rootContext().setContextProperty("listenerProxyModel", listenerProxyModel)
@@ -255,6 +260,7 @@ if __name__ == "__main__":
     shapesDemoModel.stop()
     logging.debug("Shutdown data model ...")
     testerModel.sequencePlayback.shutdown()
+    replayTabs.shutdown()
     presetIo.shutdown()
     datamodelRepoModel.shutdownEndpoints()
     logging.debug("Shutdown data ...")
