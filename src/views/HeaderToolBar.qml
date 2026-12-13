@@ -249,6 +249,7 @@ ToolBar {
                 }
                 MenuItem {
                     text: qsTrId("listener.replay.import")
+                    enabled: replayTabs.canLoad
                     onTriggered: rootWindow.openReplayImport()
                 }
                 MenuItem {
