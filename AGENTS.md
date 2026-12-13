@@ -42,6 +42,13 @@ in editable mode. Installing `requirements.txt` alone is insufficient.
   its virtual environment and dependency checkouts; it is not an incremental
   validation command. Its initial `rm -r ./deps &&` can also stop setup when
   `deps/` does not exist. Windows setup assumes fresh dependency directories.
+- Unit tests: `bash test.sh` or `.\test.bat`. They install `requirements-dev.txt`
+  (pytest, pytest-cov) into the environment and run pytest with coverage;
+  pass pytest arguments through, for example `bash test.sh tests/test_replay_model.py`.
+  `pytest.ini` puts `src/` and `tests/` on the import path and `tests/conftest.py`
+  selects the offscreen Qt platform. Add or update tests in `tests/` with
+  behavior changes and keep the suite passing; CI runs it on all three platforms
+  before packaging and publishes test results and coverage (`.coveragerc`).
 - The scripts require Python, Git, CMake, and a native compiler. Windows installer
   creation additionally requires Inno Setup. Consult `.azure/templates/build-insight.yml`
   for the full build sequence and platform packaging steps.

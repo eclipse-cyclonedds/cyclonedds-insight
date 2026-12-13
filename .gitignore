@@ -153,3 +153,7 @@ cython_debug/
 *.qm
 
 cyclonedds.xsd
+
+# Test results
+test-results.xml
+coverage.html

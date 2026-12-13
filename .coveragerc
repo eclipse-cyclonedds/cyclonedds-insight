@@ -1,0 +1,11 @@
+[run]
+source = src
+branch = true
+omit =
+    src/qrc_file.py
+    src/build_info.py
+
+[report]
+# src/ has folders without __init__.py; still report their untested files.
+include_namespace_packages = true
+skip_empty = true
