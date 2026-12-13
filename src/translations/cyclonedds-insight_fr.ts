@@ -3,6 +3,19 @@
 <TS version="2.1" language="fr">
 <context>
     <name></name>
+    <message id="tester.preset.hide">
+        <translation>Masquer le préréglage</translation>
+    </message>
+    <message id="tester.preset.unhide">
+        <translation>Afficher le préréglage</translation>
+    </message>
+    <message id="tester.presets.show-hidden">
+        <translation>Afficher les préréglages masqués</translation>
+    </message>
+    <message id="tester.export.hide-on-import">
+        <translation>Masquer les préréglages exportés lors de l’importation</translation>
+    </message>
+
     <message id="summary.overview">
         <translation>Vue d’ensemble</translation>
     </message>

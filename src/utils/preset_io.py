@@ -217,7 +217,8 @@ def load_presets(paths, recording, used_ids, available, progress, check):
                 index_by_id[message_id] = index
                 imported.append(message_id)
             preset.update(id=writer_id, domain_id=domain, topic_name=topic, topic_type=typename,
-                          qos=qos, messages=messages, ids=ids, names=names, index_by_id=index_by_id)
+                          qos=qos, messages=messages, ids=ids, names=names, index_by_id=index_by_id,
+                          hidden=recording or preset.get("hidden", False) is True)
             writers.append(preset)
         available.update(imported)
         if recording and not sequence_presets and imported:
@@ -239,6 +240,7 @@ def load_presets(paths, recording, used_ids, available, progress, check):
             used_ids.add(sequence_id)
             sequence.pop("sequence_items", None)
             sequence.update(id=sequence_id, preset_name=sequence.get("preset_name", Path(path).stem), sequence_steps=steps)
+            sequence["hidden"] = False if recording else sequence.get("hidden", False) is True
             sequence["selected"] = set(range(len(steps)))
             sequences.append(sequence)
     if not writers and not sequences:
@@ -274,7 +276,7 @@ def export_recording(path, samples, progress, check, writer_label, type_snapshot
         key = (reader.id, entry["replay"]["writer_identity"], reader.domainId, reader.topic_name,
                reader.topic_type, json.dumps(reader.qos, sort_keys=True))
         if key not in groups:
-            groups[key] = {"id": str(uuid.uuid4()), "preset_name": reader.topic_name, "description": "",
+            groups[key] = {"id": str(uuid.uuid4()), "preset_name": reader.topic_name, "description": "", "hidden": True,
                            "domain_id": reader.domainId, "topic_name": reader.topic_name,
                            "topic_type": reader.topic_type, "qos": reader.qos, "indices": []}
         group = groups[key]

@@ -10,7 +10,7 @@
  * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
 """
 
-from PySide6.QtCore import Qt, QModelIndex, QAbstractListModel, Qt, QByteArray, QStandardPaths, QFile, QDir, QThread, Property
+from PySide6.QtCore import Qt, QModelIndex, QAbstractListModel, Qt, QByteArray, QStandardPaths, QFile, QDir, QThread, Property, QSortFilterProxyModel
 from PySide6.QtCore import QObject, Signal, Slot, qtTrId
 from loguru import logger as logging
 import os
@@ -45,6 +45,7 @@ class SequenceItem(QAbstractListModel):
     def __init__(self, presetName, description="", parent=None):
         super().__init__(parent)
         self.presetName = presetName
+        self.hidden = False
         self.description = description
         self._steps = []
         self._selected = set()
@@ -287,6 +288,7 @@ class WriterItem:
             seen_ids.add(dataItemId)
         self._reindex()
         self.presetName = presetName
+        self.hidden = False
         self.description = description
         self.qos = qos
         self.isStarted = False
@@ -300,6 +302,7 @@ class WriterItem:
         item.qmlCode = item.pyCode = None
         item.presetName = preset.get("preset_name", item.topic_name)
         item.description = preset.get("description", "")
+        item.hidden = preset.get("hidden", False) is True
         item.qos = preset["qos"]
         item.isStarted = False
         item._serializedMessages = preset["messages"]
@@ -323,7 +326,7 @@ class WriterItem:
         # thread before the worker starts. Unopened messages need no Qt objects.
         return {"id": self.writerId, "domain_id": self.domainId, "topic_name": self.topic_name,
                 "topic_type": self.topic_type, "preset_name": self.presetName, "description": self.description,
-                "qos": self.qos, "messages": MessageSnapshots(self),
+                "hidden": self.hidden, "qos": self.qos, "messages": MessageSnapshots(self),
                 "ids": self.dataItemIds[:], "names": self.dataItemNames[:]}
 
     def getPresetName(self):
@@ -426,6 +429,39 @@ class WriterItem:
     def getIsStarted(self):
         return self.isStarted
 
+class PresetVisibilityModel(QSortFilterProxyModel):
+    showHiddenChanged = Signal()
+
+    def __init__(self, source):
+        super().__init__(source)
+        self._showHidden = False
+        self.setSourceModel(source)
+        self.setFilterRole(source.HiddenRole)
+
+    @Property(bool, notify=showHiddenChanged)
+    def showHidden(self):
+        return self._showHidden
+
+    @showHidden.setter
+    def showHidden(self, value):
+        if self._showHidden != value:
+            self._showHidden = value
+            self.invalidateFilter()
+            self.showHiddenChanged.emit()
+
+    def filterAcceptsRow(self, row, parent):
+        return self._showHidden or not self.sourceModel().data(
+            self.sourceModel().index(row, 0, parent), self.sourceModel().HiddenRole)
+
+    @Slot(int, result=int)
+    def sourceRow(self, row):
+        return self.mapToSource(self.index(row, 0)).row()
+
+    @Slot(int, result=int)
+    def visibleRow(self, row):
+        return self.mapFromSource(self.sourceModel().index(row, 0)).row()
+
+
 class TesterModel(QAbstractListModel):
 
     NameRole = Qt.UserRole + 1
@@ -435,6 +471,7 @@ class TesterModel(QAbstractListModel):
     DescriptionRole = Qt.UserRole + 5
     IsWriterRole = Qt.UserRole + 6
     IsStarted = Qt.UserRole + 7
+    HiddenRole = Qt.UserRole + 8
 
     showQml = Signal(str, str)
     countChanged = Signal()
@@ -467,6 +504,7 @@ class TesterModel(QAbstractListModel):
         self.datamodelRepoModel = datamodelRepoModel
         self.createEndpointFromTesterSignal.connect(self.datamodelRepoModel.createEndpointFromTester, Qt.ConnectionType.QueuedConnection)
         self.items = {}
+        self._visiblePresets = PresetVisibilityModel(self)
         self.threads = threads
         self.alreadyConnectedDomains = []
         self.pendingQosRequests = {}
@@ -479,6 +517,25 @@ class TesterModel(QAbstractListModel):
         self._playback = SequencePlayback(self)
         self._playback.operationError.connect(self.operationError.emit)
         self._playback.changed.connect(self._playbackChanged)
+
+    @Property(QObject, constant=True)
+    def visiblePresets(self):
+        return self._visiblePresets
+
+    @Slot(int, result=bool)
+    def isPresetHidden(self, row):
+        return 0 <= row < len(self.items) and list(self.items.values())[row].hidden
+
+    @Slot(int, bool)
+    def setPresetHidden(self, row, hidden):
+        if self.playbackBusy or not 0 <= row < len(self.items):
+            return
+        item = list(self.items.values())[row]
+        if item.hidden == hidden:
+            return
+        item.hidden = hidden
+        index = self.index(row)
+        self.dataChanged.emit(index, index, [self.HiddenRole])
 
     @Property(QObject, constant=True)
     def sequencePlayback(self):
@@ -572,6 +629,8 @@ class TesterModel(QAbstractListModel):
         itemId = list(self.items.keys())[row]
         item = self.items[itemId]
 
+        if role == self.HiddenRole:
+            return item.hidden
         if role == self.NameRole:
             return f"{item.getPresetName()}"
         if role == self.DataModelRole:
@@ -600,7 +659,8 @@ class TesterModel(QAbstractListModel):
             self.PresetNameRole: b'presetName',
             self.DescriptionRole: b'description',
             self.IsWriterRole: b'isWriter',
-            self.IsStarted: b'isStarted'
+            self.IsStarted: b'isStarted',
+            self.HiddenRole: b'hidden'
         }
 
     def rowCount(self, index: QModelIndex = QModelIndex()) -> int:
@@ -1117,6 +1177,7 @@ class TesterModel(QAbstractListModel):
             for preset in sequence_presets:
                 sequence = SequenceItem(preset["preset_name"], preset.get("description", ""), self)
                 sequences.append(sequence)
+                sequence.hidden = preset.get("hidden", False) is True
                 sequence._steps = preset["sequence_steps"]
                 sequence._selected = preset["selected"]
                 staged[preset["id"]] = sequence
@@ -1124,8 +1185,9 @@ class TesterModel(QAbstractListModel):
             self.items.update(staged)
             self.endResetModel()
             self.countChanged.emit()
-            selected = sequence_presets[0]["id"] if sequence_presets else writers[-1]["id"]
-            selected_index = list(self.items).index(selected)
+            preferred = [preset["id"] for preset in sequence_presets] + [preset["id"] for preset in reversed(writers)]
+            selected = next((key for key in preferred if not self.items[key].hidden), None)
+            selected_index = list(self.items).index(selected) if selected else -1
             self.selectionRequested.emit(selected_index)
         except Exception as failure:
             for sequence in sequences:
@@ -1138,16 +1200,18 @@ class TesterModel(QAbstractListModel):
         self.importFinished.emit(selected_index)
 
     @Slot(str, int, result=bool)
-    def exportJson(self, filePath, currentIndex):
+    @Slot(str, int, bool, result=bool)
+    def exportJson(self, filePath, currentIndex, hideOnImport=False):
         if not 0 <= currentIndex < len(self.items):
             return False
-        return self._startExport(filePath, [list(self.items)[currentIndex]])
+        return self._startExport(filePath, [list(self.items)[currentIndex]], hideOnImport)
 
     @Slot(str, result=bool)
-    def exportJsonAll(self, filePath):
-        return self._startExport(filePath, list(self.items))
+    @Slot(str, bool, result=bool)
+    def exportJsonAll(self, filePath, hideOnImport=False):
+        return self._startExport(filePath, list(self.items), hideOnImport)
 
-    def _startExport(self, filePath, ids):
+    def _startExport(self, filePath, ids, hideOnImport=False):
         if self.playbackBusy:
             self.operationError.emit(qtTrId("preset.io.busy"))
             return False
@@ -1165,10 +1229,11 @@ class TesterModel(QAbstractListModel):
             for key in export_ids:
                 item = self.items[key]
                 if isinstance(item, WriterItem):
-                    presets.append(item.exportSnapshot())
+                    presets.append(dict(item.exportSnapshot(), hidden=hideOnImport or item.hidden))
                 else:
                     sequences.append({"id": key, "preset_name": item.presetName,
-                                      "description": item.description, "sequence_steps": item.sequenceSteps})
+                                      "description": item.description, "hidden": hideOnImport or item.hidden,
+                                      "sequence_steps": item.sequenceSteps})
             return self.presetIo.start("export", lambda progress, check:
                                        export_presets(filePath, presets, sequences, progress, check),
                                        self._exportDone)
@@ -1208,7 +1273,7 @@ class TesterModel(QAbstractListModel):
             snapshot = item.exportSnapshot()
             messages = [dict(snapshot["messages"][index]) for index in range(item.getDataTreeModelCount())]
             duplicateDataItemIds = [newId] + [str(uuid.uuid4()) for _ in messages[1:]]
-            prepared = {**snapshot, "id": newId, "preset_name": newPresetName, "messages": messages,
+            prepared = {**snapshot, "id": newId, "preset_name": newPresetName, "messages": messages, "hidden": False,
                         "ids": duplicateDataItemIds, "names": item.getDataItemNames()[:],
                         "index_by_id": {value: index for index, value in enumerate(duplicateDataItemIds)}}
             self.beginResetModel()

@@ -34,7 +34,20 @@ configuration and all message data in the same file. Each writer is included onc
 
 Record/Replay exports can also be imported. Import Record/Replay in the main menu
 opens Tester and selects the imported sequence without sending any messages.
-Normal preset import supports the same format.
+Normal preset import supports the same format. Recording writers are hidden by
+default, leaving the imported sequence visible. Hidden writers remain available
+for sequence playback and editing.
+
+Use Preset actions > Hide preset to remove a preset from the selector. Enable
+Show hidden presets to include hidden entries (shown in italics), then select an
+entry and use Unhide preset to make it visible permanently. This also works if
+all presets are hidden. Hiding a writer does not stop it.
+
+Exports preserve each preset's hidden state. The export option Hide exported
+presets on import marks every exported preset, including sequence dependencies,
+as hidden without changing the current session. Export all includes hidden
+presets. Older files without a ``hidden`` flag are imported visibly. Importing
+through Import Record/Replay always hides writers and shows sequences.
 
 Import and export show a loading view immediately while the file is processed.
 Wait for completion before editing presets or starting playback. An import only

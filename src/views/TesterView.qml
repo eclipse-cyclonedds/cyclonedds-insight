@@ -35,32 +35,35 @@ Rectangle {
     property bool isPresetNameEditorVisible: false
     property int currentDataIndex: 0
     property int testerRev: 0
+    property int presetMappingRev: 0
     readonly property var playback: testerModel.sequencePlayback
     readonly property color surfaceColor: Constants.cardBackgroundColor(rootWindow.isDarkMode)
     readonly property color borderColor: Constants.designBorderColor(rootWindow.isDarkMode)
     readonly property color secondaryTextColor: Constants.secondaryTextColor(rootWindow.isDarkMode)
 
     function selectPreset(index) {
-        librariesCombobox.currentIndex = index
+        const visibleIndex = testerModel.visiblePresets.visibleRow(index)
+        librariesCombobox.currentIndex = visibleIndex >= 0 ? visibleIndex
+                : (librariesCombobox.count > 0 ? 0 : -1)
         isSequenceEditorVisible = false
         refreshCurrentModels()
     }
 
     function refreshCurrentModels() {
-        if (!testerModel || librariesCombobox.currentIndex < 0) {
+        if (!testerModel || librariesCombobox.currentSourceIndex < 0) {
             dataTreeModel = null
             sequenceModel = null
             currentDataIndex = 0
             return
         }
 
-        const dataItemCount = testerModel.getDataItemCount(librariesCombobox.currentIndex)
+        const dataItemCount = testerModel.getDataItemCount(librariesCombobox.currentSourceIndex)
         currentDataIndex = dataItemCount > 0
                 ? Math.min(currentDataIndex, dataItemCount - 1)
                 : 0
         // Empty QVariant returns become undefined in QML; keep model state nullable.
-        dataTreeModel = testerModel.getTreeModel(librariesCombobox.currentIndex, currentDataIndex) || null
-        sequenceModel = testerModel.getSequenceModel(librariesCombobox.currentIndex) || null
+        dataTreeModel = testerModel.getTreeModel(librariesCombobox.currentSourceIndex, currentDataIndex) || null
+        sequenceModel = testerModel.getSequenceModel(librariesCombobox.currentSourceIndex) || null
     }
 
     Connections {
@@ -74,6 +77,14 @@ Rectangle {
             testerRev++
             refreshCurrentModels()
         }
+    }
+
+    Connections {
+        target: testerModel.visiblePresets
+        function onRowsInserted() { presetMappingRev++ }
+        function onRowsRemoved() { presetMappingRev++ }
+        function onModelReset() { presetMappingRev++ }
+        function onShowHiddenChanged() { presetMappingRev++ }
     }
 
     ColumnLayout {
@@ -131,8 +142,8 @@ Rectangle {
                         text: qsTrId("tester.duplicate")
                         enabled: librariesCombobox.count > 0 && !testerModel.playbackBusy
                         onClicked: {
-                            testerModel.duplicatePreset(librariesCombobox.currentIndex)
-                            librariesCombobox.currentIndex = librariesCombobox.count - 1
+                            testerModel.duplicatePreset(librariesCombobox.currentSourceIndex)
+                            selectPreset(testerModel.count - 1)
                         }
                     }
 
@@ -140,7 +151,33 @@ Rectangle {
                         text: qsTrId("tester.create-sequence")
                         onClicked: {
                             testerModel.addSequence()
-                            librariesCombobox.currentIndex = librariesCombobox.count - 1
+                            selectPreset(testerModel.count - 1)
+                        }
+                    }
+
+                    MenuSeparator {}
+
+                    MenuItem {
+                        text: (testerRev, testerModel.isPresetHidden(librariesCombobox.currentSourceIndex))
+                              ? qsTrId("tester.preset.unhide") : qsTrId("tester.preset.hide")
+                        enabled: librariesCombobox.currentSourceIndex >= 0 && !testerModel.playbackBusy
+                        onClicked: {
+                            const row = librariesCombobox.currentSourceIndex
+                            testerModel.setPresetHidden(row, !testerModel.isPresetHidden(row))
+                            if (librariesCombobox.currentIndex < 0 && librariesCombobox.count > 0)
+                                librariesCombobox.currentIndex = 0
+                            refreshCurrentModels()
+                        }
+                    }
+
+                    MenuItem {
+                        text: qsTrId("tester.presets.show-hidden")
+                        checkable: true
+                        checked: testerModel.visiblePresets.showHidden
+                        onTriggered: {
+                            const row = librariesCombobox.currentSourceIndex
+                            testerModel.visiblePresets.showHidden = !testerModel.visiblePresets.showHidden
+                            selectPreset(row)
                         }
                     }
 
@@ -151,16 +188,16 @@ Rectangle {
                         enabled: librariesCombobox.count > 0 && !testerModel.playbackBusy
                         onClicked: {
                             exportPresetDialog.exportAll = false
-                            exportPresetDialog.open()
+                            exportOptionsDialog.open()
                         }
                     }
 
                     MenuItem {
                         text: qsTrId("tester.export.all")
-                        enabled: librariesCombobox.count > 0 && !testerModel.playbackBusy
+                        enabled: testerModel.count > 0 && !testerModel.playbackBusy
                         onClicked: {
                             exportPresetDialog.exportAll = true
-                            exportPresetDialog.open()
+                            exportOptionsDialog.open()
                         }
                     }
 
@@ -171,9 +208,9 @@ Rectangle {
                         enabled: librariesCombobox.count > 0 && !testerModel.playbackBusy
                         onClicked: {
                             const idx = librariesCombobox.currentIndex
-                            testerModel.deleteWriter(idx)
+                            testerModel.deleteWriter(librariesCombobox.currentSourceIndex)
                             if (librariesCombobox.count > 0)
-                                librariesCombobox.currentIndex = Math.max(0, idx - 1)
+                                librariesCombobox.currentIndex = Math.min(librariesCombobox.count - 1, Math.max(0, idx - 1))
                             else
                                 librariesCombobox.currentIndex = -1
                         }
@@ -181,7 +218,7 @@ Rectangle {
 
                     MenuItem {
                         text: qsTrId("tester.delete.all")
-                        enabled: librariesCombobox.count > 0 && !testerModel.playbackBusy
+                        enabled: testerModel.count > 0 && !testerModel.playbackBusy
                         onClicked: testerModel.deleteAllWriters()
                     }
                 }
@@ -220,7 +257,8 @@ Rectangle {
                         readonly property bool isMac: Qt.platform.os === "osx"
                         readonly property int popupOverlap: isMac ? 8 : 0
                         readonly property int popupInset: isMac ? 8 : 0
-                        model: testerModel
+                        model: testerModel.visiblePresets
+                        readonly property int currentSourceIndex: (presetMappingRev, testerModel.visiblePresets.sourceRow(currentIndex))
                         Layout.fillWidth: true
                         textRole: "name"
                         enabled: librariesCombobox.count > 0 && !testerModel.playbackBusy
@@ -250,7 +288,7 @@ Rectangle {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     clip: true
-                                    model: testerModel
+                                    model: testerModel.visiblePresets
                                     ScrollBar.vertical: ScrollBar {
                                         policy: ScrollBar.AsNeeded
                                     }
@@ -258,6 +296,7 @@ Rectangle {
                                     delegate: ItemDelegate {
                                         width: ListView.view.width
                                         text: model.name
+                                        font.italic: model.hidden
                                         visible: text.toLowerCase().includes(
                                             librariesCombobox.searchText.toLowerCase()
                                         )
@@ -281,11 +320,11 @@ Rectangle {
                             }
                         }
 
-                        onCurrentIndexChanged: {
+                        onCurrentSourceIndexChanged: {
                             currentDataIndex = 0
                             refreshCurrentModels()
-                            if (testerModel && currentIndex >= 0) {
-                                descriptionField.text = testerModel.getDescription(currentIndex)
+                            if (testerModel && currentSourceIndex >= 0) {
+                                descriptionField.text = testerModel.getDescription(currentSourceIndex)
                             } else {
                                 descriptionField.text = ""
                             }
@@ -320,7 +359,7 @@ Rectangle {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
-                    visible: testerModel.count > 0
+                    visible: librariesCombobox.currentSourceIndex >= 0
                              && listenerTabId.isPresetNameEditorVisible
 
                     Label {
@@ -330,12 +369,12 @@ Rectangle {
 
                     TextField {
                         id: presetNameField
-                        text: testerModel.count > 0 ? testerModel.getPresetName(librariesCombobox.currentIndex) : ""
+                        text: librariesCombobox.currentSourceIndex >= 0 ? testerModel.getPresetName(librariesCombobox.currentSourceIndex) : ""
                         placeholderText: qsTrId("tester.preset.name.placeholder")
                         Layout.fillWidth: true
                         onTextChanged: {
                             if (testerModel) {
-                                testerModel.setPresetName(librariesCombobox.currentIndex, presetNameField.text)
+                                testerModel.setPresetName(librariesCombobox.currentSourceIndex, presetNameField.text)
                             }
                         }
                     }
@@ -343,7 +382,7 @@ Rectangle {
 
                 ColumnLayout {
                     Layout.fillWidth: true
-                    visible: testerModel.count > 0
+                    visible: librariesCombobox.currentSourceIndex >= 0
                     spacing: 4
 
                     RowLayout {
@@ -355,31 +394,31 @@ Rectangle {
                             Layout.preferredHeight: 8
                             radius: 4
                             color: (testerRev, testerModel.getIsStarted(
-                                        librariesCombobox.currentIndex))
+                                        librariesCombobox.currentSourceIndex))
                                    ? Constants.successColor
                                    : Constants.errorColor
                         }
 
                         Label {
                             Layout.fillWidth: true
-                            text: testerModel.getDescriptionName(librariesCombobox.currentIndex)
+                            text: testerModel.getDescriptionName(librariesCombobox.currentSourceIndex)
                             wrapMode: Text.Wrap
                             font.bold: true
                         }
 
                         Button {
                             text: (testerRev, testerModel.getIsStarted(
-                                       librariesCombobox.currentIndex))
+                                       librariesCombobox.currentSourceIndex))
                                   ? qsTrId("general.stop")
                                   : qsTrId("general.start")
                             highlighted: !(testerRev, testerModel.getIsStarted(
-                                               librariesCombobox.currentIndex))
+                                               librariesCombobox.currentSourceIndex))
                             enabled: !testerModel.playbackBusy
                             onClicked: {
-                                if (testerModel.getIsStarted(librariesCombobox.currentIndex)) {
-                                    testerModel.stopItem(librariesCombobox.currentIndex)
+                                if (testerModel.getIsStarted(librariesCombobox.currentSourceIndex)) {
+                                    testerModel.stopItem(librariesCombobox.currentSourceIndex)
                                 } else {
-                                    testerModel.startItem(librariesCombobox.currentIndex)
+                                    testerModel.startItem(librariesCombobox.currentSourceIndex)
                                 }
                             }
                         }
@@ -405,11 +444,11 @@ Rectangle {
                                 anchors.rightMargin: 8
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: {
-                                    const description = (testerRev, testerModel.getDescription(librariesCombobox.currentIndex))
+                                    const description = (testerRev, testerModel.getDescription(librariesCombobox.currentSourceIndex))
                                     return description.length > 0 ? description : qsTrId("tester.description.placeholder")
                                 }
-                                opacity: (testerRev, testerModel.getDescription(librariesCombobox.currentIndex).length > 0) ? 1 : 0.55
-                                font.italic: (testerRev, testerModel.getDescription(librariesCombobox.currentIndex).length === 0)
+                                opacity: (testerRev, testerModel.getDescription(librariesCombobox.currentSourceIndex).length > 0) ? 1 : 0.55
+                                font.italic: (testerRev, testerModel.getDescription(librariesCombobox.currentSourceIndex).length === 0)
                                 elide: Text.ElideRight
                                 maximumLineCount: 1
                             }
@@ -476,8 +515,8 @@ Rectangle {
                             persistentSelection: true
 
                             onTextChanged: {
-                                if (visible && testerModel && librariesCombobox.currentIndex >= 0) {
-                                    testerModel.setDescription(librariesCombobox.currentIndex, text)
+                                if (visible && testerModel && librariesCombobox.currentSourceIndex >= 0) {
+                                    testerModel.setDescription(librariesCombobox.currentSourceIndex, text)
                                 }
                             }
                         }
@@ -487,7 +526,7 @@ Rectangle {
         }
 
         Item {
-            visible: testerModel.count > 0
+            visible: librariesCombobox.currentSourceIndex >= 0
             implicitHeight: 2
             implicitWidth: 1
         }
@@ -521,7 +560,7 @@ Rectangle {
                     orientation: ListView.Horizontal
                     spacing: 2
                     clip: true
-                    model: (testerRev, testerModel.getDataItemCount(librariesCombobox.currentIndex))
+                    model: (testerRev, testerModel.getDataItemCount(librariesCombobox.currentSourceIndex))
                     currentIndex: currentDataIndex
 
                     delegate: Rectangle {
@@ -560,7 +599,7 @@ Rectangle {
                             anchors.rightMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
                             visible: !tabNameEditor.visible
-                            text: (testerRev, testerModel.getDataItemName(librariesCombobox.currentIndex, index))
+                            text: (testerRev, testerModel.getDataItemName(librariesCombobox.currentSourceIndex, index))
                             font.bold: selected
                         }
 
@@ -574,7 +613,7 @@ Rectangle {
                             rightPadding: 6
 
                             function finishEditing() {
-                                testerModel.setDataItemName(librariesCombobox.currentIndex, index, text)
+                                testerModel.setDataItemName(librariesCombobox.currentSourceIndex, index, text)
                                 visible = false
                                 testerRev++
                             }
@@ -635,7 +674,7 @@ Rectangle {
                 implicitWidth: 26
                 implicitHeight: 26
                 onClicked: {
-                    const newIndex = testerModel.addDataItem(librariesCombobox.currentIndex)
+                    const newIndex = testerModel.addDataItem(librariesCombobox.currentSourceIndex)
                     if (newIndex >= 0) {
                         currentDataIndex = newIndex
                         testerRev++
@@ -674,7 +713,7 @@ Rectangle {
                 hoverEnabled: true
                 onClicked: {
                     const duplicateIndex = testerModel.duplicateDataItem(
-                                librariesCombobox.currentIndex, currentDataIndex)
+                                librariesCombobox.currentSourceIndex, currentDataIndex)
                     if (duplicateIndex >= 0) {
                         currentDataIndex = duplicateIndex
                         testerRev++
@@ -731,10 +770,10 @@ Rectangle {
             ToolButton {
                 implicitWidth: 26
                 implicitHeight: 26
-                enabled: (testerRev, testerModel.getDataItemCount(librariesCombobox.currentIndex) > 1)
+                enabled: (testerRev, testerModel.getDataItemCount(librariesCombobox.currentSourceIndex) > 1)
                 onClicked: {
                     currentDataIndex = testerModel.removeDataItem(
-                                librariesCombobox.currentIndex, currentDataIndex)
+                                librariesCombobox.currentSourceIndex, currentDataIndex)
                     testerRev++
                     refreshCurrentModels()
                 }
@@ -975,7 +1014,7 @@ Rectangle {
                                                 text: "▶"
                                                 Accessible.name: qsTrId("tester.sequence.send.single")
                                                 enabled: !testerModel.playbackBusy
-                                                onClicked: testerModel.sendSequenceStep(librariesCombobox.currentIndex,
+                                                onClicked: testerModel.sendSequenceStep(librariesCombobox.currentSourceIndex,
                                                                                        sequenceStepDelegate.index)
                                             }
                                         }
@@ -1236,7 +1275,7 @@ Rectangle {
                         anchors.leftMargin: 5
                         text: "+"
                         onClicked: {
-                            testerModel.addArrayItem(librariesCombobox.currentIndex,
+                            testerModel.addArrayItem(librariesCombobox.currentSourceIndex,
                                                      currentDataIndex,
                                                      treeView.index(row, column))
                         }
@@ -1248,7 +1287,7 @@ Rectangle {
                         anchors.leftMargin: 5
                         text: "-"
                         onClicked: {
-                            testerModel.removeArrayItem(librariesCombobox.currentIndex,
+                            testerModel.removeArrayItem(librariesCombobox.currentSourceIndex,
                                                         currentDataIndex,
                                                         treeView.index(row, column))
                         }
@@ -1311,7 +1350,7 @@ Rectangle {
                             if (currentPlayback && listenerTabId.playback.playing)
                                 listenerTabId.playback.stop()
                             else
-                                testerModel.playSequence(librariesCombobox.currentIndex,
+                                testerModel.playSequence(librariesCombobox.currentSourceIndex,
                                                          sequenceTiming.currentIndex === 0, fixedInterval.value,
                                                          repeatSequence.checked)
                         }
@@ -1336,10 +1375,10 @@ Rectangle {
         }
         Rectangle {
             id: testerWriteActions
-            readonly property bool started: (testerRev, testerModel.getIsStarted(librariesCombobox.currentIndex))
+            readonly property bool started: (testerRev, testerModel.getIsStarted(librariesCombobox.currentSourceIndex))
             Layout.fillWidth: true
             Layout.preferredHeight: 46
-            visible: testerModel.count > 0 && sequenceModel === null
+            visible: librariesCombobox.currentSourceIndex >= 0 && sequenceModel === null
             enabled: !testerModel.playbackBusy
             radius: Constants.cardRadius
             color: listenerTabId.surfaceColor
@@ -1356,9 +1395,9 @@ Rectangle {
                     font.bold: true
                     onClicked: {
                         if (testerWriteActions.started)
-                            testerModel.writeData(librariesCombobox.currentIndex, currentDataIndex)
+                            testerModel.writeData(librariesCombobox.currentSourceIndex, currentDataIndex)
                         else
-                            testerModel.startItem(librariesCombobox.currentIndex)
+                            testerModel.startItem(librariesCombobox.currentSourceIndex)
                     }
                 }
                 Item { Layout.fillWidth: true }
@@ -1366,15 +1405,30 @@ Rectangle {
                     text: qsTrId("general.dispose")
                     enabled: testerWriteActions.started
                     flat: true
-                    onClicked: testerModel.disposeData(librariesCombobox.currentIndex, currentDataIndex)
+                    onClicked: testerModel.disposeData(librariesCombobox.currentSourceIndex, currentDataIndex)
                 }
                 Button {
                     text: qsTrId("general.unregister")
                     enabled: testerWriteActions.started
                     flat: true
-                    onClicked: testerModel.unregisterData(librariesCombobox.currentIndex, currentDataIndex)
+                    onClicked: testerModel.unregisterData(librariesCombobox.currentSourceIndex, currentDataIndex)
                 }
             }
+        }
+    }
+
+    Dialog {
+        id: exportOptionsDialog
+        anchors.centerIn: parent
+        title: qsTrId("tester.preset.export")
+        modal: true
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        onOpened: hideOnImportCheck.checked = false
+        onAccepted: exportPresetDialog.open()
+
+        CheckBox {
+            id: hideOnImportCheck
+            text: qsTrId("tester.export.hide-on-import")
         }
     }
 
@@ -1390,9 +1444,9 @@ Rectangle {
         onAccepted: {
             var localPath = qmlUtils.toLocalFile(selectedFile);
             if (exportPresetDialog.exportAll) {
-                testerModel.exportJsonAll(localPath);
+                testerModel.exportJsonAll(localPath, hideOnImportCheck.checked);
             } else {
-                testerModel.exportJson(localPath, librariesCombobox.currentIndex);
+                testerModel.exportJson(localPath, librariesCombobox.currentSourceIndex, hideOnImportCheck.checked);
             }
         }
     }

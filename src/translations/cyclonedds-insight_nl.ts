@@ -3,6 +3,19 @@
 <TS version="2.1" language="nl">
 <context>
     <name></name>
+    <message id="tester.preset.hide">
+        <translation>Preset verbergen</translation>
+    </message>
+    <message id="tester.preset.unhide">
+        <translation>Preset zichtbaar maken</translation>
+    </message>
+    <message id="tester.presets.show-hidden">
+        <translation>Verborgen presets tonen</translation>
+    </message>
+    <message id="tester.export.hide-on-import">
+        <translation>Geëxporteerde presets bij import verbergen</translation>
+    </message>
+
     <message id="summary.overview">
         <translation>Overzicht</translation>
     </message>
