@@ -33,8 +33,14 @@ Features:
 
 1. Execute `build.sh` once to set up the project and dependencies.
 2. After the initial build or each code change you only need to run: `run.sh`.
+3. Run the unit tests with `test.sh`. It prints a coverage summary and writes
+   an HTML report to `htmlcov/`. Arguments are passed on to pytest, for example
+   `./test.sh tests/test_replay_model.py`.
 
 For windows use the `.bat` alternatives.
+
+The CI pipeline runs the unit tests on Linux, macOS and Windows before
+packaging and publishes the test results and the coverage report.
 
 ## How to build
 

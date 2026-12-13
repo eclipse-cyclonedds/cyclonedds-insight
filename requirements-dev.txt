@@ -1,0 +1,5 @@
+# Test tools; the application dependencies are in requirements.txt.
+# coverage is left to pytest-cov so that pip picks a release that supports
+# the running Python (CI uses 3.10).
+pytest==9.2.0
+pytest-cov==7.1.0
