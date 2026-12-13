@@ -12,16 +12,17 @@
 
 from pathlib import Path
 
-from PySide6.QtCore import QAbstractListModel, QModelIndex, QTimer, Qt, Property, Signal, Slot, qtTrId
+from PySide6.QtCore import QAbstractListModel, QModelIndex, QObject, QTimer, Qt, Property, Signal, Slot, qtTrId
 
 from models.tester_model import TesterModel, WriterItem, SequenceItem
 from utils.preset_io import load_presets
-from utils.sequence_utils import is_valid_playback_speed
 
 
 class ReplayModel(TesterModel):
     """Independent replay session using the shared preset format and playback engine."""
     metadataChanged = Signal()
+    # Step selection or timing mode changed.
+    timingChanged = Signal()
     loadFinished = Signal(bool)
 
     def __init__(self, threads, dataModelHandler, datamodelRepoModel, presetIo=None):
@@ -29,7 +30,9 @@ class ReplayModel(TesterModel):
         self._filePath = ""
         self._sequences = []
         self._selectedSequence = 0
-        self._speed = 1.0
+        # Fixed 100 ms spacing is the default; recorded timing is opt-in.
+        self._useRecordedTiming = False
+        self._interval = 100
         super().__init__(threads, dataModelHandler, datamodelRepoModel, presetIo=presetIo)
 
     @Slot(str, int, str, str, object)
@@ -60,20 +63,61 @@ class ReplayModel(TesterModel):
             self._playback.clear()
             self._selectedSequence = index
             self.metadataChanged.emit()
+            self.timingChanged.emit()
 
     @Property(int, notify=metadataChanged)
     def stepCount(self):
         return self._sequences[self._selectedSequence].count if self._sequences else 0
 
-    @Property(float, notify=metadataChanged)
-    def speed(self):
-        return self._speed
+    @Property(QObject, notify=metadataChanged)
+    def steps(self):
+        """The selected sequence; its per-step selection decides what is played."""
+        return self._sequences[self._selectedSequence] if self._sequences else None
 
-    @speed.setter
-    def speed(self, value):
-        if not self.playbackBusy and is_valid_playback_speed(value) and self._speed != value:
-            self._speed = value
-            self.metadataChanged.emit()
+    @Property(list, notify=timingChanged)
+    def stepOffsets(self):
+        """When each step is sent after Play, in milliseconds; -1 for skipped steps.
+
+        Mirrors SequencePlayback: the first selected step is sent at once and
+        skipped steps keep their delays in the recorded timeline.
+        """
+        if not self._sequences:
+            return []
+        sequence = self._sequences[self._selectedSequence]
+        selected = set(sequence.selectedRows)
+        offsets, offset, base, played = [], 0.0, None, 0
+        # Steps were validated on import.
+        for row, step in enumerate(sequence.sequenceSteps):
+            offset += step.get("delay_ms", 0)
+            if row not in selected:
+                offsets.append(-1)
+                continue
+            if base is None:
+                base = offset
+            elapsed = offset - base if self._useRecordedTiming else played * self._interval
+            offsets.append(elapsed)
+            played += 1
+        return offsets
+
+    @Property(bool, notify=timingChanged)
+    def useRecordedTiming(self):
+        return self._useRecordedTiming
+
+    @useRecordedTiming.setter
+    def useRecordedTiming(self, value):
+        if not self.playbackBusy and self._useRecordedTiming != bool(value):
+            self._useRecordedTiming = bool(value)
+            self.timingChanged.emit()
+
+    @Property(int, notify=timingChanged)
+    def interval(self):
+        return self._interval
+
+    @interval.setter
+    def interval(self, value):
+        if not self.playbackBusy and 1 <= value <= 60000 and self._interval != value:
+            self._interval = value
+            self.timingChanged.emit()
 
     @Slot(str, result=bool)
     def loadFile(self, path):
@@ -104,12 +148,15 @@ class ReplayModel(TesterModel):
             else:
                 item.deleteLater()
         self._sequences = [item for item in self.items.values() if isinstance(item, SequenceItem)]
+        for sequence in self._sequences:
+            sequence.selectionChanged.connect(self.timingChanged)
         self.writerIds.update(key for key, item in self.items.items() if isinstance(item, WriterItem))
         self.endResetModel()
         self.countChanged.emit()
         self._selectedSequence = 0
         self._filePath = path
         self.metadataChanged.emit()
+        self.timingChanged.emit()
         self.loadFinished.emit(True)
 
     @Slot()
@@ -117,7 +164,10 @@ class ReplayModel(TesterModel):
         if self.playbackBusy or not self._sequences:
             return
         sequence = self._sequences[self._selectedSequence]
-        self._playback.start(sequence, sequence.selectedRows, True, 100, speed=self._speed)
+        if not sequence.selectedCount:
+            return
+        self._playback.start(sequence, sequence.selectedRows, self._useRecordedTiming, self._interval,
+                             settle_new_writers=True)
 
     def release(self):
         """Release this session after pending DDS operations have acknowledged Stop.

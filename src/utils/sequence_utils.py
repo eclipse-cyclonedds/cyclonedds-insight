@@ -17,12 +17,6 @@ from dataclasses import dataclass
 from PySide6.QtCore import qtTrId
 
 
-MIN_PLAYBACK_SPEED = 0.1
-MAX_PLAYBACK_SPEED = 10.0
-
-
-def is_valid_playback_speed(speed):
-    return isinstance(speed, (int, float)) and math.isfinite(speed) and MIN_PLAYBACK_SPEED <= speed <= MAX_PLAYBACK_SPEED
 
 
 @dataclass(frozen=True)

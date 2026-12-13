@@ -9,9 +9,6 @@
     <message id="tab.replay">
         <translation>リプレイ</translation>
     </message>
-    <message id="replay.load">
-        <translation>記録を読み込む</translation>
-    </message>
     <message id="replay.empty">
         <translation>記録が読み込まれていません</translation>
     </message>
@@ -24,8 +21,20 @@
     <message id="replay.ready">
         <translation>%1 ステップを再生できます</translation>
     </message>
-    <message id="replay.speed">
-        <translation>再生速度</translation>
+    <message id="replay.steps">
+        <translation>ステップ</translation>
+    </message>
+    <message id="replay.steps.hint">
+        <translation>チェックを外したステップはスキップされます</translation>
+    </message>
+    <message id="replay.timing">
+        <translation>タイミング</translation>
+    </message>
+    <message id="replay.timing.recorded">
+        <translation>元のタイミング</translation>
+    </message>
+    <message id="replay.time">
+        <translation>時間</translation>
     </message>
 
     <message id="tester.preset.hide">

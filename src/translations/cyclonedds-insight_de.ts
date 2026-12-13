@@ -9,9 +9,6 @@
     <message id="tab.replay">
         <translation>Replay</translation>
     </message>
-    <message id="replay.load">
-        <translation>Aufnahme laden</translation>
-    </message>
     <message id="replay.empty">
         <translation>Keine Aufnahme geladen</translation>
     </message>
@@ -24,8 +21,20 @@
     <message id="replay.ready">
         <translation>%1 Schritte zum Abspielen bereit</translation>
     </message>
-    <message id="replay.speed">
-        <translation>Geschwindigkeit</translation>
+    <message id="replay.steps">
+        <translation>Schritte</translation>
+    </message>
+    <message id="replay.steps.hint">
+        <translation>Schritt abwählen, um ihn zu überspringen</translation>
+    </message>
+    <message id="replay.timing">
+        <translation>Timing</translation>
+    </message>
+    <message id="replay.timing.recorded">
+        <translation>Originales Timing</translation>
+    </message>
+    <message id="replay.time">
+        <translation>Zeit</translation>
     </message>
 
     <message id="tester.preset.hide">

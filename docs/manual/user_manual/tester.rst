@@ -58,15 +58,29 @@ Replay
 
 Use Import Record/Replay in the main menu to open a new replay tab named after
 the recording file. Each import opens its own tab; no replay tab is shown before
-an import succeeds. The tab also offers Load recording to open another tab.
+an import succeeds.
 Loading never sends messages.
-Play sends the recording in order, preserving Write/Dispose operations and the
-recorded intervals. Stop cancels subsequent steps; the current DDS operation is
+Play sends the recording in order, preserving Write/Dispose operations. Stop cancels subsequent steps; the current DDS operation is
 allowed to finish. Progress shows completed steps. Playback starts from the
 beginning each time.
 
-Choose a speed from 0.25x to 4x before playback. At 2x, recorded intervals are
-halved; at 0.5x they are doubled. If a file contains several sequences, select
+Below the playback controls, the tab lists every step of the selected sequence
+with its message, a Dispose marker where applicable, and the time at which it
+is sent after playback starts. During playback the current step is highlighted and the
+list follows it. Uncheck a step, or click its row, to skip it; the checkbox in
+the list header selects or clears all steps. Steps cannot be changed while
+playback is running.
+
+Timing selects how far apart the steps are sent. Fixed interval, the default,
+sends the checked steps a set number of milliseconds apart (100 ms unless
+changed). Original timing reproduces the recorded intervals; skipped steps keep
+their place in the recorded timeline, so the time between the remaining steps
+matches the recording.
+
+Play first creates any of the recording's writers that are not running yet and
+then pauses for half a second before sending, so that DDS discovery can
+connect them to readers. When all writers are already running, playback starts
+immediately. If a file contains several sequences, select
 the sequence to play. Playback controls and loading are disabled while a current
 DDS operation is finishing. A failed import keeps the previous recording.
 

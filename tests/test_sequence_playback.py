@@ -121,6 +121,26 @@ class PlaybackTest(unittest.TestCase):
         self.sequence.sequenceSteps = [
             {"message_id": "message", "operation": "write", "delay_ms": 0} for _ in range(count)]
 
+    def test_new_writers_settle_before_first_send(self):
+        self.steps(2)
+        self.tester.items["writer"].isStarted = False
+        self.tester._startWriter = lambda writer_id: QTimer.singleShot(
+            0, lambda: self.tester.datamodelRepoModel.newWriterSignal.emit(writer_id, 0, "test", "ReplaySample", {}))
+        with patch("models.sequence_playback.WRITER_SETTLE_MS", 300):
+            started = time.monotonic()
+            self.playback.start(self.sequence, self.sequence.selectedRows, True, 1, settle_new_writers=True)
+            self.wait_until(lambda: len(self.worker.sent) == 2 and not self.playback.busy)
+        self.assertGreaterEqual(self.worker.sent[0][3] - started, 0.3)
+        self.assertFalse(self.errors)
+
+    def test_running_writers_send_without_settle_pause(self):
+        self.steps(1)
+        with patch("models.sequence_playback.WRITER_SETTLE_MS", 2000):
+            started = time.monotonic()
+            self.playback.start(self.sequence, self.sequence.selectedRows, True, 1, settle_new_writers=True)
+            self.wait_until(lambda: len(self.worker.sent) == 1)
+        self.assertLess(self.worker.sent[0][3] - started, 1.0)
+
     def test_endpoint_creation_does_not_wait_or_construct_on_ui_thread(self):
         from models.datamodel_model.datamodel_model import DatamodelModel
         initial = DispatcherThread("first", 1, "test", ReplaySample, (None,) * 4, None)
@@ -190,18 +210,6 @@ class PlaybackTest(unittest.TestCase):
         self.assertTrue(all(thread == self.worker for thread in converted_threads))
         self.assertGreater(self.ticks, 10)
         self.assertEqual(self.playback.completed, 3)
-
-    def test_speed_scales_recorded_gaps(self):
-        self.steps(2)
-        self.sequence.sequenceSteps[1]["delay_ms"] = 2000
-        with patch.object(self.playback, "_begin"):
-            self.playback.start(self.sequence, [0, 1], True, 100, speed=2)
-            self.wait_until(lambda: not self.playback.preparing)
-        self.playback._due = 100
-        self.playback._waiting = True
-        self.playback._inflight = "writer"
-        self.playback._written("writer", True, "")
-        self.assertEqual(self.playback._due, 101)
 
     def test_repeat_fixed_interval(self):
         self.steps(2)
