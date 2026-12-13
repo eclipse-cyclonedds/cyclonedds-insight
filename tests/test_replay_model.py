@@ -132,18 +132,67 @@ class ReplayModelTest(unittest.TestCase):
         self.assertEqual(self.replay.filePath, str(self.path))
         self.assertEqual(len(self.errors), 1)
 
-    def test_multiple_sequences_and_speed_are_forwarded_to_playback(self):
+    def test_multiple_sequences_are_forwarded_to_playback(self):
         document = json.loads(self.path.read_text())
         document["sequence_presets"].append({"id": "other", "preset_name": "Other", "sequence_items": ["writer"]})
         self.path.write_text(json.dumps(document))
         self.replay.loadFile(str(self.path))
         self.replay.selectedSequence = 1
-        self.replay.speed = 2
         with patch.object(self.replay.sequencePlayback, "start") as start:
             self.replay.play()
         self.assertEqual(start.call_args.args[0].getPresetName(), "Other")
-        self.assertEqual(start.call_args.kwargs, {"speed": 2})
+        self.assertEqual(start.call_args.args[2:4], (False, 100))
+        self.assertEqual(start.call_args.kwargs, {"settle_new_writers": True})
         self.assertEqual(self.replay.selectedSequence, 1)
+
+    def test_steps_expose_offsets_and_skip_unchecked_steps(self):
+        document = json.loads(self.path.read_text())
+        document["sequence_presets"][0]["sequence_steps"] += [
+            {"message_id": "writer", "operation": "write", "delay_ms": 50},
+            {"message_id": "writer", "operation": "write", "delay_ms": 0.5}]
+        self.path.write_text(json.dumps(document))
+        self.replay.loadFile(str(self.path))
+        self.replay.useRecordedTiming = True
+        steps = self.replay.steps
+        self.assertEqual(steps.count, 3)
+        self.assertEqual(self.replay.stepOffsets, [0, 50, 50.5])
+        steps.setSelected(1, False)
+        # Skipped steps keep their delay in the timeline.
+        self.assertEqual(self.replay.stepOffsets, [0, -1, 50.5])
+        with patch.object(self.replay.sequencePlayback, "start") as start:
+            self.replay.play()
+        self.assertEqual(start.call_args.args[1], [0, 2])
+        steps.selectAll(False)
+        with patch.object(self.replay.sequencePlayback, "start") as start:
+            self.replay.play()
+        start.assert_not_called()
+        self.assertFalse(self.errors)
+
+    def test_fixed_interval_is_default_and_recorded_timing_is_optional(self):
+        document = json.loads(self.path.read_text())
+        document["sequence_presets"][0]["sequence_steps"] += [
+            {"message_id": "writer", "operation": "write", "delay_ms": 50},
+            {"message_id": "writer", "operation": "write", "delay_ms": 20}]
+        self.path.write_text(json.dumps(document))
+        self.replay.loadFile(str(self.path))
+        self.assertFalse(self.replay.useRecordedTiming)
+        self.assertEqual(self.replay.interval, 100)
+        self.assertEqual(self.replay.stepOffsets, [0, 100, 200])
+        changes = []
+        self.replay.timingChanged.connect(lambda: changes.append(True))
+        self.replay.interval = 40
+        self.assertTrue(changes)
+        self.assertEqual(self.replay.stepOffsets, [0, 40, 80])
+        self.replay.interval = 0  # Out of range values are ignored.
+        self.assertEqual(self.replay.interval, 40)
+        with patch.object(self.replay.sequencePlayback, "start") as start:
+            self.replay.play()
+        self.assertEqual(start.call_args.args[2:4], (False, 40))
+        self.replay.useRecordedTiming = True
+        self.assertEqual(self.replay.stepOffsets, [0, 50, 70])
+        with patch.object(self.replay.sequencePlayback, "start") as start:
+            self.replay.play()
+        self.assertEqual(start.call_args.args[2], True)
 
     def test_additional_message_references_are_remapped_and_preserved(self):
         document = json.loads(self.path.read_text())
@@ -295,8 +344,10 @@ class ReplayModelTest(unittest.TestCase):
         self.replay.loadFile(str(self.path))
         with patch.object(type(self.replay.sequencePlayback), "busy", new=property(lambda self: True)):
             self.assertFalse(self.replay.loadFile(str(self.path)))
-            self.replay.speed = 4
-            self.assertEqual(self.replay.speed, 1)
+            self.replay.interval = 500
+            self.assertEqual(self.replay.interval, 100)
+            self.replay.useRecordedTiming = True
+            self.assertFalse(self.replay.useRecordedTiming)
         self.assertEqual(len(self.errors), 1)
 
 

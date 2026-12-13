@@ -9,9 +9,6 @@
     <message id="tab.replay">
         <translation>Replay</translation>
     </message>
-    <message id="replay.load">
-        <translation>Opname laden</translation>
-    </message>
     <message id="replay.empty">
         <translation>Geen opname geladen</translation>
     </message>
@@ -24,8 +21,20 @@
     <message id="replay.ready">
         <translation>%1 stappen klaar om af te spelen</translation>
     </message>
-    <message id="replay.speed">
-        <translation>Snelheid</translation>
+    <message id="replay.steps">
+        <translation>Stappen</translation>
+    </message>
+    <message id="replay.steps.hint">
+        <translation>Vink een stap uit om deze over te slaan</translation>
+    </message>
+    <message id="replay.timing">
+        <translation>Timing</translation>
+    </message>
+    <message id="replay.timing.recorded">
+        <translation>Originele timing</translation>
+    </message>
+    <message id="replay.time">
+        <translation>Tijd</translation>
     </message>
 
     <message id="tester.preset.hide">

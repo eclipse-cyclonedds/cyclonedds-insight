@@ -15,12 +15,17 @@ import time
 
 from PySide6.QtCore import QObject, Property, QTimer, Qt, Signal, Slot, qtTrId
 from loguru import logger as logging
-from utils.sequence_utils import SequenceMessage, is_valid_playback_speed, sequence_steps
+from utils.sequence_utils import SequenceMessage, sequence_steps
 
 
 class SequenceSender(QObject):
     write = Signal(str, object)
     dispose = Signal(str, object)
+
+
+# Pause between creating writers and the first send, so that DDS discovery
+# can match them with readers before messages go out.
+WRITER_SETTLE_MS = 500
 
 
 class SequencePlayback(QObject):
@@ -45,6 +50,8 @@ class SequencePlayback(QObject):
         self._inflight = None
         self._senders = {}
         self._closed = False
+        self._settle = False
+        self._createdWriters = False
         self.prepareTimer = QTimer(self)
         self.prepareTimer.setSingleShot(True)
         self.prepareTimer.timeout.connect(self._prepare)
@@ -87,14 +94,12 @@ class SequencePlayback(QObject):
     def total(self):
         return len(self._entries)
 
-    def start(self, sequence, rows, use_delays, interval, repeat=False, speed=1.0):
+    def start(self, sequence, rows, use_delays, interval, repeat=False, settle_new_writers=False):
         if self.busy or self._closed:
             return
         try:
             rows = set(rows)
             if not rows or any(not 0 <= row < len(sequence.sequenceSteps) for row in rows) or not 1 <= interval <= 60000:
-                raise ValueError(qtTrId("listener.error.range"))
-            if not is_valid_playback_speed(speed):
                 raise ValueError(qtTrId("listener.error.range"))
             type_snapshot = self.tester.dataModelHandler.getTypeSnapshot()
         except Exception as error:
@@ -107,7 +112,8 @@ class SequencePlayback(QObject):
         self._cursor = self._completed = 0
         self._use_delays, self._interval = use_delays, interval
         self._repeat = repeat
-        self._speed = speed
+        self._settle = settle_new_writers
+        self._createdWriters = False
         self._playing = self._preparing = True
         self._pending = set()
         self._preparation = self._prepareEntries(sequence, rows, type_snapshot)
@@ -158,6 +164,7 @@ class SequencePlayback(QObject):
             self._preparation = None
             self._preparing = False
             if self._pending:
+                self._createdWriters = True
                 self.timeout.start()
                 for writer_id in list(self._pending):
                     self.tester._startWriter(writer_id)
@@ -185,6 +192,8 @@ class SequencePlayback(QObject):
                     worker.sequenceWritten.connect(self._written, Qt.QueuedConnection)
                     self._senders[worker] = sender
             self._due = time.monotonic()
+            if self._settle and self._createdWriters:
+                self._due += WRITER_SETTLE_MS / 1000
             self.timer.start(0)
         except Exception as error:
             self._fail(str(error))
@@ -250,7 +259,7 @@ class SequencePlayback(QObject):
             self._cursor += 1
             current = self._entries[self._cursor]
             gap = current["offset_ms"] - previous["offset_ms"] if self._use_delays else self._interval
-        self._due += gap / (1000 * self._speed)
+        self._due += gap / 1000
         self.changed.emit()
         self.timer.start(0)
 

@@ -9,9 +9,6 @@
     <message id="tab.replay">
         <translation>回放</translation>
     </message>
-    <message id="replay.load">
-        <translation>加载录制文件</translation>
-    </message>
     <message id="replay.empty">
         <translation>尚未加载录制文件</translation>
     </message>
@@ -24,8 +21,20 @@
     <message id="replay.ready">
         <translation>%1 个步骤已准备就绪</translation>
     </message>
-    <message id="replay.speed">
-        <translation>播放速度</translation>
+    <message id="replay.steps">
+        <translation>步骤</translation>
+    </message>
+    <message id="replay.steps.hint">
+        <translation>取消勾选的步骤将被跳过</translation>
+    </message>
+    <message id="replay.timing">
+        <translation>时序</translation>
+    </message>
+    <message id="replay.timing.recorded">
+        <translation>原始时序</translation>
+    </message>
+    <message id="replay.time">
+        <translation>时间</translation>
     </message>
 
     <message id="tester.preset.hide">
