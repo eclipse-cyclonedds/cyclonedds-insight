@@ -3,6 +3,31 @@
 <TS version="2.1" language="ja_JP">
 <context>
     <name></name>
+    <message id="replay.close">
+        <translation>記録を閉じる</translation>
+    </message>
+    <message id="tab.replay">
+        <translation>リプレイ</translation>
+    </message>
+    <message id="replay.load">
+        <translation>記録を読み込む</translation>
+    </message>
+    <message id="replay.empty">
+        <translation>記録が読み込まれていません</translation>
+    </message>
+    <message id="replay.hint">
+        <translation>Record/Replayファイルを読み込むと、記録された時間間隔で再生できます。</translation>
+    </message>
+    <message id="replay.sequence">
+        <translation>シーケンス</translation>
+    </message>
+    <message id="replay.ready">
+        <translation>%1 ステップを再生できます</translation>
+    </message>
+    <message id="replay.speed">
+        <translation>再生速度</translation>
+    </message>
+
     <message id="tester.preset.hide">
         <translation>プリセットを非表示</translation>
     </message>

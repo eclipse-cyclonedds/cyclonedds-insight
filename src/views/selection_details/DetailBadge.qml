@@ -44,6 +44,8 @@ Rectangle {
                 return endpointIcon
             if (badge.kind === "statistics")
                 return statisticsIcon
+            if (badge.kind === "replay")
+                return replayIcon
             if (badge.kind === "tester")
                 return testerIcon
             if (badge.kind === "listener")
@@ -111,6 +113,27 @@ Rectangle {
                 ctx.moveTo(9, 9.1)
                 ctx.lineTo(9, 16.5)
                 ctx.stroke()
+            }
+        }
+    }
+
+    Component {
+        id: replayIcon
+        Canvas {
+            width: 16
+            height: 16
+            property color fillColor: badge.iconColor
+            onFillColorChanged: requestPaint()
+            onPaint: {
+                const ctx = getContext("2d")
+                ctx.clearRect(0, 0, width, height)
+                ctx.fillStyle = fillColor
+                ctx.beginPath()
+                ctx.moveTo(4, 2)
+                ctx.lineTo(14, 8)
+                ctx.lineTo(4, 14)
+                ctx.closePath()
+                ctx.fill()
             }
         }
     }

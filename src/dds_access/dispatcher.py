@@ -24,6 +24,7 @@ from cyclonedds.internal import InvalidSample
 from dds_access.dds_listener import DdsListener
 from threading import Lock, Event
 from queue import SimpleQueue, Empty
+from utils.sequence_utils import SequenceMessage
 from dds_access.domain_participant_factory import DomainParticipantFactory
 from dds_access.datatypes.entity_type import EntityType
 
@@ -75,10 +76,14 @@ class DispatcherThread(QThread):
         self.writerIdsByHandle = {}
         self.writerParticipantIdsByHandle = {}
         self.writerData = {}
+        self.endpointCommands = SimpleQueue()
         self.sequenceCommands = SimpleQueue()
+        self._sequenceHandler = None
+        self._sequenceTypeSnapshot = None
         self.endpointGuids = {}
         self.mutex = Lock()
         self.dpSetUpDone = Event()
+        self._stopRequested = Event()
 
         # initial endpoint
         self.entityType = entityType
@@ -109,7 +114,6 @@ class DispatcherThread(QThread):
 
     def _drainSequenceCommands(self):
         # DDS writes run in run(), not in slots on the QThread's UI-thread QObject.
-        self.guardCondition.set(False)
         while True:
             try:
                 id, operation, data = self.sequenceCommands.get_nowait()
@@ -119,6 +123,12 @@ class DispatcherThread(QThread):
                 if id not in self.writerData:
                     raise RuntimeError(qtTrId("listener.error.writer"))
                 writer = self.writerData[id][1]
+                if isinstance(data, SequenceMessage):
+                    from module_handler import DataModelHandler
+                    if self._sequenceTypeSnapshot is not data.type_snapshot:
+                        self._sequenceHandler = DataModelHandler.fromTypeSnapshot(data.type_snapshot)
+                        self._sequenceTypeSnapshot = data.type_snapshot
+                    data = self._sequenceHandler.sampleFromJson(data.topic_type, data.root)
                 if operation == "dispose":
                     writer.dispose(data)
                 else:
@@ -187,6 +197,19 @@ class DispatcherThread(QThread):
 
     @Slot()
     def addEndpoint(self, id: str, topic_name: str, topic_type, qos, entity_type: EntityType):
+        self.endpointCommands.put((id, topic_name, topic_type, qos, entity_type))
+        if self.guardCondition is not None:
+            self.guardCondition.set(True)
+
+    def _drainEndpointCommands(self):
+        while True:
+            try:
+                command = self.endpointCommands.get_nowait()
+            except Empty:
+                return
+            self._createEndpoint(*command)
+
+    def _createEndpoint(self, id, topic_name, topic_type, qos, entity_type):
         logging.info(f"Add endpoint {id} {topic_name} ...")
         _, topicQos, pubSubQos, endpQos = qos
         try:
@@ -196,9 +219,7 @@ class DispatcherThread(QThread):
                 subscriber = Subscriber(self.domain_participant, qos=pubSubQos, listener=self.listener)
                 reader = DataReader(subscriber, topic, qos=endpQos, listener=self.listener)
                 readCondition = core.ReadCondition(reader, SampleState.Any | ViewState.Any | InstanceState.Any)
-                self.guardCondition.set(True)
                 self.waitset.attach(readCondition)
-                self.guardCondition.set(False)
                 self.readerData.append((id, topic, subscriber, reader, readCondition))
                 self.endpointGuids[id] = str(reader.guid)
 
@@ -224,6 +245,8 @@ class DispatcherThread(QThread):
         self.dpSetUpDone.clear()
         try:
             with DomainParticipantFactory.get_participant(self.domain_id) as domain_participant:
+                if self._stopRequested.is_set():
+                    return
                 logging.info(f"Worker thread for domain({str(self.domain_id)}) ...")
                 self.running = True
                 self.domain_participant = domain_participant
@@ -232,11 +255,16 @@ class DispatcherThread(QThread):
                 self.waitset.attach(self.guardCondition)
                 logging.info(f"Worker thread is set up domain({str(self.domain_id)})")
 
-                self.addEndpoint(self.id, self.topic_name, self.topic_type, self.qos, self.entityType)
+                self._createEndpoint(self.id, self.topic_name, self.topic_type, self.qos, self.entityType)
 
                 self.dpSetUpDone.set()
 
-                while self.running:
+                while self.running and not self._stopRequested.is_set():
+                    self.guardCondition.set(False)
+                    self._drainEndpointCommands()
+                    self._drainSequenceCommands()
+                    if not self.running:
+                        break
                     amount_triggered = 0
                     try:
                         amount_triggered = self.waitset.wait(duration(infinite=True))
@@ -245,7 +273,6 @@ class DispatcherThread(QThread):
                     if amount_triggered == 0:
                         continue
 
-                    self._drainSequenceCommands()
                     for (_id, topic, _, readItem, condItem) in self.readerData:
                         try:
                             # Take one sample so a decode failure cannot discard a
@@ -326,12 +353,22 @@ class DispatcherThread(QThread):
             message = f"Failed to {phase} DDS domain {self.domain_id}: {error}"
             logging.error(message)
             self.endpointCreationFailed.emit(self.id, message)
+            while True:
+                try:
+                    command = self.endpointCommands.get_nowait()
+                except Empty:
+                    break
+                self.endpointCreationFailed.emit(command[0], message)
         finally:
+            # The conversion handler is created and destroyed on this DDS worker.
+            self._sequenceHandler = None
+            self._sequenceTypeSnapshot = None
             self.running = False
             self.dpSetUpDone.set()
 
     def stop(self):
         logging.info(f"Request to stop worker thread for domain({str(self.domain_id)})")
+        self._stopRequested.set()
         self.running = False
         if self.guardCondition is not None:
             self.guardCondition.set(True)

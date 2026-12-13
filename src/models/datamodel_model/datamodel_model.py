@@ -28,7 +28,6 @@ from cyclonedds.core import Qos
 from dds_access.datatypes.entity_type import EntityType
 from module_handler import DataModelHandler
 from utils.qml_utils import QmlUtils
-import time
 
 
 class DatamodelModel(QAbstractListModel):
@@ -282,9 +281,6 @@ class DatamodelModel(QAbstractListModel):
             self.threads[domainId].endpointCreated.connect(self.endpointCreated)
             self.threads[domainId].endpointCreationFailed.connect(self.endpointCreationFailed)
             self.threads[domainId].start()
-            while not self.threads[domainId].isSetUpDone():
-                logging.debug("Waiting for worker thread to set up...")
-                time.sleep(0.01)
 
         logging.debug("Endpoint creation requested")
 

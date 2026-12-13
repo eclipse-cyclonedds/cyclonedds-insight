@@ -3,6 +3,31 @@
 <TS version="2.1" language="de">
 <context>
     <name></name>
+    <message id="replay.close">
+        <translation>Aufnahme schließen</translation>
+    </message>
+    <message id="tab.replay">
+        <translation>Replay</translation>
+    </message>
+    <message id="replay.load">
+        <translation>Aufnahme laden</translation>
+    </message>
+    <message id="replay.empty">
+        <translation>Keine Aufnahme geladen</translation>
+    </message>
+    <message id="replay.hint">
+        <translation>Lade eine Record/Replay-Datei, um sie mit den aufgezeichneten Zeitabständen abzuspielen.</translation>
+    </message>
+    <message id="replay.sequence">
+        <translation>Sequenz</translation>
+    </message>
+    <message id="replay.ready">
+        <translation>%1 Schritte zum Abspielen bereit</translation>
+    </message>
+    <message id="replay.speed">
+        <translation>Geschwindigkeit</translation>
+    </message>
+
     <message id="tester.preset.hide">
         <translation>Preset ausblenden</translation>
     </message>

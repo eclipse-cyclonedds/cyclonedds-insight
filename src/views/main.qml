@@ -230,7 +230,7 @@ ApplicationWindow {
     }
 
     function importRecording(filePath) {
-        return testerModel.importRecordReplay(filePath)
+        return replayTabs.loadFile(filePath)
     }
 
     FileDialog {
@@ -291,13 +291,18 @@ ApplicationWindow {
 
     Connections {
         target: testerModel
-        function onRecordingImported(index) {
-            layout.currentIndex = 1
-            overviewId.showTester(index)
-        }
         function onOperationError(message) {
             rootWindow.showOperationError(message)
         }
+    }
+
+    Connections {
+        target: replayTabs
+        function onOpened(index) {
+            layout.currentIndex = 1
+            overviewId.showReplay(index)
+        }
+        function onOperationError(message) { rootWindow.showOperationError(message) }
     }
 
     Connections {

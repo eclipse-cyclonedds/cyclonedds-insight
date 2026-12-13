@@ -12,8 +12,17 @@
 
 import copy
 import math
+from dataclasses import dataclass
 
 from PySide6.QtCore import qtTrId
+
+
+@dataclass(frozen=True)
+class SequenceMessage:
+    """Read-only conversion input; contains no UI-owned Qt objects."""
+    topic_type: str
+    root: dict
+    type_snapshot: dict
 
 
 def sequence_steps(preset, copy_steps=True):

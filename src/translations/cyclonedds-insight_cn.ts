@@ -3,6 +3,31 @@
 <TS version="2.1" language="zh_CN">
 <context>
     <name></name>
+    <message id="replay.close">
+        <translation>关闭录制文件</translation>
+    </message>
+    <message id="tab.replay">
+        <translation>回放</translation>
+    </message>
+    <message id="replay.load">
+        <translation>加载录制文件</translation>
+    </message>
+    <message id="replay.empty">
+        <translation>尚未加载录制文件</translation>
+    </message>
+    <message id="replay.hint">
+        <translation>加载 Record/Replay 文件，按录制的时间间隔播放。</translation>
+    </message>
+    <message id="replay.sequence">
+        <translation>序列</translation>
+    </message>
+    <message id="replay.ready">
+        <translation>%1 个步骤已准备就绪</translation>
+    </message>
+    <message id="replay.speed">
+        <translation>播放速度</translation>
+    </message>
+
     <message id="tester.preset.hide">
         <translation>隐藏预设</translation>
     </message>

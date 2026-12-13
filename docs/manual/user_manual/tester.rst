@@ -32,11 +32,10 @@ Use the "Import" and "Export" buttons to share presets between different |var-pr
 Exporting a single sequence also includes every referenced writer with its
 configuration and all message data in the same file. Each writer is included once.
 
-Record/Replay exports can also be imported. Import Record/Replay in the main menu
-opens Tester and selects the imported sequence without sending any messages.
-Normal preset import supports the same format. Recording writers are hidden by
-default, leaving the imported sequence visible. Hidden writers remain available
-for sequence playback and editing.
+Record/Replay exports can also be imported through the Tester's normal Import
+button to edit their messages, writers and sequences. The file format is shared
+with the Replay tab. Recording writers are hidden by default, leaving the imported
+sequence visible. Hidden writers remain available for sequence playback and editing.
 
 Use Preset actions > Hide preset to remove a preset from the selector. Enable
 Show hidden presets to include hidden entries (shown in italics), then select an
@@ -46,13 +45,36 @@ all presets are hidden. Hiding a writer does not stop it.
 Exports preserve each preset's hidden state. The export option Hide exported
 presets on import marks every exported preset, including sequence dependencies,
 as hidden without changing the current session. Export all includes hidden
-presets. Older files without a ``hidden`` flag are imported visibly. Importing
-through Import Record/Replay always hides writers and shows sequences.
+presets. Older files without a ``hidden`` flag are imported visibly. The dedicated
+Replay tab keeps its recording separate from Tester presets.
 
 Import and export show a loading view immediately while the file is processed.
 Wait for completion before editing presets or starting playback. An import only
 selects the recorded sequence after it succeeds. For large imports, message
 editors are prepared when opened; all messages and sequence steps are retained.
+
+Replay
+------
+
+Use Import Record/Replay in the main menu to open a new replay tab named after
+the recording file. Each import opens its own tab; no replay tab is shown before
+an import succeeds. The tab also offers Load recording to open another tab.
+Loading never sends messages.
+Play sends the recording in order, preserving Write/Dispose operations and the
+recorded intervals. Stop cancels subsequent steps; the current DDS operation is
+allowed to finish. Progress shows completed steps. Playback starts from the
+beginning each time.
+
+Choose a speed from 0.25x to 4x before playback. At 2x, recorded intervals are
+halved; at 0.5x they are doubled. If a file contains several sequences, select
+the sequence to play. Playback controls and loading are disabled while a current
+DDS operation is finishing. A failed import keeps the previous recording.
+
+Each replay tab has its own writers and does not add presets to the Tester.
+Close a replay tab using its small X. Closing stops playback, waits for any
+current DDS operation to finish, and releases that tab's writers. Other replay
+tabs remain open. Clearing Tester presets does not remove Replay writers. To edit
+the same recording, import the file with the Tester's Import button.
 
 Sequences
 ---------
@@ -77,6 +99,10 @@ steps, while any current DDS operation finishes before another playback can
 start. Editing is disabled during preparation and playback. Each step also has
 a send button that executes it immediately, independently of the selection.
 Prepared writers remain active and are reused by subsequent playback.
+
+Large sequences are prepared in short batches so Stop remains available during
+preparation. DDS endpoint initialization, message conversion and sending run on
+the DDS worker; replay does not build message editors on the GUI thread.
 
 Enable Repeat before pressing Play to run the selected steps continuously. Repeat
 is off by default and does not affect a step's individual send button. Each pass

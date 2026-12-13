@@ -10,13 +10,12 @@
  * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
 """
 
-import copy
 import math
 import time
 
 from PySide6.QtCore import QObject, Property, QTimer, Qt, Signal, Slot, qtTrId
 from loguru import logger as logging
-from utils.sequence_utils import sequence_steps
+from utils.sequence_utils import SequenceMessage, sequence_steps
 
 
 class SequenceSender(QObject):
@@ -33,15 +32,22 @@ class SequencePlayback(QObject):
         self.tester = tester
         self._sequence = None
         self._playing = False
+        self._preparing = False
         self._repeat = False
         self._waiting = False
         self._pending = set()
         self._entries = []
+        self._messages = {}
+        self._domains = set()
+        self._preparation = None
         self._cursor = 0
         self._completed = 0
         self._inflight = None
         self._senders = {}
         self._closed = False
+        self.prepareTimer = QTimer(self)
+        self.prepareTimer.setSingleShot(True)
+        self.prepareTimer.timeout.connect(self._prepare)
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
         self.timer.setTimerType(Qt.PreciseTimer)
@@ -59,11 +65,11 @@ class SequencePlayback(QObject):
 
     @Property(bool, notify=changed)
     def busy(self):
-        return self._playing or self._waiting or bool(self._pending)
+        return self._playing or self._preparing or self._waiting or bool(self._pending)
 
     @Property(bool, notify=changed)
     def preparing(self):
-        return bool(self._pending)
+        return self._preparing or bool(self._pending)
 
     @Property(QObject, notify=changed)
     def sequence(self):
@@ -71,7 +77,7 @@ class SequencePlayback(QObject):
 
     @Property(int, notify=changed)
     def position(self):
-        return self._entries[self._cursor]["row"] if self._entries else -1
+        return self._entries[self._cursor]["row"] if self._entries and not self._preparing else -1
 
     @Property(int, notify=changed)
     def completed(self):
@@ -81,56 +87,97 @@ class SequencePlayback(QObject):
     def total(self):
         return len(self._entries)
 
-    def start(self, sequence, rows, use_delays, interval, repeat=False):
+    def start(self, sequence, rows, use_delays, interval, repeat=False, speed=1.0):
         if self.busy or self._closed:
             return
         try:
-            steps = sequence_steps({"sequence_steps": sequence.sequenceSteps})
-            rows = sorted(set(rows))
-            if not rows or any(not 0 <= row < len(steps) for row in rows) or not 1 <= interval <= 60000:
+            rows = set(rows)
+            if not rows or any(not 0 <= row < len(sequence.sequenceSteps) for row in rows) or not 1 <= interval <= 60000:
                 raise ValueError(qtTrId("listener.error.range"))
-            selected = set(rows)
-            entries = []
-            offset = 0
-            for row, step in enumerate(steps):
-                offset += step["delay_ms"]
-                if row not in selected:
-                    continue
-                writer_id, data_index = self.tester._getDataReference(step["message_id"])
-                writer = self.tester.items.get(writer_id)
-                if writer is None:
-                    raise ValueError(qtTrId("listener.error.reference"))
-                entries.append({"row": row, "offset_ms": offset, "writer_id": writer_id,
-                                "domain": writer.getDomainId(), "operation": step["operation"],
-                                "topic_type": writer.getTopicType(),
-                                "root": writer.messageSnapshot(data_index)["root"]})
+            if not math.isfinite(speed) or not 0.1 <= speed <= 10:
+                raise ValueError(qtTrId("listener.error.range"))
+            type_snapshot = self.tester.dataModelHandler.getTypeSnapshot()
         except Exception as error:
             self.operationError.emit(str(error))
             return
-        self._entries = entries
+        self._entries = []
+        self._messages = {}
+        self._domains = set()
         self._sequence = sequence
         self._cursor = self._completed = 0
         self._use_delays, self._interval = use_delays, interval
         self._repeat = repeat
-        self._cycle_duration_ms = offset
-        self._playing = True
-        self._pending = {entry["writer_id"] for entry in entries
-                         if not self.tester.items[entry["writer_id"]].getIsStarted()}
+        self._speed = speed
+        self._playing = self._preparing = True
+        self._pending = set()
+        self._preparation = self._prepareEntries(sequence, rows, type_snapshot)
         self.changed.emit()
-        if self._pending:
-            self.timeout.start()
-            for writer_id in list(self._pending):
-                self.tester._startWriter(writer_id)
-        else:
-            self._begin()
+        self.prepareTimer.start(0)
+
+    def _prepareEntries(self, sequence, selected, type_snapshot):
+        # Build the lookup once instead of scanning all writers for every step.
+        references = {}
+        for writer_id, writer in self.tester.items.items():
+            if not hasattr(writer, "getDataItemIds"):
+                continue
+            for data_index, reference in enumerate(writer.getDataItemIds()):
+                references[reference] = (writer_id, data_index)
+                yield
+        offset = 0
+        for row, original in enumerate(sequence.sequenceSteps):
+            step = sequence_steps({"sequence_steps": [dict(original)]}, copy_steps=False)[0]
+            offset += step["delay_ms"]
+            if row in selected:
+                reference = step["message_id"]
+                if reference not in references:
+                    raise ValueError(qtTrId("listener.error.reference"))
+                writer_id, data_index = references[reference]
+                writer = self.tester.items[writer_id]
+                if reference not in self._messages:
+                    self._messages[reference] = SequenceMessage(
+                        writer.getTopicType(), writer.messageSnapshot(data_index)["root"], type_snapshot)
+                self._entries.append({"row": row, "offset_ms": offset, "writer_id": writer_id,
+                                      "domain": writer.getDomainId(), "operation": step["operation"],
+                                      "message_id": reference})
+                self._domains.add(writer.getDomainId())
+                if not writer.getIsStarted():
+                    self._pending.add(writer_id)
+            yield
+        self._cycle_duration_ms = offset
+
+    @Slot()
+    def _prepare(self):
+        # Bound each UI turn so rendering, Stop and input keep being serviced.
+        deadline = time.monotonic() + 0.004
+        try:
+            for _ in range(256):
+                next(self._preparation)
+                if time.monotonic() >= deadline:
+                    break
+        except StopIteration:
+            self._preparation = None
+            self._preparing = False
+            if self._pending:
+                self.timeout.start()
+                for writer_id in list(self._pending):
+                    self.tester._startWriter(writer_id)
+            else:
+                self._begin()
+            self.changed.emit()
+            return
+        except Exception as error:
+            self._pending.clear()  # No endpoint requests have been sent yet.
+            self._fail(str(error))
+            return
+        self.prepareTimer.start(0)
 
     def _begin(self):
         if not self._playing or self._closed:
             self.changed.emit()
             return
         try:
-            for entry in self._entries:
-                worker = self.tester.threads[entry["domain"]]
+            for domain in self._domains:
+                worker = self.tester.threads[domain]
                 if worker not in self._senders:
                     sender = SequenceSender(self)
                     sender.write.connect(worker.writeSequence, Qt.QueuedConnection)
@@ -148,7 +195,7 @@ class SequencePlayback(QObject):
         if writer_id not in self._pending:
             return
         self._pending.remove(writer_id)
-        if not self._pending:
+        if not self._pending and not self._preparing:
             self.timeout.stop()
             self._begin()
         else:
@@ -167,19 +214,8 @@ class SequencePlayback(QObject):
             self.timer.start(min(remaining, 2147483647))
             return
         entry = self._entries[self._cursor]
-        tree = None
-        try:
-            # Materialize only the current message on its owning UI thread.
-            # The temporary tree is released after conversion, not cached for
-            # every message in a large recording.
-            tree = self.tester._createDataTreeModel(entry["topic_type"], entry["root"])
-            data = copy.deepcopy(tree.getDataObj())
-        except Exception as error:
-            self._fail(str(error))
-            return
-        finally:
-            if tree is not None:
-                tree.deleteLater()
+        # Conversion and DDS writes both run on the dispatcher's worker thread.
+        data = self._messages[entry["message_id"]]
         self._waiting = True
         self._inflight = entry["writer_id"]
         self.timeout.start()
@@ -214,16 +250,19 @@ class SequencePlayback(QObject):
             self._cursor += 1
             current = self._entries[self._cursor]
             gap = current["offset_ms"] - previous["offset_ms"] if self._use_delays else self._interval
-        self._due += gap / 1000
+        self._due += gap / (1000 * self._speed)
         self.changed.emit()
         self.timer.start(0)
 
     @Slot()
     def stop(self):
         self.timer.stop()
-        self._playing = False
-        for entry in self._entries:
-            entry.pop("root", None)
+        self.prepareTimer.stop()
+        self._preparation = None
+        if self._preparing:
+            self._pending.clear()  # Preparation has not requested any writers.
+        self._playing = self._preparing = False
+        self._messages.clear()
         # Keep an in-flight operation and pending creations tracked. Editing or
         # restarting is safe only after their acknowledgements have arrived.
         self.changed.emit()
@@ -231,10 +270,11 @@ class SequencePlayback(QObject):
     def _fail(self, error):
         self.timer.stop()
         self.timeout.stop()
-        self._playing = False
+        self.prepareTimer.stop()
+        self._preparation = None
+        self._playing = self._preparing = False
         self._pending.clear()
-        for entry in self._entries:
-            entry.pop("root", None)
+        self._messages.clear()
         self.changed.emit()
         message = qtTrId("tester.sequence.error").replace("%1", str(error))
         logging.error(message)

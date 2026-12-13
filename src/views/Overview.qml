@@ -42,6 +42,7 @@ SplitView {
     property bool splitStatistics: false
     property bool splitTester: false
     property bool splitListener: false
+    property var splitReplays: []
     property bool splitModeActive: false
     property bool sidebarCollapsed: false
     property int sidebarExpandedWidth: 350
@@ -51,6 +52,7 @@ SplitView {
         + (splitStatistics ? 1 : 0)
         + (splitTester ? 1 : 0)
         + (splitListener ? 1 : 0)
+        + splitReplays.length
     readonly property bool multiViewEnabled: splitModeActive
 
     Item {
@@ -194,7 +196,7 @@ SplitView {
                     boundsBehavior: Flickable.StopAtBounds
 
                     function revealTab(index) {
-                        const tab = tabRow.children[index]
+                        const tab = index < 4 ? tabRow.children[index] : replayTabButtons.itemAt(index - 4)
                         if (!tab)
                             return
                         const rightEdge = tab.x + tab.width
@@ -205,6 +207,7 @@ SplitView {
                     }
 
                     onWidthChanged: revealTab(bar.currentIndex)
+                    onContentWidthChanged: Qt.callLater(function() { revealTab(bar.currentIndex) })
 
                     Connections {
                         target: bar
@@ -303,6 +306,30 @@ SplitView {
                             onActiveFocusChanged: if (activeFocus) tabFlickable.revealTab(3)
                             height: parent.height
                             width: Math.max(150, minimumTabWidth)
+                        }
+                        Repeater {
+                            id: replayTabButtons
+                            model: replayTabs
+                            delegate: InsightTabButton {
+                                required property int index
+                                required property string title
+                                required property var session
+                                objectName: "replayTabButton-" + index
+                                tabText: title
+                                tabIcon: "replay"
+                                closable: true
+                                checked: overviewRoot.multiViewEnabled
+                                         ? overviewRoot.isSplitViewSelected(4 + index)
+                                         : bar.currentIndex === 4 + index
+                                paneToggleMode: overviewRoot.multiViewEnabled
+                                paneIncluded: overviewRoot.isSplitViewSelected(4 + index)
+                                paneToggleToolTip: overviewRoot.tabToggleToolTip(4 + index)
+                                onClicked: overviewRoot.activateView(4 + index)
+                                onCloseRequested: replayTabs.closeTab(index)
+                                onActiveFocusChanged: if (activeFocus) tabFlickable.revealTab(4 + index)
+                                height: tabRow.height
+                                width: Math.min(280, Math.max(150, minimumTabWidth))
+                            }
                         }
                     }
 
@@ -485,6 +512,19 @@ SplitView {
                         id: listenerView
                     }
                 }
+                Repeater {
+                    id: replayViews
+                    model: replayTabs
+                    delegate: Item {
+                        required property int index
+                        required property var session
+                        visible: overviewRoot.isViewVisible(4 + index)
+                        SplitView.minimumWidth: 160
+                        SplitView.preferredWidth: mainLayoutId.width / overviewRoot.visibleViewCount()
+                        SplitView.fillWidth: true
+                        ReplayView { replayModel: parent.session }
+                    }
+                }
             }
         }
     }
@@ -628,6 +668,8 @@ SplitView {
             return splitTester
         if (index === 3)
             return splitListener
+        if (index >= 4)
+            return splitReplays.includes(index - 4)
         return false
     }
 
@@ -640,6 +682,12 @@ SplitView {
             splitTester = selected
         else if (index === 3)
             splitListener = selected
+        else if (index >= 4) {
+            const rows = splitReplays.filter(row => row !== index - 4)
+            if (selected)
+                rows.push(index - 4)
+            splitReplays = rows
+        }
     }
 
     function toggleSplitView(index) {
@@ -665,7 +713,7 @@ SplitView {
     }
 
     function exitSplitMode() {
-        for (let i = 0; i < 4; ++i) {
+        for (let i = 0; i < 4 + replayTabs.count; ++i) {
             if (isSplitViewSelected(i)) {
                 bar.currentIndex = i
                 break
@@ -680,6 +728,7 @@ SplitView {
         splitStatistics = false
         splitTester = false
         splitListener = false
+        splitReplays = []
         resetSplitViewWidths()
     }
 
@@ -700,7 +749,37 @@ SplitView {
             statisticsTab.SplitView.preferredWidth = paneWidth
             testerTab.SplitView.preferredWidth = paneWidth
             listenerTab.SplitView.preferredWidth = paneWidth
+            for (let i = 0; i < replayViews.count; ++i) {
+                const pane = replayViews.itemAt(i)
+                if (pane)
+                    pane.SplitView.preferredWidth = paneWidth
+            }
         })
+    }
+
+    function showReplay(index) {
+        bar.currentIndex = 4 + index
+        if (multiViewEnabled) {
+            setSplitViewSelected(4 + index, true)
+            resetSplitViewWidths()
+        }
+        Qt.callLater(function() { tabFlickable.revealTab(4 + index) })
+    }
+
+    Connections {
+        target: replayTabs
+        function onClosed(index) {
+            overviewRoot.splitReplays = overviewRoot.splitReplays
+                    .filter(row => row !== index).map(row => row > index ? row - 1 : row)
+            const closedTab = 4 + index
+            if (bar.currentIndex > closedTab)
+                bar.currentIndex--
+            else if (bar.currentIndex === closedTab)
+                bar.currentIndex = Math.min(closedTab, 3 + replayTabs.count)
+            if (overviewRoot.multiViewEnabled && overviewRoot.splitViewCount === 0)
+                overviewRoot.setSplitViewSelected(bar.currentIndex, true)
+            overviewRoot.resetSplitViewWidths()
+        }
     }
 
     function showTester(selectedIndex) {

@@ -3,6 +3,31 @@
 <TS version="2.1" language="en">
 <context>
     <name></name>
+    <message id="replay.close">
+        <translation>Close recording</translation>
+    </message>
+    <message id="tab.replay">
+        <translation>Replay</translation>
+    </message>
+    <message id="replay.load">
+        <translation>Load recording</translation>
+    </message>
+    <message id="replay.empty">
+        <translation>No recording loaded</translation>
+    </message>
+    <message id="replay.hint">
+        <translation>Load a Record/Replay file to play it with the recorded timing.</translation>
+    </message>
+    <message id="replay.sequence">
+        <translation>Sequence</translation>
+    </message>
+    <message id="replay.ready">
+        <translation>%1 steps ready to play</translation>
+    </message>
+    <message id="replay.speed">
+        <translation>Speed</translation>
+    </message>
+
     <message id="tester.preset.hide">
         <translation>Hide preset</translation>
     </message>
