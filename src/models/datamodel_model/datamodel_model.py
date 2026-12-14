@@ -257,17 +257,24 @@ class DatamodelModel(QAbstractListModel):
 
     @Slot(str, object)
     def receiveDataType(self, requestId, dataType):
-        if requestId in self.readerRequests:
-            if dataType is not None:
-                (_id, domain_id, topic_type, topic_name, qos, entityType) = self.readerRequests[requestId]
-                self.dataModelHandler.addTypeFromNetwork(topic_type, dataType)
-                self.createEndpoint(_id, domain_id, topic_name, dataType, qos, entityType, topic_type)
-            else:
-                message = f"Failed to retrieve datatype '{self.readerRequests[requestId][2]}' from the network."
-                logging.error(message)
-                self.operationError.emit(message)
+        request = self.readerRequests.pop(requestId, None)
+        if request is None:
+            return
 
-            del self.readerRequests[requestId]
+        (_id, domain_id, topic_type, topic_name, qos, entityType) = request
+        if dataType is None:
+            message = f"Failed to retrieve datatype '{topic_type}' from the network."
+            logging.error(message)
+            self.operationError.emit(message)
+            return
+
+        try:
+            self.dataModelHandler.addTypeFromNetwork(topic_type, dataType)
+            self.createEndpoint(_id, domain_id, topic_name, dataType, qos, entityType, topic_type)
+        except Exception as error:
+            message = f"Failed to create endpoint '{topic_name}' for datatype '{topic_type}': {error}"
+            logging.exception(message)
+            self.operationError.emit(message)
 
     def createEndpoint(self, id, domainId: int, topicName: str, dataType, qos, entityType: EntityType, topic_type):
         logging.debug(f"add endpoint with qos: {str(qos)}")
