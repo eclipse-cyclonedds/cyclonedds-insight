@@ -98,7 +98,9 @@ class IdlImport:
 
     def __init__(self, idlText, fileName="test.idl"):
         self.directory = tempfile.TemporaryDirectory()
-        root = self.directory.name
+        # Windows may hand out an 8.3 short path (C:\Users\VSSADM~1\...) that
+        # idlc rejects, as it expects each segment to match its long name.
+        root = os.path.realpath(self.directory.name)
         self.idlFile = os.path.join(root, "source", fileName)
         os.makedirs(os.path.dirname(self.idlFile))
         with open(self.idlFile, "w") as file:
