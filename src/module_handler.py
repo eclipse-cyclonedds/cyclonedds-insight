@@ -28,6 +28,17 @@ import cyclonedds
 import re
 from utils.platform_utils import IS_MOBILE
 
+def getMemberFields(cls):
+    """Returns (name, type) pairs for the members of an IDL struct or union.
+
+    Structs are dataclasses. Unions are not: their annotations are a dict of
+    case name to cyclonedds.idl.types.case.
+    """
+    if is_dataclass(cls):
+        return [(field_.name, field_.type) for field_ in fields(cls)]
+    return list(cyclonedds.idl._type_helper.get_annotations(cls).items())
+
+
 @dataclass
 class DataModelItem:
     id: str
@@ -153,19 +164,7 @@ class DataModelHandler(QObject):
         self.endInsertModuleSignal.emit()
 
     def getAllTypesFromTypeFromNetwork(self, dataType):
-        if is_dataclass(dataType):
-            fields_ = fields(dataType)
-        else:
-            fields_ = cyclonedds.idl._type_helper.get_annotations(dataType)
-
-        for field_ in fields_:
-            if hasattr(field_, "name") and hasattr(field_, "type"):
-                name = field_.name
-                type_ = field_.type
-            else:
-                name = field_[0]
-                type_ = field_[1]
-
+        for name, type_ in getMemberFields(dataType):
             self.extractSingleFromNetwork(name, type_)
 
     def extractSingleFromNetwork(self, name, type_):
@@ -174,6 +173,9 @@ class DataModelHandler(QObject):
             self.allTypes[cppFullScopeName] = type_
             self.structMembers[cppFullScopeName] = self.get_struct_members(type_)
             self.getAllTypesFromTypeFromNetwork(type_)
+            discriminator = getattr(type_, "__idl_discriminator__", None)
+            if discriminator is not None:
+                self.extractSingleFromNetwork("", discriminator)
         elif isinstance(type_, cyclonedds.idl.types.typedef):
             self.extractSingleFromNetwork("", type_.subtype)
             self.customTypes[type_.name.replace(".", "::")] = type_.subtype
@@ -183,7 +185,8 @@ class DataModelHandler(QObject):
         elif hasattr(type_, "__metadata__"):
             if len(type_.__metadata__) > 0:
                 x_type = type_.__metadata__[0]
-                if isinstance(x_type, cyclonedds.idl.types.array) or isinstance(x_type, cyclonedds.idl.types.sequence):
+                if isinstance(x_type, (cyclonedds.idl.types.array, cyclonedds.idl.types.sequence,
+                                       cyclonedds.idl.types.case, cyclonedds.idl.types.default)):
                     self.extractSingleFromNetwork("", x_type.subtype)
         else:
             pass # nothing
@@ -248,6 +251,9 @@ class DataModelHandler(QObject):
     def add_idl_without_module(self, module):
         classes = [getattr(module, name) for name in dir(module) if isinstance(getattr(module, name), type)]
         for cls in classes:
+            # Skip what the generated file imports, e.g. enum.auto or IdlStruct.
+            if getattr(cls, "__module__", None) != module.__name__:
+                continue
             sId: str = f"{cls.__name__}"
             if not self.has_nested_annotation(cls) and "(IdlStruct" in str(cls):
                 
@@ -262,19 +268,7 @@ class DataModelHandler(QObject):
 
     def get_struct_members(self, cls):
         members = {}
-        if is_dataclass(cls):
-            fields_ = fields(cls)
-        else:
-            fields_ = cyclonedds.idl._type_helper.get_annotations(cls)
-
-        for field_ in fields_:
-            if hasattr(field_, "name") and hasattr(field_, "type"):
-                name = field_.name
-                type_ = field_.type
-            else:
-                name = field_[0]
-                type_ = field_[1]
-
+        for name, type_ in getMemberFields(cls):
             if inspect.isclass(type_) and type_ in self.loaded_structs:
                 members[name] = type_
                 self.structMembers[f"{type_.__module__}::{type_.__name__}".replace(".", "::")] = self.get_struct_members(type_)
