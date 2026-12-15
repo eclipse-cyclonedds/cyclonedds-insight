@@ -60,6 +60,11 @@ VENDOR_ID_MAP = {
     (0x01, 0x17): {"name": "Rocket Edge Connect for DDS", "short_name": "Rocket", "picture": ""},
     (0x01, 0x18): {"name": "Bell Digital Backbone RTPS", "short_name": "Bell RTPS", "picture": ""},
     (0x01, 0x19): {"name": "int2DDS", "short_name": "int2DDS", "picture": ""},
+    (0x01, 0x1A): {"name": "HDDS (High Performance DDS)", "short_name": "HDDS", "picture": ""},
+    (0x01, 0x1B): {"name": "Zenzen DDS", "short_name": "Zenzen", "picture": ""},
+    (0x01, 0x1C): {"name": "SmartDDS", "short_name": "SmartDDS", "picture": ""},
+    # Not on the OMG list: ZeroDDS uses 0x01F0 until the OMG assigns it an ID.
+    (0x01, 0xF0): {"name": "ZeroDDS", "short_name": "ZeroDDS", "picture": ""},
 }
 
 UNKNOWN_VENDOR_INFO = {"name": "Unknown", "short_name": "DDS", "picture": ""}
