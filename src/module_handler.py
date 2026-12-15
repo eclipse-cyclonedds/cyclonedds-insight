@@ -20,6 +20,7 @@ from PySide6.QtCore import Slot, QDir
 from PySide6.QtCore import QThread, Signal, QStandardPaths, qtTrId
 from PySide6.QtCore import QObject
 import inspect
+import enum
 from utils.system import delete_folder
 from dataclasses import dataclass, fields, is_dataclass
 import typing
@@ -291,6 +292,9 @@ class DataModelHandler(QObject):
         logging.trace(f"get initialized obj for {topicType}, {type(topicType)}")
 
         topicType = self.getRealType(topicType)
+        if not isinstance(topicType, str) and self.isArray(topicType):
+            # Arrays of arrays (long grid[2][3], typedef'd arrays as elements).
+            return self.getInitializedArray(topicType)
         if self.isChar(topicType):
             return "\0"
         if isinstance(topicType, cyclonedds.idl._main.IdlMeta):
@@ -305,6 +309,9 @@ class DataModelHandler(QObject):
             topicType = str(topicType).replace(".", "::")
 
         if topicType in self.allTypes and topicType in self.structMembers:
+            if self.isUnionType(self.allTypes[topicType]):
+                return self.getInitializedUnion(self.allTypes[topicType])
+
             initList = []
             for k in self.structMembers[topicType].keys():
                 currentTypeName = self.structMembers[topicType][k]
@@ -312,17 +319,7 @@ class DataModelHandler(QObject):
                 if self.isOptional(realType):
                     initList.append(None)
                 elif self.isArray(realType):
-                    arrayDefaultValues = []
-                    metaType = self.getMetaDataType(realType)
-                    innerType = metaType.subtype
-                    if hasattr(innerType, "__idl_typename__"):
-                        inner = innerType.__idl_typename__
-                    else:
-                        inner = innerType
-                    arrayLength = metaType.length
-                    for _ in range(arrayLength):
-                        arrayDefaultValues.append(self.getInitializedDataObj(inner))
-                    initList.append(arrayDefaultValues)
+                    initList.append(self.getInitializedArray(realType))
                 elif self.isSequence(realType):
                     initList.append([])
                 elif self.isInt(realType) or self.isEnum(realType):
@@ -361,6 +358,108 @@ class DataModelHandler(QObject):
                 initializedObj = None
 
         return initializedObj
+
+    def elementType(self, node):
+        """The type to build one element of a sequence, array or optional node from.
+
+        An inner array (long grid[2][3]) has no name to look it up by, so its
+        type is used directly.
+        """
+        itemType = getattr(node, "itemArrayType", None)
+        if itemType is not None and not isinstance(itemType, str) and self.isArray(itemType):
+            return itemType
+        return node.itemArrayTypeName
+
+    def getInitializedArray(self, arrayType):
+        """Returns an array of default initialized elements."""
+        metaType = self.getMetaDataType(arrayType)
+        innerType = metaType.subtype
+        if not self.isArray(innerType):
+            innerType = getattr(innerType, "__idl_typename__", innerType)
+        return [self.getInitializedDataObj(innerType) for _ in range(metaType.length)]
+
+    @staticmethod
+    def isUnionType(theType):
+        return inspect.isclass(theType) and issubclass(theType, cyclonedds.idl.IdlUnion)
+
+    def getInitializedUnion(self, unionType):
+        """Returns the union holding its default case (see getDefaultUnionCase)."""
+        name, caseType = self.getDefaultUnionCase(unionType)
+        return unionType(**{name: self.getInitializedCaseValue(caseType)})
+
+    def getUnionCases(self, unionType):
+        """Returns (name, type) of every case, in declaration order."""
+        cases = (self.getUnionCase(unionType, name) for name, _ in getMemberFields(unionType))
+        return [case for case in cases if case is not None]
+
+    def getDefaultUnionCase(self, unionType):
+        """The first declared case that is not the default case, else the default case."""
+        default = unionType.__idl_default__
+        cases = self.getUnionCases(unionType)
+        return next((case for case in cases if not default or case[0] != default[0]), cases[0])
+
+    def getInitializedCaseValue(self, caseType):
+        if self.isUnionType(caseType):
+            return self.getInitializedUnion(caseType)
+        if inspect.isclass(caseType) and issubclass(caseType, enum.Enum):
+            return list(caseType)[0]
+        return self.getInitializedDataObj(caseType)
+
+    def getUnionCase(self, unionType, name):
+        """Returns (name, type) of the case called name, or None."""
+        default = unionType.__idl_default__
+        cases = list(unionType.__idl_cases__.values()) + ([default] if default else [])
+        return next((case for case in cases if case[0] == name), None)
+
+    def getUnionClass(self, theType):
+        """Returns the union class for a union type or its name, otherwise None."""
+        # A typedef of a union (typedef MyUnion MyAlias;) stands for the union.
+        theType = self.getRealType(theType)
+        theType = getattr(theType, "__forward_arg__", theType)
+        if self.isUnionType(theType):
+            return theType
+        name = str(getattr(theType, "__idl_typename__", theType)).replace(".", "::")
+        unionType = self.allTypes.get(name)
+        return unionType if self.isUnionType(unionType) else None
+
+    @staticmethod
+    def getActiveUnionCase(unionValue):
+        """Returns (name, type) of the case a union value holds, or None."""
+        cases = type(unionValue).__idl_cases__
+        if unionValue.discriminator in cases:
+            return cases[unionValue.discriminator]
+        return type(unionValue).__idl_default__
+
+    def unionCaseNode(self, name, caseType, parent, unresolved_types=None):
+        """Builds the node for one union case, named after the case.
+
+        A case is built like a struct member of the same type, so typedefs,
+        sequences, arrays, strings, enums, structs and unions work alike.
+        """
+        if hasattr(caseType, "__idl_typename__"):
+            # Named types (struct, enum, union) are known by name, as struct members are.
+            caseType = caseType.__idl_typename__
+        holder = DataTreeNode("", "", DataTreeModel.IsStructRole)
+        self.appendMemberNode(name, caseType, holder, unresolved_types)
+        if len(holder.childItems) != 1:
+            return DataTreeNode(name, str(caseType), DataTreeModel.IsUnionRole, parent=parent)
+        node = holder.childItems[0]
+        node.parentItem = parent
+        return node
+
+    def newUnionNode(self, name, typeName, parent, unresolved_types=None, caseName=None):
+        """Builds a union node holding one case, by default the default case.
+
+        The node lists all case names, so the Tester can switch the case.
+        """
+        node = DataTreeNode(name, typeName, DataTreeModel.IsUnionRole, parent=parent)
+        unionType = self.getUnionClass(typeName)
+        if unionType is None:
+            return node
+        node.unionCaseNames = [case[0] for case in self.getUnionCases(unionType)]
+        case = self.getUnionCase(unionType, caseName) if caseName else self.getDefaultUnionCase(unionType)
+        node.appendChild(self.unionCaseNode(case[0], case[1], node, unresolved_types))
+        return node
 
     def getRootNode(self, topic_type, unresolved_types=None):
         rootNode = DataTreeNode("root", topic_type, DataTreeModel.IsStructRole)
@@ -575,118 +674,27 @@ class DataModelHandler(QObject):
     def toNode(self, theType: str, rootNode, unresolved_types=None):
         logging.trace(f"toNode {str(theType)}")
 
+        if not isinstance(theType, str):
+            # A type without a name, such as the inner array of long grid[2][3].
+            self.appendMemberNode("", theType, rootNode, unresolved_types)
+            return rootNode
+
         if theType.replace(".", "::") in self.structMembers:
             theType = theType.replace(".", "::")
 
         theType = self.convert_to_cpp_style(theType)
 
-        if theType in self.structMembers:
+        if self.getUnionClass(theType) is not None:
+            rootNode.appendChild(self.newUnionNode("", theType, rootNode, unresolved_types))
+        elif theType in self.structMembers:
             for keyStructMem in self.structMembers[theType].keys():
-
-                tt = str(self.structMembers[theType][keyStructMem]).replace(".", "::")
-                realType = self.getRealType(self.structMembers[theType][keyStructMem])
-
-                if self.isOptional(realType):
-                    optionalNode = DataTreeNode(keyStructMem, tt, DataTreeModel.IsOptionalRole, parent=rootNode)
-                    optionalNode.maxElements = 1
-                    optType = self.getOptionalType(realType)
-                    inner = (optType.__idl_typename__ if hasattr(optType, "__idl_typename__")
-                             else str(optType)).replace(".", "::")
-                    optionalNode.dataType = self.getInitializedDataObj(optType)
-                    optionalNode.itemArrayTypeName = inner
-                    optionalNode.itemArrayType = optType
-                    rootNode.appendChild(optionalNode)
-
-                # string
-                elif self.isStr(realType):
-                    node = DataTreeNode(keyStructMem, tt, DataTreeModel.IsStrRole, parent=rootNode)
-                    node.isChar = self.isChar(realType)
-                    node.itemValue = "\0" if node.isChar else None
-                    rootNode.appendChild(node)
-
-                # integer
-                elif self.isInt(realType):
-                    rootNode.appendChild(DataTreeNode(keyStructMem, tt, DataTreeModel.IsIntRole, parent=rootNode))
-
-                # float
-                elif self.isFloat(realType):
-                    rootNode.appendChild(DataTreeNode(keyStructMem, tt, DataTreeModel.IsFloatRole, parent=rootNode))
-
-                # bool
-                elif self.isBool(realType):
-                    rootNode.appendChild(DataTreeNode(keyStructMem, tt, DataTreeModel.IsBoolRole, parent=rootNode))
-
-                # union
-                elif self.isUnion(realType):
-                    node = DataTreeNode(keyStructMem, tt, DataTreeModel.IsUnionRole, parent=rootNode)
-                    rootNode.appendChild(node)
-
-                elif self.isArray(realType):
-                    arrayRootNode = DataTreeNode(keyStructMem, tt,DataTreeModel.IsArrayRole, parent=rootNode)
-                    metaType = self.getMetaDataType(realType)
-                    innerType = metaType.subtype
-                    if hasattr(innerType, "__idl_typename__"):
-                        inner = innerType.__idl_typename__
-                    else:
-                        inner = innerType
-                    arrayLength = metaType.length
-
-                    arrayRootNode.dataType = self.getInitializedDataObj(innerType)
-                    arrayRootNode.itemArrayTypeName = str(inner)
-                    arrayRootNode.itemArrayType = innerType
-
-                    for _ in range(arrayLength):
-                        arrElem = DataTreeNode("", "", DataTreeModel.IsArrayElementRole, parent=arrayRootNode)
-                        itemNode = self.toNode(arrayRootNode.itemArrayTypeName, arrElem, unresolved_types)
-                        arrayRootNode.appendChild(itemNode)
-
-                    rootNode.appendChild(arrayRootNode)
-
-                # sequence
-                elif self.isSequence(realType):
-                    seqRootNode = DataTreeNode(keyStructMem, tt,DataTreeModel.IsSequenceRole, parent=rootNode)
-
-                    metaType = self.getMetaDataType(realType)
-
-                    innerType = metaType.subtype
-                    if hasattr(innerType, "__idl_typename__"):
-                        inner = innerType.__idl_typename__
-                    else:
-                        inner = innerType
-                    seqRootNode.maxElements = metaType.max_length
-
-                    inner = self.getRealType(inner)
-
-                    seqRootNode.dataType = self.getInitializedDataObj(inner)
-                    seqRootNode.itemArrayTypeName = str(inner)
-                    seqRootNode.itemArrayType = inner
-
-                    rootNode.appendChild(seqRootNode)
-
-                # enum
-                elif self.isEnum(realType):
-                    node = DataTreeNode(keyStructMem, tt, DataTreeModel.IsEnumRole, parent=rootNode)
-                    node.enumItemNames = self.getEnumItemNames(realType)
-                    rootNode.appendChild(node)
-
-                # struct
-                elif self.isStruct(realType):
-                    subRootNode = DataTreeNode(keyStructMem, tt, DataTreeModel.IsStructRole, parent=rootNode)
-                    if isinstance(realType, cyclonedds.idl.IdlMeta):
-                        realType = realType.__idl_typename__
-                    subRootNode.dataType = self.getInitializedDataObj(str(realType).replace(".", "::"))
-                    self.toNode(str(realType).replace(".", "::"), subRootNode, unresolved_types)
-                    rootNode.appendChild(subRootNode)
-
-                # Unknown
-                else:
-                    if unresolved_types is not None:
-                        unresolved_types.add(str(realType))
-                    else:
-                        logging.error(f"Unknown Datatype: {theType} {keyStructMem} {str(realType)}")
+                self.appendMemberNode(keyStructMem, self.structMembers[theType][keyStructMem], rootNode, unresolved_types)
         else:
             theType = self.resolveCustomType(str(theType))
-            if self.isInt(theType):
+            if not isinstance(theType, str) and self.isArray(theType):
+                # A typedef'd array as element, such as Vector3 in Vector3 pose[2].
+                self.appendMemberNode("", theType, rootNode, unresolved_types)
+            elif self.isInt(theType):
                 rootNode.appendChild(DataTreeNode("", theType, DataTreeModel.IsIntRole, parent=rootNode))
             elif self.isFloat(theType):
                 rootNode.appendChild(DataTreeNode("", theType, DataTreeModel.IsFloatRole, parent=rootNode))
@@ -749,6 +757,111 @@ class DataModelHandler(QObject):
 
         return rootNode
 
+    def appendMemberNode(self, keyStructMem, memberType, rootNode, unresolved_types=None):
+        """Appends the node for one struct member or union case of memberType."""
+        tt = str(getattr(memberType, "__idl_typename__", memberType)).replace(".", "::")
+        realType = self.getRealType(memberType)
+
+        if self.isOptional(realType):
+            optionalNode = DataTreeNode(keyStructMem, tt, DataTreeModel.IsOptionalRole, parent=rootNode)
+            optionalNode.maxElements = 1
+            optType = self.getOptionalType(realType)
+            inner = (optType.__idl_typename__ if hasattr(optType, "__idl_typename__")
+                     else str(optType)).replace(".", "::")
+            optionalNode.dataType = self.getInitializedDataObj(optType)
+            optionalNode.itemArrayTypeName = inner
+            optionalNode.itemArrayType = optType
+            rootNode.appendChild(optionalNode)
+
+        # string
+        elif self.isStr(realType):
+            node = DataTreeNode(keyStructMem, tt, DataTreeModel.IsStrRole, parent=rootNode)
+            node.isChar = self.isChar(realType)
+            node.itemValue = "\0" if node.isChar else None
+            rootNode.appendChild(node)
+
+        # integer
+        elif self.isInt(realType):
+            rootNode.appendChild(DataTreeNode(keyStructMem, tt, DataTreeModel.IsIntRole, parent=rootNode))
+
+        # float
+        elif self.isFloat(realType):
+            rootNode.appendChild(DataTreeNode(keyStructMem, tt, DataTreeModel.IsFloatRole, parent=rootNode))
+
+        # bool
+        elif self.isBool(realType):
+            rootNode.appendChild(DataTreeNode(keyStructMem, tt, DataTreeModel.IsBoolRole, parent=rootNode))
+
+        # union
+        elif self.isUnion(realType) or self.getUnionClass(realType) is not None:
+            node = self.newUnionNode(keyStructMem, tt, rootNode, unresolved_types)
+            rootNode.appendChild(node)
+
+        elif self.isArray(realType):
+            arrayRootNode = DataTreeNode(keyStructMem, tt,DataTreeModel.IsArrayRole, parent=rootNode)
+            metaType = self.getMetaDataType(realType)
+            innerType = metaType.subtype
+            if hasattr(innerType, "__idl_typename__"):
+                inner = innerType.__idl_typename__
+            else:
+                inner = innerType
+            arrayLength = metaType.length
+
+            arrayRootNode.dataType = self.getInitializedDataObj(innerType)
+            arrayRootNode.itemArrayTypeName = str(inner)
+            arrayRootNode.itemArrayType = innerType
+
+            for _ in range(arrayLength):
+                arrElem = DataTreeNode("", "", DataTreeModel.IsArrayElementRole, parent=arrayRootNode)
+                # An inner array has no name to look up: build it from its type.
+                itemNode = self.toNode(self.elementType(arrayRootNode), arrElem, unresolved_types)
+                arrayRootNode.appendChild(itemNode)
+
+            rootNode.appendChild(arrayRootNode)
+
+        # sequence
+        elif self.isSequence(realType):
+            seqRootNode = DataTreeNode(keyStructMem, tt,DataTreeModel.IsSequenceRole, parent=rootNode)
+
+            metaType = self.getMetaDataType(realType)
+
+            innerType = metaType.subtype
+            if hasattr(innerType, "__idl_typename__"):
+                inner = innerType.__idl_typename__
+            else:
+                inner = innerType
+            seqRootNode.maxElements = metaType.max_length
+
+            inner = self.getRealType(inner)
+
+            seqRootNode.dataType = self.getInitializedDataObj(inner)
+            seqRootNode.itemArrayTypeName = str(inner)
+            seqRootNode.itemArrayType = inner
+
+            rootNode.appendChild(seqRootNode)
+
+        # enum
+        elif self.isEnum(realType):
+            node = DataTreeNode(keyStructMem, tt, DataTreeModel.IsEnumRole, parent=rootNode)
+            node.enumItemNames = self.getEnumItemNames(realType)
+            rootNode.appendChild(node)
+
+        # struct
+        elif self.isStruct(realType):
+            subRootNode = DataTreeNode(keyStructMem, tt, DataTreeModel.IsStructRole, parent=rootNode)
+            if isinstance(realType, cyclonedds.idl.IdlMeta):
+                realType = realType.__idl_typename__
+            subRootNode.dataType = self.getInitializedDataObj(str(realType).replace(".", "::"))
+            self.toNode(str(realType).replace(".", "::"), subRootNode, unresolved_types)
+            rootNode.appendChild(subRootNode)
+
+        # Unknown
+        else:
+            if unresolved_types is not None:
+                unresolved_types.add(str(realType))
+            else:
+                logging.error(f"Unknown Datatype: {tt} {keyStructMem} {str(realType)}")
+
     def resolveCustomType(self, typeName):
         if typeName in self.customTypes:
             return self.resolveCustomType(self.getRealType(self.customTypes[typeName]))
@@ -756,6 +869,10 @@ class DataModelHandler(QObject):
             return typeName
 
     def getRealType(self, inType):
+        if isinstance(inType, cyclonedds.idl.types.bounded_str):
+            # Once a type is used, the bindings replace Annotated[str, bounded_str[n]]
+            # inside sequences and arrays by the bare bounded_str[n].
+            return cyclonedds.idl.types.bounded_str[inType.max_length]
         outType = inType
 
         if isinstance(inType, cyclonedds.idl.types.typedef):

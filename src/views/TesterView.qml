@@ -1267,6 +1267,28 @@ Rectangle {
                         }
                     }
 
+                    ComboBox {
+                        id: unionCaseCombo
+                        readonly property var caseNames: dataTreeModel !== null ? dataTreeModel.getUnionCaseModel(treeView.index(row, column)) : []
+                        visible: caseNames.length > 0
+                        enabled: visible
+                        model: caseNames
+                        currentIndex: dataTreeModel !== null ? dataTreeModel.getUnionCaseIndex(treeView.index(row, column)) : -1
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.left: label.right
+                        anchors.leftMargin: 5
+                        implicitContentWidthPolicy: ComboBox.WidestText
+                        Accessible.name: qsTrId("tester.union.case")
+                        ToolTip.visible: hovered
+                        ToolTip.text: qsTrId("tester.union.case")
+                        onActivated: function(index) {
+                            testerModel.setUnionCase(librariesCombobox.currentSourceIndex,
+                                                     currentDataIndex,
+                                                     treeView.index(row, column),
+                                                     index)
+                        }
+                    }
+
                     Button {
                         id: plusButtonId
                         visible: model.is_expandable

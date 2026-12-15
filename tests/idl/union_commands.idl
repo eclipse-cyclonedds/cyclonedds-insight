@@ -1,0 +1,69 @@
+/*
+ * Copyright(c) 2026 Sven Trittler
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License v. 2.0 which is available at
+ * http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+ * v. 1.0 which is available at
+ * http://www.eclipse.org/org/documents/edl-v10.php.
+ *
+ * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+ */
+
+/* Unions that switch between different structs. The structs hold unions,
+ * arrays, sequences and optionals themselves, and the discriminators are an
+ * enum, a short and a boolean. Uses the types of union_shared.idl.
+ *
+ * Flag uses default instead of case FALSE: the Python bindings cannot load a
+ * boolean union that names both TRUE and FALSE. Step does not use a char
+ * discriminator: the bindings cannot create a DDS topic for that. */
+
+#include "union_shared.idl"
+
+module insight_union {
+    module commands {
+        enum CommandKind { CK_MOVE, CK_CONFIGURE, CK_SEQUENCE, CK_STOP };
+
+        @nested
+        struct Move {
+            shared::Position target;
+            shared::Real speed;
+            @optional shared::Value hint;
+        };
+        typedef Move MoveAlias;
+
+        @nested
+        struct Configure {
+            shared::Int32 parameterIds[3];
+            shared::ValueList values;
+            string name;
+        };
+
+        @nested
+        union Step switch (short) {
+            case 1: MoveAlias move;
+            case 2: unsigned long waitMs;
+        };
+
+        @nested
+        union Command switch (CommandKind) {
+            case CK_MOVE: Move move;
+            case CK_CONFIGURE: Configure configure;
+            case CK_SEQUENCE: sequence<Step, 5> steps;
+            case CK_STOP: boolean emergency;
+        };
+
+        @nested
+        union Flag switch (boolean) {
+            case TRUE: Configure on;
+            default: shared::Selection off;
+        };
+
+        struct CommandMessage {
+            @key long commandId;
+            Command command;
+            Command history[2];
+            Flag flag;
+        };
+    };
+};

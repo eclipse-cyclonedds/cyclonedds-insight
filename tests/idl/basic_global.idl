@@ -1,0 +1,44 @@
+/*
+ * Copyright(c) 2026 Sven Trittler
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License v. 2.0 which is available at
+ * http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+ * v. 1.0 which is available at
+ * http://www.eclipse.org/org/documents/edl-v10.php.
+ *
+ * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+ */
+
+/* Types without any module (global scope): an enum, a bounded string, a
+ * nested struct and two topics.
+ *
+ * No typedefs here: the Python generator of idlc writes broken imports for
+ * typedefs at global scope, so they live in insight_basic. */
+
+#ifndef INSIGHT_BASIC_GLOBAL_IDL
+#define INSIGHT_BASIC_GLOBAL_IDL
+
+enum Level { LEVEL_LOW, LEVEL_MEDIUM, LEVEL_HIGH };
+
+@nested
+struct Point2D {
+    double x;
+    double y;
+};
+
+struct GlobalSample {
+    @key long id;
+    Level level;
+    long count;
+    string<16> label;
+    Point2D origin;
+    sequence<Point2D> path;
+    boolean active;
+};
+
+struct Heartbeat {
+    unsigned long long tick;
+};
+
+#endif

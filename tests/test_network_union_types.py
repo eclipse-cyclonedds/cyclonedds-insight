@@ -20,7 +20,9 @@ from cyclonedds.idl.annotations import final, nested
 import cyclonedds.idl.types as t
 
 from module_handler import DataModelHandler
+from models.data_tree_model import DataTreeModel
 from models.datamodel_model.datamodel_model import DatamodelModel
+from models.tester_model import TesterModel
 
 
 # Same shape as the type in issue #137, as the type lookup service returns it,
@@ -86,6 +88,17 @@ class NetworkUnionTypeTest(unittest.TestCase):
         )
         self.assertIn("net::test::NetStruct", handler.topLevelTypes)
 
+    def test_tester_sample_for_network_type_with_union(self):
+        handler = DataModelHandler()
+        handler.addTypeFromNetwork("net::test::NetStruct", NetStruct)
+
+        sample = handler.getRootNode("net::test::NetStruct").dataType
+
+        self.assertEqual(sample.my_union.discriminator, NetDiscriminator.NET_A)
+        self.assertEqual(sample.my_union.value, 0)
+        data = sample.serialize()
+        self.assertEqual(NetStruct.deserialize(data).serialize(), data)
+
 
 class ReceiveDataTypeTest(unittest.TestCase):
     """A type that arrives from the network creates the endpoint or reports why not."""
@@ -134,6 +147,82 @@ class ReceiveDataTypeTest(unittest.TestCase):
         self.assertEqual(created, [])
         self.assertEqual(len(errors), 1)
         self.assertEqual(model.readerRequests, {})
+
+
+class ListenerUnionDisplayTest(unittest.TestCase):
+    """The Listener shows the case a received union holds (issue #137)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QCoreApplication.instance() or QCoreApplication([])
+
+    def setUp(self):
+        self.handler = DataModelHandler()
+        self.handler.addTypeFromNetwork("net::test::NetStruct", NetStruct)
+
+    def toJson(self, union):
+        return self.handler.sampleToJson("net::test::NetStruct", NetStruct(my_union=union), enum_names=True)
+
+    def test_primitive_case(self):
+        self.assertEqual(self.toJson(NetUnion(b=32767))["root"], {"my_union": {"b": 32767}})
+
+    def test_struct_case(self):
+        self.assertEqual(self.toJson(NetUnion(inner=NetInner(5)))["root"], {"my_union": {"inner": {"value": 5}}})
+
+    def test_enum_case(self):
+        payload = self.toJson(NetUnion(color=NetColor.GREEN))
+        self.assertEqual(payload["root"], {"my_union": {"color": 1}})
+        self.assertEqual(list(payload["enumLabels"].values()), ["GREEN (1)"])
+
+    def test_json_round_trip_keeps_case(self):
+        # Exported recordings are replayed from this JSON.
+        for union in (NetUnion(a=255), NetUnion(b=32767), NetUnion(inner=NetInner(5)), NetUnion(color=NetColor.GREEN)):
+            with self.subTest(union=union):
+                sample = NetStruct(my_union=union)
+                root = self.handler.sampleToJson("net::test::NetStruct", sample)["root"]
+
+                restored = self.handler.sampleFromJson("net::test::NetStruct", root)
+
+                self.assertEqual(restored.serialize(), sample.serialize())
+
+    def test_unknown_case_in_json_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.handler.sampleFromJson("net::test::NetStruct", {"my_union": {"nope": 1}})
+
+    def test_tester_shows_union_as_one_node(self):
+        root = self.handler.getRootNode("net::test::NetStruct")
+        self.assertEqual([(n.itemName, n.role) for n in root.childItems],
+                         [("my_union", DataTreeModel.IsUnionRole)])
+
+
+class TesterAddWriterTest(unittest.TestCase):
+    """A writer whose data cannot be prepared is reported and removed again."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QCoreApplication.instance() or QCoreApplication([])
+
+    def test_reports_and_removes_writer_when_data_tree_fails(self):
+        def fail(topicType):
+            raise ValueError("Can only set one field of union.")
+        errors, deleted, resets = [], [], []
+        model = SimpleNamespace(
+            _excludedWriterIds=set(), _pendingStarts={"w1"}, _cancelledStarts=set(),
+            alreadyConnectedDomains=[0], items={},
+            threads={0: SimpleNamespace(deleteWriter=deleted.append)},
+            _createDataTreeModel=fail,
+            operationError=SimpleNamespace(emit=errors.append),
+            beginResetModel=lambda: resets.append("begin"),
+            endResetModel=lambda: resets.append("end"),
+        )
+
+        TesterModel.addWriter(model, "w1", 0, "topic", "net::test::NetStruct", None)
+
+        self.assertEqual(model.items, {})
+        self.assertEqual(deleted, ["w1"])
+        self.assertEqual(resets, [])
+        # Tests load no translator, so only the message id is shown.
+        self.assertEqual(errors, ["tester.error.create-writer"])
 
 
 if __name__ == "__main__":

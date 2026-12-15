@@ -32,6 +32,7 @@ class DataTreeNode:
         self.role = role
         self.dataType = None
         self.enumItemNames = []
+        self.unionCaseNames = []
         self.maxElements = 0
         self.isChar = False
 
@@ -324,14 +325,25 @@ class DataTreeModel(QAbstractItemModel):
         """Populate the preset tree from a received DDS sample without string parsing."""
         def populate(node, value, path=()):
             if node.role == self.IsUnionRole:
-                raise ValueError(qtTrId("listener.error.union"))
+                # Show only the case the union holds, named after that case.
+                node.childItems.clear()
+                case = dataModelHandler.getActiveUnionCase(value) if value is not None else None
+                if case is None:
+                    return
+                missing = set()
+                child = dataModelHandler.unionCaseNode(case[0], case[1], node, missing)
+                if missing:
+                    raise ValueError(qtTrId("listener.error.types").replace("%1", ", ".join(sorted(missing))))
+                node.appendChild(child)
+                populate(child, value.value, path + (case[0],))
+                return
             if node.role in (self.IsSequenceRole, self.IsArrayRole, self.IsOptionalRole):
                 values = ([value] if value is not None else []) if node.role == self.IsOptionalRole else value
                 node.childItems.clear()
                 for index, entry in enumerate(values):
                     child = DataTreeNode("", "", self.IsSequenceElementRole, parent=node)
                     missing = set()
-                    dataModelHandler.toNode(node.itemArrayTypeName, child, missing)
+                    dataModelHandler.toNode(dataModelHandler.elementType(node), child, missing)
                     if missing:
                         raise ValueError(qtTrId("listener.error.types").replace("%1", ", ".join(sorted(missing))))
                     node.appendChild(child)
@@ -365,7 +377,7 @@ class DataTreeModel(QAbstractItemModel):
                 return False
             elif node.role in [self.IsSequenceRole, self.IsArrayRole, self.IsOptionalRole]:
                 return []
-            elif node.role == self.IsStructRole or node.childCount() > 0:
+            elif node.role in (self.IsStructRole, self.IsUnionRole) or node.childCount() > 0:
                 return {}
             else:
                 logging.error(f"Unknown role in default_value_for_node: {node.role}")
@@ -403,7 +415,9 @@ class DataTreeModel(QAbstractItemModel):
             # Older presets represented optional primitive members as scalars.
             if node.role == self.IsOptionalRole and not isinstance(value, (dict, list)):
                 value = [] if value is None else [{"__value__": {"__value__": value}}]
-            if isinstance(value, dict):
+            if node.role == self.IsUnionRole:
+                updateUnion(node, value, dataModelHandler)
+            elif isinstance(value, dict):
                 if "__value__" in value:
                     value = value["__value__"]
 
@@ -420,7 +434,7 @@ class DataTreeModel(QAbstractItemModel):
                         targetRole = DataTreeModel.IsSequenceElementRole
                         if node.role == DataTreeModel.IsOptionalRole:
                             targetRole = DataTreeModel.IsOptionalElementRole
-                        itemNode = dataModelHandler.toNode(node.itemArrayTypeName, DataTreeNode("", "", targetRole, parent=node))
+                        itemNode = dataModelHandler.toNode(dataModelHandler.elementType(node), DataTreeNode("", "", targetRole, parent=node))
 
                         currentTreeIndex = self.createIndex(node.row(), 0, node)
                         self.addArrayItem(currentTreeIndex, itemNode)
@@ -435,6 +449,22 @@ class DataTreeModel(QAbstractItemModel):
             else:
                 node.itemValue = value
                 self.syncDataType(node)
+
+        def updateUnion(node, value, dataModelHandler):
+            # A union is stored as {"<case name>": <case value>}.
+            unionType = dataModelHandler.getUnionClass(node.itemTypeName)
+            case = None
+            if unionType is not None and isinstance(value, dict) and len(value) == 1:
+                case = dataModelHandler.getUnionCase(unionType, next(iter(value)))
+            if case is None:
+                raise ValueError(qtTrId("listener.error.message") + ": " + json.dumps(value))
+            node.childItems.clear()
+            child = dataModelHandler.unionCaseNode(case[0], case[1], node)
+            node.appendChild(child)
+            # Select the case first, so the case value can be set inside the union.
+            node.itemValue = unionType(**{case[0]: dataModelHandler.getInitializedCaseValue(case[1])})
+            self.syncDataType(node)
+            updateNode(child, value[case[0]], dataModelHandler)
 
         self.beginResetModel()
         updateNode(self.rootItem, jsonDict, dataModelHandler)
@@ -475,6 +505,46 @@ class DataTreeModel(QAbstractItemModel):
             item: DataTreeNode= index.internalPointer()
             return item.enumItemNames
         return []
+
+    @Slot(QModelIndex, result=list)
+    def getUnionCaseModel(self, index):
+        if index.isValid():
+            return index.internalPointer().unionCaseNames
+        return []
+
+    @Slot(QModelIndex, result=int)
+    def getUnionCaseIndex(self, index):
+        if index.isValid():
+            item: DataTreeNode = index.internalPointer()
+            if item.childItems and item.childItems[0].itemName in item.unionCaseNames:
+                return item.unionCaseNames.index(item.childItems[0].itemName)
+        return -1
+
+    def setUnionCase(self, index: QModelIndex, caseIndex: int, dataModelHandler):
+        """Switches a union to another case, starting from that case's default value."""
+        if not index.isValid():
+            return False
+        item: DataTreeNode = index.internalPointer()
+        if item.role != self.IsUnionRole or not 0 <= caseIndex < len(item.unionCaseNames):
+            return False
+        name = item.unionCaseNames[caseIndex]
+        if item.childItems and item.childItems[0].itemName == name:
+            return True
+        unionType = dataModelHandler.getUnionClass(item.itemTypeName)
+        caseType = dataModelHandler.getUnionCase(unionType, name)[1]
+        child = dataModelHandler.unionCaseNode(name, caseType, item)
+
+        if item.childItems:
+            self.beginRemoveRows(index, 0, item.childCount() - 1)
+            item.childItems.clear()
+            self.endRemoveRows()
+        item.itemValue = unionType(**{name: dataModelHandler.getInitializedCaseValue(caseType)})
+        self.syncDataType(item)
+        self.beginInsertRows(index, 0, 0)
+        item.appendChild(child)
+        self.endInsertRows()
+        self.dataChanged.emit(index, index, [self.ValueRole])
+        return True
 
     @Slot(QModelIndex, DataTreeNode)
     def addArrayItem(self, index: QModelIndex, node: DataTreeNode):

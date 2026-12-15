@@ -96,15 +96,20 @@ class IdlImport:
     sys.modules afterwards, so tests can reuse module names.
     """
 
-    def __init__(self, idlText, fileName="test.idl"):
+    def __init__(self, idlText, fileName="test.idl", idlFiles=None):
         self.directory = tempfile.TemporaryDirectory()
         # Windows may hand out an 8.3 short path (C:\Users\VSSADM~1\...) that
         # idlc rejects, as it expects each segment to match its long name.
         root = os.path.realpath(self.directory.name)
-        self.idlFile = os.path.join(root, "source", fileName)
-        os.makedirs(os.path.dirname(self.idlFile))
-        with open(self.idlFile, "w") as file:
-            file.write(idlText)
+        if idlFiles:
+            # Existing IDL files, imported together as the user would select them.
+            self.idlFiles = [os.path.realpath(path) for path in idlFiles]
+        else:
+            self.idlFile = os.path.join(root, "source", fileName)
+            os.makedirs(os.path.dirname(self.idlFile))
+            with open(self.idlFile, "w") as file:
+                file.write(idlText)
+            self.idlFiles = [self.idlFile]
 
         self.handler = DataModelHandler()
         self.handler.datamodel_dir = os.path.join(root, "datamodel")
@@ -116,7 +121,7 @@ class IdlImport:
     def compile(self):
         results = []
         worker = IdlcWorkerThread(
-            [QUrl.fromLocalFile(self.idlFile)],
+            [QUrl.fromLocalFile(path) for path in self.idlFiles],
             self.handler.destination_folder_py,
             self.handler.destination_folder_idl,
         )
@@ -147,8 +152,8 @@ class QtTestCase(unittest.TestCase):
     def setUpClass(cls):
         cls.app = QCoreApplication.instance() or QCoreApplication([])
 
-    def importIdl(self, idlText, fileName="test.idl"):
-        idlImport = IdlImport(idlText, fileName)
+    def importIdl(self, idlText, fileName="test.idl", idlFiles=None):
+        idlImport = IdlImport(idlText, fileName, idlFiles)
         self.addCleanup(idlImport.close)
         return idlImport
 
@@ -333,7 +338,7 @@ class ImportErrorsTest(QtTestCase):
 
 
 class ImportedUnionTest(QtTestCase):
-    """Unions load for the Listener. Editing unions in the Tester is not supported yet."""
+    """Unions load, show in the Listener and start valid in the Tester."""
 
     def test_struct_with_union_loads(self):
         idlImport = self.importIdl(UNION_IDL)
@@ -344,6 +349,58 @@ class ImportedUnionTest(QtTestCase):
         self.assertIn("mhunion::U", handler.allTypes)
         self.assertEqual(list(handler.structMembers["mhunion::U"]), ["a", "b", "p"])
         self.assertEqual(handler.structMembers["mhunion::WithUnion"]["u"], "mhunion.U")
+
+    def test_tester_sample_starts_with_first_case(self):
+        handler = self.importIdl(UNION_IDL).load()
+
+        rootNode = handler.getRootNode("mhunion::WithUnion")
+
+        sample = rootNode.dataType
+        self.assertEqual(sample.u.discriminator, handler.allTypes["mhunion::Kind"].K_A)
+        self.assertEqual(sample.u.value, 0)
+        data = sample.serialize()
+        self.assertEqual(type(sample).deserialize(data).serialize(), data)
+
+    def test_listener_shows_active_case(self):
+        handler = self.importIdl(UNION_IDL).load()
+        types = handler.allTypes
+
+        def toJson(union):
+            sample = types["mhunion::WithUnion"](id=1, u=union)
+            return handler.sampleToJson("mhunion::WithUnion", sample)["root"]
+
+        self.assertEqual(toJson(types["mhunion::U"](a=7)), {"id": 1, "u": {"a": 7}})
+        self.assertEqual(toJson(types["mhunion::U"](b="hi")), {"id": 1, "u": {"b": "hi"}})
+        self.assertEqual(toJson(types["mhunion::U"](p=types["mhunion::Point"](1, 2))),
+                         {"id": 1, "u": {"p": {"x": 1, "y": 2}}})
+
+    def test_json_round_trip_keeps_case(self):
+        handler = self.importIdl(UNION_IDL).load()
+        types = handler.allTypes
+        for union in (types["mhunion::U"](a=7), types["mhunion::U"](b="hi"),
+                      types["mhunion::U"](p=types["mhunion::Point"](1, 2))):
+            with self.subTest(union=union):
+                sample = types["mhunion::WithUnion"](id=1, u=union)
+                root = handler.sampleToJson("mhunion::WithUnion", sample)["root"]
+
+                restored = handler.sampleFromJson("mhunion::WithUnion", root)
+
+                self.assertEqual(restored.serialize(), sample.serialize())
+
+    def test_tester_sample_with_struct_first_case(self):
+        handler = self.importIdl("""
+            module mhunion2 {
+                @nested struct Point { long x; long y; };
+                @nested union U switch (short) { case 1: Point p; case 2: long a; };
+                struct WithUnion { U u; };
+            };
+        """).load()
+
+        sample = handler.getRootNode("mhunion2::WithUnion").dataType
+
+        self.assertEqual(sample.u.discriminator, 1)
+        self.assertEqual((sample.u.value.x, sample.u.value.y), (0, 0))
+        sample.serialize()
 
 
 class MemberFieldsTest(unittest.TestCase):

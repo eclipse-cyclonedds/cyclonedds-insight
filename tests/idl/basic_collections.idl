@@ -1,0 +1,63 @@
+/*
+ * Copyright(c) 2026 Sven Trittler
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License v. 2.0 which is available at
+ * http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+ * v. 1.0 which is available at
+ * http://www.eclipse.org/org/documents/edl-v10.php.
+ *
+ * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+ */
+
+/* Collections: bounded and unbounded sequences of primitives, enums,
+ * strings and structs, sequences of sequences, typedef'd and
+ * multi-dimensional arrays, optionals, and appendable/mutable structs. */
+
+module insight_collections {
+    typedef sequence<long> LongList;
+    typedef sequence<LongList> LongMatrix;
+    typedef sequence<string> Words;
+    typedef sequence<string<8>, 3> ShortWords;
+    typedef double Vector3[3];
+    typedef Vector3 Pose[2];
+
+    enum Mode { MODE_OFF, MODE_ON };
+
+    @nested
+    struct Item {
+        long id;
+        Mode mode;
+    };
+    typedef sequence<Item> ItemList;
+
+    @appendable
+    struct Collections {
+        @key unsigned long id;
+        sequence<octet> payload;
+        sequence<octet, 8> smallPayload;
+        sequence<boolean> flags;
+        sequence<Mode> modes;
+        sequence<float, 4> readings;
+        LongList longs;
+        LongMatrix matrix;
+        Words words;
+        ShortWords shortWords;
+        Vector3 position;
+        Pose pose;
+        long grid[2][3];
+        Item items[2];
+        ItemList itemList;
+        sequence<ItemList> nestedLists;
+        @optional string note;
+        @optional Item extra;
+        @optional LongList optionalLongs;
+    };
+
+    @mutable
+    struct Record {
+        @key long id;
+        @optional double value;
+        string<20> name;
+    };
+};
