@@ -37,6 +37,12 @@
         <translation>时间</translation>
     </message>
 
+    <message id="tester.error.create-writer">
+        <translation>无法为 %1 创建写入器：%2</translation>
+    </message>
+    <message id="tester.union.case">
+        <translation>联合体分支</translation>
+    </message>
     <message id="tester.preset.hide">
         <translation>隐藏预设</translation>
     </message>

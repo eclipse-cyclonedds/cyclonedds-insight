@@ -958,8 +958,15 @@ class TesterModel(QAbstractListModel):
             idx = self.index(row, 0)
             self.dataChanged.emit(idx, idx, [self.IsStarted, self.NameRole, self.PresetNameRole])
         else:
+            try:
+                dataTreeModel = self._createDataTreeModel(topic_type)
+            except Exception as error:
+                self.threads[domainId].deleteWriter(id)
+                message = qtTrId("tester.error.create-writer").replace("%1", topic_name).replace("%2", str(error))
+                logging.exception(message)
+                self.operationError.emit(message)
+                return
             self.beginResetModel()
-            dataTreeModel = self._createDataTreeModel(topic_type)
             self.items[id] = WriterItem(id, domainId, topic_name, topic_type, "", None, [dataTreeModel], f"Untitled-{TesterModel.untitiledCount}", qos)
             TesterModel.untitiledCount += 1
             self.items[id].setIsStarted(True)
@@ -982,7 +989,7 @@ class TesterModel(QAbstractListModel):
                 targetRole = DataTreeModel.IsSequenceElementRole
                 if item.role == DataTreeModel.IsOptionalRole:
                     targetRole = DataTreeModel.IsOptionalElementRole
-                itemNode = self.dataModelHandler.toNode(item.itemArrayTypeName, DataTreeNode("", "", targetRole, parent=item))
+                itemNode = self.dataModelHandler.toNode(self.dataModelHandler.elementType(item), DataTreeNode("", "", targetRole, parent=item))
                 dataTreeModel.addArrayItem(currentTreeIndex, itemNode)
             elif item.parentItem.itemArrayTypeName:
                 itemNode = self.dataModelHandler.toNode(item.parentItem.itemArrayTypeName, DataTreeNode("", "", DataTreeModel.IsSequenceElementRole, parent=item))
@@ -992,6 +999,17 @@ class TesterModel(QAbstractListModel):
                 logging.warning("itemArrayTypeName not set")
         else:
             logging.warning("currentTreeIndex not valid")
+
+    @Slot(int, int, QModelIndex, int)
+    def setUnionCase(self, currentIndex: int, dataIndex: int, currentTreeIndex: QModelIndex, caseIndex: int):
+        if self.playbackBusy or not 0 <= currentIndex < len(self.items):
+            return
+        item = self.items[list(self.items.keys())[int(currentIndex)]]
+        if not isinstance(item, WriterItem):
+            return
+        dataTreeModel = item.getDataTreeModel(dataIndex)
+        if dataTreeModel is not None:
+            dataTreeModel.setUnionCase(currentTreeIndex, caseIndex, self.dataModelHandler)
 
     @Slot(int, int, QModelIndex)
     def removeArrayItem(self, currentIndex: int, dataIndex: int, currentTreeIndex: QModelIndex):

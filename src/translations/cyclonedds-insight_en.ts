@@ -37,6 +37,12 @@
         <translation>Time</translation>
     </message>
 
+    <message id="tester.error.create-writer">
+        <translation>Could not create the writer for %1: %2</translation>
+    </message>
+    <message id="tester.union.case">
+        <translation>Union case</translation>
+    </message>
     <message id="tester.preset.hide">
         <translation>Hide preset</translation>
     </message>

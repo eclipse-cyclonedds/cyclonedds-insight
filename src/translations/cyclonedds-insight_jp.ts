@@ -37,6 +37,12 @@
         <translation>時間</translation>
     </message>
 
+    <message id="tester.error.create-writer">
+        <translation>%1 のライターを作成できませんでした: %2</translation>
+    </message>
+    <message id="tester.union.case">
+        <translation>ユニオンのケース</translation>
+    </message>
     <message id="tester.preset.hide">
         <translation>プリセットを非表示</translation>
     </message>

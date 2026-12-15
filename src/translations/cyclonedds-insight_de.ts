@@ -37,6 +37,12 @@
         <translation>Zeit</translation>
     </message>
 
+    <message id="tester.error.create-writer">
+        <translation>Der Writer für %1 konnte nicht erstellt werden: %2</translation>
+    </message>
+    <message id="tester.union.case">
+        <translation>Union-Fall</translation>
+    </message>
     <message id="tester.preset.hide">
         <translation>Preset ausblenden</translation>
     </message>

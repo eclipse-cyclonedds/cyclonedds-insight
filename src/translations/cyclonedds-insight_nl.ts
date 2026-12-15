@@ -37,6 +37,12 @@
         <translation>Tijd</translation>
     </message>
 
+    <message id="tester.error.create-writer">
+        <translation>De writer voor %1 kon niet worden aangemaakt: %2</translation>
+    </message>
+    <message id="tester.union.case">
+        <translation>Union-geval</translation>
+    </message>
     <message id="tester.preset.hide">
         <translation>Preset verbergen</translation>
     </message>

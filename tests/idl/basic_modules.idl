@@ -1,0 +1,71 @@
+/*
+ * Copyright(c) 2026 Sven Trittler
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License v. 2.0 which is available at
+ * http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+ * v. 1.0 which is available at
+ * http://www.eclipse.org/org/documents/edl-v10.php.
+ *
+ * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+ */
+
+/* Modules: a topic in a module, nested modules, two structs with the same
+ * name in different modules, a module opened twice, and relative and
+ * absolute scoped names.
+ *
+ * No types from the global scope (basic_global.idl) are used here: the
+ * Python code that idlc generates cannot resolve them inside a module. */
+
+module insight_basic {
+    typedef long Counter;
+    typedef Counter CounterAlias;
+
+    struct Status {
+        long code;
+        CounterAlias retries;
+        string text;
+    };
+
+    module fleet {
+        module vehicle {
+            enum Fuel { FUEL_DIESEL, FUEL_ELECTRIC };
+
+            @nested
+            struct Engine {
+                Fuel fuel;
+                unsigned short power;
+            };
+
+            @nested
+            struct Position {
+                double latitude;
+                double longitude;
+            };
+
+            struct Vehicle {
+                @key string<32> plate;
+                Engine engine;
+                Position position;
+                ::insight_basic::fleet::vehicle::Fuel reserveFuel;
+            };
+        };
+
+        module depot {
+            /* Same name as fleet::vehicle::Vehicle. */
+            struct Vehicle {
+                @key long slot;
+                insight_basic::fleet::vehicle::Engine engine;
+            };
+        };
+    };
+
+    /* fleet again: adds to the module above. */
+    module fleet {
+        struct Summary {
+            sequence<vehicle::Vehicle> vehicles;
+            sequence<depot::Vehicle, 10> parked;
+            Counter total;
+        };
+    };
+};

@@ -37,6 +37,12 @@
         <translation>Temps</translation>
     </message>
 
+    <message id="tester.error.create-writer">
+        <translation>Impossible de créer le writer pour %1 : %2</translation>
+    </message>
+    <message id="tester.union.case">
+        <translation>Cas de l'union</translation>
+    </message>
     <message id="tester.preset.hide">
         <translation>Masquer le préréglage</translation>
     </message>

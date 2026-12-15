@@ -1,0 +1,61 @@
+/*
+ * Copyright(c) 2026 Sven Trittler
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License v. 2.0 which is available at
+ * http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+ * v. 1.0 which is available at
+ * http://www.eclipse.org/org/documents/edl-v10.php.
+ *
+ * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+ */
+
+/* Shared types in the style of large data models: typedef chains, bounded
+ * char sequences as strings, and unions hidden behind typedefs, sequences
+ * and arrays. Used by union_reports.idl. */
+
+#ifndef INSIGHT_UNION_SHARED_IDL
+#define INSIGHT_UNION_SHARED_IDL
+
+module insight_union {
+    module shared {
+        typedef double Real;
+        typedef long Int32;
+        typedef char Char;
+        typedef sequence<Char, 100> ShortText;
+        typedef Real Angle;
+
+        enum ValueKind { VK_INTEGER, VK_REAL, VK_TEXT, VK_POSITION, VK_NOTHING };
+
+        @nested
+        struct Position {
+            Angle latitude;
+            Angle longitude;
+        };
+        typedef sequence<Position> PositionList;
+
+        /* VK_NOTHING has no case: the union then holds no value. */
+        @nested
+        union Value switch (ValueKind) {
+            case VK_INTEGER: Int32 integer;
+            case VK_REAL: Real real;
+            case VK_TEXT: ShortText text;
+            case VK_POSITION: Position position;
+        };
+
+        typedef Value ValueAlias;
+        typedef sequence<Value> ValueList;
+        typedef sequence<ValueAlias, 4> BoundedAliasList;
+        typedef Value ValuePair[2];
+
+        @nested
+        union Selection switch (long) {
+            case 1: ValueList values;
+            case 2:
+            case 3: PositionList positions;
+            default: ShortText comment;
+        };
+    };
+};
+
+#endif
