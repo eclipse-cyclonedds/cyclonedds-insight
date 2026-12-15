@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from PySide6.QtCore import QCoreApplication, QObject, QThread, QTimer, Signal
+from PySide6.QtCore import QCoreApplication, QEventLoop, QObject, QThread, QTimer, Signal
 from cyclonedds.idl import IdlStruct
 from cyclonedds.idl.types import int32, sequence
 
@@ -110,11 +110,18 @@ class PlaybackTest(unittest.TestCase):
         self.worker.wake.set()
         self.assertTrue(self.worker.wait(3000))
 
-    def wait_until(self, condition):
-        deadline = time.monotonic() + 5
+    def wait_until(self, condition, timeout=30):
+        # Block until the next event instead of sleeping: the time-sliced
+        # preparation gets one slice per call, and sleep(0.001) can last 10+ ms
+        # on loaded CI runners (macOS), which starved 100000-step preparations.
+        # The 1 ms heartbeat guarantees a wake-up, so conditions changed by the
+        # worker thread and the deadline are still checked regularly. A nested
+        # QEventLoop is avoided on purpose: it would also run deferred deletes
+        # left behind by earlier test modules. The timeout only matters when
+        # the condition never becomes true.
+        deadline = time.monotonic() + timeout
         while not condition() and time.monotonic() < deadline:
-            self.app.processEvents()
-            time.sleep(0.001)
+            self.app.processEvents(QEventLoop.AllEvents | QEventLoop.WaitForMoreEvents)
         self.assertTrue(condition(), self.errors)
 
     def steps(self, count):
