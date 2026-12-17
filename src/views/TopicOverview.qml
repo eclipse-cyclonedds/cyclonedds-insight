@@ -65,6 +65,15 @@ TreeView {
         required property int column
         required property bool current
 
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            onTapped: function(eventPoint) {
+                let index = treeView.index(row, column)
+                treeView.selectionModel.setCurrentIndex(index, ItemSelectionModel.NoUpdate)
+                treeView.openContextMenu(index)
+            }
+        }
+
         Rectangle {
             id: background
             height: parent.height
@@ -130,5 +139,20 @@ TreeView {
 
     function getCurrentIndex() {
         return treeSelection.currentIndex
+    }
+
+    function openContextMenu(index) {
+        if (treeModelProxy.getIsRowDomain(index)) {
+            domainContextMenu.popup()
+        }
+    }
+
+    Menu {
+        id: domainContextMenu
+
+        MenuItem {
+            text: qsTrId("domain.remove.contextmenu")
+            onTriggered: sideView.requestDomainRemoval()
+        }
     }
 }
