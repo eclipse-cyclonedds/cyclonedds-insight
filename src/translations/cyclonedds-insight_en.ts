@@ -286,6 +286,9 @@
     <message id="domain.remove.confirm">
         <translation>Are you sure you want to remove the selected domain?</translation>
     </message>
+    <message id="domain.remove.contextmenu">
+        <translation>Remove domain</translation>
+    </message>
     <message id="domain.show.all">
         <translation>Show all domains</translation>
     </message>

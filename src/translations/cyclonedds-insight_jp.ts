@@ -286,6 +286,9 @@
     <message id="domain.remove.confirm">
         <translation>選択したドメインを削除してもよろしいですか？</translation>
     </message>
+    <message id="domain.remove.contextmenu">
+        <translation>ドメインを削除</translation>
+    </message>
     <message id="domain.show.all">
         <translation>すべてのドメインを表示</translation>
     </message>
