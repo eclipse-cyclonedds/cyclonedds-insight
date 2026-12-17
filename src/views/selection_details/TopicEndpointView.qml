@@ -30,6 +30,24 @@ Rectangle {
     property int writerCount: 0
     property int readerCount: 0
 
+    // Entity type to create once both endpoint lists are known, 0 = none.
+    property int pendingCreateEntityType: 0
+
+    function requestCreateEndpoint(entityType) {
+        pendingCreateEntityType = entityType
+        openPendingCreateEndpoint()
+    }
+
+    function openPendingCreateEndpoint() {
+        if (pendingCreateEntityType === 0
+                || !endpointWriterModel.isEndpointsLoaded()
+                || !endpointReaderModel.isEndpointsLoaded())
+            return
+        const entityType = pendingCreateEntityType
+        pendingCreateEntityType = 0
+        createEndpoint(entityType)
+    }
+
     function createEndpoint(entityType) {
         const topicTypes = endpointWriterModel.getAllTopicTypes()
             .concat(endpointReaderModel.getAllTopicTypes())
@@ -57,6 +75,10 @@ Rectangle {
         function onTotalEndpointsSignal(count) {
             topicEndpointView.writerCount = count
         }
+
+        function onEndpointsLoadedSignal() {
+            topicEndpointView.openPendingCreateEndpoint()
+        }
     }
 
     Connections {
@@ -67,6 +89,10 @@ Rectangle {
 
         function onTotalEndpointsSignal(count) {
             topicEndpointView.readerCount = count
+        }
+
+        function onEndpointsLoadedSignal() {
+            topicEndpointView.openPendingCreateEndpoint()
         }
     }
 

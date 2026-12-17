@@ -337,6 +337,7 @@ class DdsData(QObject):
     domain_initialization_failed_signal = Signal(int, str)
     removed_domain_signal = Signal(int)
     new_endpoint_signal = Signal(str, int, DataEndpoint)
+    endpoints_request_done_signal = Signal(str)
     removed_endpoint_signal = Signal(int, str)
     new_participant_signal = Signal(int, DcpsParticipant)
     removed_participant_signal = Signal(int, str)
@@ -484,6 +485,8 @@ class DdsData(QObject):
             endDict = self.the_domains[domain_id].getEndpoints(topic_name, entity_type)
             for key in endDict.keys():
                 self.new_endpoint_signal.emit(requestId, domain_id, copy.deepcopy(endDict[key]))
+        # Queued signals keep their order, so receivers know every endpoint arrived.
+        self.endpoints_request_done_signal.emit(requestId)
 
     @Slot(str, int, str, str)
     def requestDataType(self, requestId, domainId, topicType, topicName):

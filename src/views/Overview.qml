@@ -600,6 +600,15 @@ SplitView {
                         })
     }
 
+    function createEndpointForTopic(domainId, topicName, entityType) {
+        if (!childView || childView.topicName !== topicName
+                || childView.domainId !== domainId
+                || typeof childView.requestCreateEndpoint !== "function")
+            showTopicEndpointView(domainId, topicName)
+        if (childView && typeof childView.requestCreateEndpoint === "function")
+            childView.requestCreateEndpoint(entityType)
+    }
+
     function showEndpointView(domainId, endpKey, topicName, isWriter) {
         showView("selection_details/EndpointView.qml", {
                             domainId: domainId,
