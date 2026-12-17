@@ -109,6 +109,7 @@ class EndpointModel(QAbstractItemModel):
 
     topicHasQosMismatchSignal = Signal(bool)
     totalEndpointsSignal = Signal(int)
+    endpointsLoadedSignal = Signal()
 
     requestEndpointsSignal = Signal(str, int, str, EntityType)
     requestMismatchesSignal = Signal(str, int, str)
@@ -128,12 +129,14 @@ class EndpointModel(QAbstractItemModel):
         self.entity_type = EntityType.UNDEFINED
         self.topic_has_mismatch = False
         self.topicTypes = []
+        self.endpointsLoaded = False
 
         self.dds_data = dds_data.DdsData()
         # self to dds_data
         self.requestEndpointsSignal.connect(self.dds_data.requestEndpointsSlot, Qt.ConnectionType.QueuedConnection)
         # From dds_data to self
         self.dds_data.new_endpoint_signal.connect(self.new_endpoint_slot, Qt.ConnectionType.QueuedConnection)
+        self.dds_data.endpoints_request_done_signal.connect(self.endpoints_request_done_slot, Qt.ConnectionType.QueuedConnection)
         self.dds_data.removed_endpoint_signal.connect(self.remove_endpoint_slot, Qt.ConnectionType.QueuedConnection)
         self.dds_data.no_more_mismatch_in_topic_signal.connect(self.no_more_mismatch_in_topic_slot, Qt.ConnectionType.QueuedConnection)
         self.dds_data.publish_mismatch_signal.connect(self.publish_mismatch_slot, Qt.ConnectionType.QueuedConnection)
@@ -288,11 +291,23 @@ class EndpointModel(QAbstractItemModel):
         self.selectedPartitionEndpKey = ""
         self.selectedPartition = None
         self.currentRequestId = str(uuid.uuid4())
+        self.endpointsLoaded = False
 
         self.endResetModel()
 
         self.totalEndpointsSignal.emit(len(self.endpoints))
         self.requestEndpointsSignal.emit(self.currentRequestId, domain_id, self.topic_name, self.entity_type)
+
+    @Slot(str)
+    def endpoints_request_done_slot(self, requestId: str):
+        if self.currentRequestId != requestId:
+            return
+        self.endpointsLoaded = True
+        self.endpointsLoadedSignal.emit()
+
+    @Slot(result=bool)
+    def isEndpointsLoaded(self):
+        return self.endpointsLoaded
 
     @Slot(str, int, DataEndpoint)
     def new_endpoint_slot(self, requestId: str, domain_id: int, endpointData: DataEndpoint):

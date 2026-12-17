@@ -144,6 +144,10 @@ TreeView {
     function openContextMenu(index) {
         if (treeModelProxy.getIsRowDomain(index)) {
             domainContextMenu.popup()
+        } else if (treeModelProxy.getIsRowTopic(index)) {
+            topicContextMenu.domainId = treeModelProxy.getDomain(index)
+            topicContextMenu.topicName = treeModelProxy.getName(index)
+            topicContextMenu.popup()
         }
     }
 
@@ -153,6 +157,22 @@ TreeView {
         MenuItem {
             text: qsTrId("domain.remove.contextmenu")
             onTriggered: sideView.requestDomainRemoval()
+        }
+    }
+
+    Menu {
+        id: topicContextMenu
+
+        property int domainId
+        property string topicName
+
+        MenuItem {
+            text: qsTrId("listener.create.reader")
+            onTriggered: createEndpointForTopic(topicContextMenu.domainId, topicContextMenu.topicName, 3)
+        }
+        MenuItem {
+            text: qsTrId("tester.create.writer")
+            onTriggered: createEndpointForTopic(topicContextMenu.domainId, topicContextMenu.topicName, 4)
         }
     }
 }
