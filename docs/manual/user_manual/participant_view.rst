@@ -23,3 +23,10 @@ Tree organized by Domain/hostname/process:pid/participant-key.
 2. Expand the tree to see the participants
 
 .. image:: ../_static/images/participant_view.png
+
+3. Select a participant to see its details: the vendor of its DDS implementation,
+   the version text and the RTPS protocol version it announced during discovery,
+   its domain and key, and its QoS policies. The version text is shown exactly as
+   the participant sent it, its format depends on the vendor. Version and RTPS
+   version show as unknown if the participant sent none or the CycloneDDS
+   libraries in use do not provide this information.

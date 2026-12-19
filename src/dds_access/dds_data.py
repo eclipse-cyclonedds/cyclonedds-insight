@@ -22,7 +22,7 @@ import gc
 import json
 
 from dds_access.builtin_observer import BuiltInObserver
-from dds_access.dds_utils import getDataType
+from dds_access.dds_utils import getDataType, getParticipantVersionInfo
 from dds_access.dds_qos import qos_match, dds_qos_policy_id
 from dds_access.datatypes.entity_type import EntityType
 from utils.singleton import singleton
@@ -349,6 +349,7 @@ class DdsData(QObject):
     response_participants_signal = Signal(str, int, object)
     response_graph_endpoints_signal = Signal(str, int, object)
     response_participant_by_key = Signal(str, object)
+    response_participant_version_info = Signal(str, object)
     response_dds_data_json_signal = Signal(str, str)
 
     no_more_mismatch_in_topic_signal = Signal(int, str)
@@ -547,6 +548,14 @@ class DdsData(QObject):
             participant = self.the_domains[domainId].getParticipantByKey(pkey)
 
         self.response_participant_by_key.emit(requestId, participant)
+
+        versionInfo = None
+        if participant is not None:
+            try:
+                versionInfo = getParticipantVersionInfo(domainId, participant.key)
+            except Exception as e:
+                logging.warning(f"Failed to get version info of participant {pkey}: {e}")
+        self.response_participant_version_info.emit(requestId, versionInfo or {})
 
     @Slot(str)
     def requestDomainIds(self, requestId: str):
