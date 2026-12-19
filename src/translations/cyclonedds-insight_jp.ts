@@ -688,6 +688,9 @@
     <message id="participant.loading">
         <translation>読み込み中...</translation>
     </message>
+    <message id="participant.rtps_version">
+        <translation>RTPS バージョン</translation>
+    </message>
     <message id="participant.qos">
         <translation>Quality of Service ポリシー</translation>
     </message>
@@ -699,6 +702,9 @@
     </message>
     <message id="participant.vendor">
         <translation>ベンダー</translation>
+    </message>
+    <message id="participant.version">
+        <translation>バージョン</translation>
     </message>
 
     <!-- placeholder -->

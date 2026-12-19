@@ -688,6 +688,9 @@
     <message id="participant.loading">
         <translation>正在加载...</translation>
     </message>
+    <message id="participant.rtps_version">
+        <translation>RTPS 版本</translation>
+    </message>
     <message id="participant.qos">
         <translation>Quality of Service 策略</translation>
     </message>
@@ -699,6 +702,9 @@
     </message>
     <message id="participant.vendor">
         <translation>供应商</translation>
+    </message>
+    <message id="participant.version">
+        <translation>版本</translation>
     </message>
 
     <!-- placeholder -->
