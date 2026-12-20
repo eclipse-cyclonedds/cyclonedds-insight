@@ -65,6 +65,11 @@ a = Analysis(
 
 pyz = PYZ(a.pure)
 
+# On Windows, place all libraries directly beside the executable instead of in
+# PyInstaller's default "_internal" contents directory. Native libraries such as
+# OpenSSL are only found reliably by Qt when they sit next to the executable.
+contents_directory = '.' if platform.system() == 'Windows' else '_internal'
+
 exe = EXE(
     pyz,
     a.scripts,
@@ -81,7 +86,8 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon='./res/images/cyclonedds.ico'
+    icon='./res/images/cyclonedds.ico',
+    contents_directory=contents_directory,
 )
 coll = COLLECT(
     exe,

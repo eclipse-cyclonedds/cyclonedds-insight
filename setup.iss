@@ -40,6 +40,11 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
+[InstallDelete]
+; Older versions placed the libraries in an "_internal" subfolder. The libraries
+; now live beside the executable, so remove the stale folder on upgrade.
+Type: filesandordirs; Name: "{app}\_internal"
+
 [Files]
 Source: "dist\CycloneDDS Insight\{#TheAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "dist\CycloneDDS Insight\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
