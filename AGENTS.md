@@ -52,7 +52,7 @@ in editable mode. Installing `requirements.txt` alone is insufficient.
 - The scripts require Python, Git, CMake, and a native compiler. Windows installer
   creation additionally requires Inno Setup. Consult `.azure/templates/build-insight.yml`
   for the full build sequence and platform packaging steps.
-- CI currently selects Python 3.10. Preserve compatibility with that configured
+- CI currently selects Python 3.14. Preserve compatibility with that configured
   baseline unless changing the supported runtime and CI is part of the task.
 
 Source execution needs `CYCLONEDDS_HOME` pointing to
