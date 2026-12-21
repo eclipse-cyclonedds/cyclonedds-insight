@@ -159,6 +159,7 @@ jobs:
             echo "CYCLONEDDS_INSIGHT_GIT_HASH_SHORT = \"$(git rev-parse --short HEAD)\""
             echo "CYCLONEDDS_INSIGHT_GIT_HASH = \"$(git rev-parse HEAD)\""
             echo "CYCLONEDDS_INSIGHT_GIT_BRANCH = \"$GIT_BRANCH\""
+            echo "CYCLONEDDS_INSIGHT_BUILD_DATE = \"$(date -u '+%Y-%m-%d %H:%M UTC')\""
             # Only tag builds are releases; all other builds always offer the latest release.
             if [[ "$GITHUB_REF" == refs/tags/* ]]; then
               echo "CYCLONEDDS_INSIGHT_RELEASE_BUILD = True"

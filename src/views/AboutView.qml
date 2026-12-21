@@ -17,6 +17,7 @@ import QtQuick.Layouts
 import org.eclipse.cyclonedds.insight
 import "qrc:/src/views/selection_details"
 import "qrc:/src/views/elements"
+import "qrc:/src/views/icons"
 
 Rectangle {
     id: aboutView
@@ -65,7 +66,8 @@ Rectangle {
 
             ColumnLayout {
                 spacing: 20
-                width: aboutScroll.availableWidth
+                // Leave room so values do not run into the scroll bar.
+                width: aboutScroll.availableWidth - 16
 
                 GridLayout {
                     id: aboutDetails
@@ -76,7 +78,7 @@ Rectangle {
                     rowSpacing: 16
 
                     Item {
-                        Layout.alignment: Qt.AlignHCenter
+                        Layout.alignment: Qt.AlignHCenter | Qt.AlignTop
                         Layout.preferredHeight: aboutDetails.columns === 2 ? 150 : 100
                         Layout.preferredWidth: aboutDetails.columns === 2 ? 175 : 100
 
@@ -89,7 +91,7 @@ Rectangle {
                         }
                     }
                     ColumnLayout {
-                        Layout.alignment: Qt.AlignVCenter
+                        Layout.alignment: Qt.AlignTop
                         Layout.fillWidth: true
                         spacing: 5
 
@@ -151,7 +153,7 @@ Rectangle {
                                 Label {
                                     color: aboutView.secondaryTextColor
                                     font.pixelSize: Constants.captionFontSize
-                                    text: "Branch"
+                                    text: qsTrId("about.branch")
                                 }
                                 Label {
                                     Layout.fillWidth: true
@@ -168,28 +170,135 @@ Rectangle {
                             Layout.preferredHeight: 8
                         }
                         VersionRow {
-                            label: "Based on CycloneDDS Python:"
+                            label: qsTrId("about.based.on.python")
                             url: "https://github.com/eclipse-cyclonedds/cyclonedds-python/commit/" + CYCLONEDDS_PYTHON_GIT_HASH
                             value: CYCLONEDDS_PYTHON_GIT_HASH_SHORT
                         }
                         VersionRow {
-                            label: "Based on Cyclone DDS:"
+                            label: qsTrId("about.based.on.cyclonedds")
                             url: "https://github.com/eclipse-cyclonedds/cyclonedds/commit/" + CYCLONEDDS_GIT_HASH
                             value: CYCLONEDDS_GIT_HASH_SHORT
                         }
                         VersionRow {
-                            label: "Qt runtime:"
+                            label: qsTrId("about.build.date")
+                            value: CYCLONEDDS_INSIGHT_BUILD_DATE
+                        }
+                        VersionRow {
+                            label: qsTrId("about.qt.runtime")
                             value: QT_VERSION
+                        }
+                        VersionRow {
+                            label: qsTrId("about.python.runtime")
+                            value: PYTHON_VERSION
+                        }
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.topMargin: 12
+                            Layout.bottomMargin: 4
+                            implicitHeight: contributorsLabel.implicitHeight + 16
+                            radius: Constants.controlRadius
+                            color: Qt.rgba(Constants.accentColor.r, Constants.accentColor.g,
+                                           Constants.accentColor.b, rootWindow.isDarkMode ? 0.18 : 0.07)
+                            border.width: 1
+                            border.color: Qt.rgba(Constants.accentColor.r, Constants.accentColor.g,
+                                                  Constants.accentColor.b, rootWindow.isDarkMode ? 0.45 : 0.25)
+
+                            Label {
+                                id: contributorsLabel
+
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                text: qsTrId("about.contributors")
+                                wrapMode: Text.Wrap
+                            }
+                        }
+                        InfoSection {
+                            Layout.topMargin: 12
+                            title: qsTrId("about.section.os")
+
+                            VersionRow {
+                                label: qsTrId("about.os.name")
+                                value: SYSTEM_INFO.osName
+                            }
+                            VersionRow {
+                                label: qsTrId("about.os.type")
+                                value: SYSTEM_INFO.osType
+                            }
+                            VersionRow {
+                                label: qsTrId("about.os.version")
+                                value: SYSTEM_INFO.osVersion
+                            }
+                            VersionRow {
+                                label: qsTrId("about.os.kernel")
+                                value: SYSTEM_INFO.kernelType
+                            }
+                            VersionRow {
+                                label: qsTrId("about.os.kernel.version")
+                                value: SYSTEM_INFO.kernelVersion
+                            }
+                        }
+                        InfoSection {
+                            Layout.topMargin: 12
+                            title: qsTrId("about.section.hardware")
+
+                            VersionRow {
+                                label: qsTrId("about.hw.cpu.architecture")
+                                value: SYSTEM_INFO.cpuArchitecture
+                            }
+                            VersionRow {
+                                label: qsTrId("about.hw.app.architecture")
+                                value: SYSTEM_INFO.appArchitecture
+                            }
                         }
                     }
                 }
-                Label {
-                    Layout.fillWidth: true
-                    color: aboutView.secondaryTextColor
-                    text: qsTrId("about.contributors")
-                    wrapMode: Text.Wrap
-                }
             }
+        }
+    }
+
+    // A titled group of rows, collapsed until its title is clicked.
+    component InfoSection: ColumnLayout {
+        id: infoSection
+
+        property string title: ""
+        property bool expanded: false
+        default property alias rows: sectionRows.data
+
+        Layout.fillWidth: true
+        spacing: 5
+
+        RowLayout {
+            spacing: 4
+
+            ChevronIcon {
+                width: 14
+                height: 14
+                direction: infoSection.expanded ? "down" : "right"
+                iconColor: aboutView.secondaryTextColor
+            }
+            Label {
+                font.bold: true
+                font.pixelSize: Constants.sectionTitleFontSize
+                text: infoSection.title
+            }
+
+            TapHandler {
+                onTapped: infoSection.expanded = !infoSection.expanded
+            }
+            HoverHandler {
+                cursorShape: Qt.PointingHandCursor
+            }
+        }
+        ColumnLayout {
+            id: sectionRows
+
+            Layout.fillWidth: true
+            Layout.leftMargin: 18
+            spacing: 5
+            visible: infoSection.expanded
         }
     }
 

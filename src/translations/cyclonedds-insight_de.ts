@@ -79,8 +79,53 @@
     </message>
 
     <!-- about -->
+    <message id="about.based.on.cyclonedds">
+        <translation>Basiert auf Cyclone DDS:</translation>
+    </message>
+    <message id="about.based.on.python">
+        <translation>Basiert auf CycloneDDS Python:</translation>
+    </message>
+    <message id="about.branch">
+        <translation>Branch</translation>
+    </message>
+    <message id="about.build.date">
+        <translation>Build-Datum:</translation>
+    </message>
     <message id="about.contributors">
         <translation>Danke an alle Mitwirkenden des Eclipse-Cyclone-DDS-Projekts ❤️</translation>
+    </message>
+    <message id="about.hw.app.architecture">
+        <translation>App-Architektur:</translation>
+    </message>
+    <message id="about.hw.cpu.architecture">
+        <translation>CPU-Architektur:</translation>
+    </message>
+    <message id="about.os.kernel">
+        <translation>Kernel:</translation>
+    </message>
+    <message id="about.os.kernel.version">
+        <translation>Kernel-Version:</translation>
+    </message>
+    <message id="about.os.name">
+        <translation>Name:</translation>
+    </message>
+    <message id="about.os.type">
+        <translation>Typ:</translation>
+    </message>
+    <message id="about.os.version">
+        <translation>Version:</translation>
+    </message>
+    <message id="about.python.runtime">
+        <translation>Python-Laufzeit:</translation>
+    </message>
+    <message id="about.qt.runtime">
+        <translation>Qt-Laufzeit:</translation>
+    </message>
+    <message id="about.section.hardware">
+        <translation>Hardware</translation>
+    </message>
+    <message id="about.section.os">
+        <translation>Betriebssystem</translation>
     </message>
     <message id="about.version">
         <translation>Version %1</translation>
