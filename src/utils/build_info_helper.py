@@ -32,6 +32,13 @@ def getBuildInfoGitBranch() -> str:
     except Exception:
         return "n/a"
 
+def getBuildDate() -> str:
+    try:
+        from build_info import CYCLONEDDS_INSIGHT_BUILD_DATE
+        return CYCLONEDDS_INSIGHT_BUILD_DATE
+    except Exception:
+        return "n/a"
+
 def isReleaseBuild() -> bool:
     try:
         from build_info import CYCLONEDDS_INSIGHT_RELEASE_BUILD

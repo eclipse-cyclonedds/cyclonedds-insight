@@ -79,8 +79,53 @@
     </message>
 
     <!-- about -->
+    <message id="about.based.on.cyclonedds">
+        <translation>基盤の Cyclone DDS:</translation>
+    </message>
+    <message id="about.based.on.python">
+        <translation>基盤の CycloneDDS Python:</translation>
+    </message>
+    <message id="about.branch">
+        <translation>ブランチ</translation>
+    </message>
+    <message id="about.build.date">
+        <translation>ビルド日時:</translation>
+    </message>
     <message id="about.contributors">
         <translation>Eclipse Cyclone DDS プロジェクトのすべてのコントリビューターに感謝します ❤️</translation>
+    </message>
+    <message id="about.hw.app.architecture">
+        <translation>アプリのアーキテクチャ:</translation>
+    </message>
+    <message id="about.hw.cpu.architecture">
+        <translation>CPU アーキテクチャ:</translation>
+    </message>
+    <message id="about.os.kernel">
+        <translation>カーネル:</translation>
+    </message>
+    <message id="about.os.kernel.version">
+        <translation>カーネルバージョン:</translation>
+    </message>
+    <message id="about.os.name">
+        <translation>名前:</translation>
+    </message>
+    <message id="about.os.type">
+        <translation>種類:</translation>
+    </message>
+    <message id="about.os.version">
+        <translation>バージョン:</translation>
+    </message>
+    <message id="about.python.runtime">
+        <translation>Python ランタイム:</translation>
+    </message>
+    <message id="about.qt.runtime">
+        <translation>Qt ランタイム:</translation>
+    </message>
+    <message id="about.section.hardware">
+        <translation>ハードウェア</translation>
+    </message>
+    <message id="about.section.os">
+        <translation>オペレーティングシステム</translation>
     </message>
     <message id="about.version">
         <translation>Version %1</translation>

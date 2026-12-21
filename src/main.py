@@ -40,7 +40,7 @@ else:
 import argparse
 from PySide6.QtWidgets import QApplication
 from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType
-from PySide6.QtCore import qInstallMessageHandler, QUrl, QThread, qVersion, Qt, QSettings, QTimer
+from PySide6.QtCore import qInstallMessageHandler, QUrl, QThread, qVersion, Qt, QSettings, QTimer, QSysInfo
 from PySide6.QtGui import QIcon, QPixmap
 from PySide6.QtQuickControls2 import QQuickStyle
 from loguru import logger as logging
@@ -109,6 +109,7 @@ if __name__ == "__main__":
     logging.info(f"Starting CycloneDDS Insight Version {CYCLONEDDS_INSIGHT_VERSION} ({build_info_helper.getBuildInfoGitHashShort()}) ...")
     logging.info(f"Branch: {build_info_helper.getBuildInfoGitBranch()}")
     logging.info(f"Commit: {build_info_helper.getBuildInfoGitHash()}")
+    logging.info(f"Build date: {build_info_helper.getBuildDate()}")
     logging.info(f"CycloneDDS-Python: {build_info_helper.getBuildInfoCyclonePythonGitHash()}")
     logging.info(f"CycloneDDS: {build_info_helper.getBuildInfoCycloneGitHash()}")
     logging.info(f"Application path: {APPLICATION_PATH}")
@@ -204,6 +205,17 @@ if __name__ == "__main__":
     engine.rootContext().setContextProperty("CYCLONEDDS_URI", os.getenv("CYCLONEDDS_URI", "<not set>"))
     engine.rootContext().setContextProperty("CYCLONEDDS_INSIGHT_VERSION", CYCLONEDDS_INSIGHT_VERSION)
     engine.rootContext().setContextProperty("QT_VERSION", qVersion())
+    engine.rootContext().setContextProperty("PYTHON_VERSION", platform.python_version())
+    engine.rootContext().setContextProperty("SYSTEM_INFO", {
+        "osName": QSysInfo.prettyProductName(),
+        "osType": QSysInfo.productType(),
+        "osVersion": QSysInfo.productVersion(),
+        "kernelType": QSysInfo.kernelType(),
+        "kernelVersion": QSysInfo.kernelVersion(),
+        "cpuArchitecture": QSysInfo.currentCpuArchitecture(),
+        "appArchitecture": QSysInfo.buildCpuArchitecture(),
+    })
+    engine.rootContext().setContextProperty("CYCLONEDDS_INSIGHT_BUILD_DATE", build_info_helper.getBuildDate())
     engine.rootContext().setContextProperty("CYCLONEDDS_INSIGHT_GIT_HASH_SHORT", build_info_helper.getBuildInfoGitHashShort())
     engine.rootContext().setContextProperty("CYCLONEDDS_PYTHON_GIT_HASH_SHORT", build_info_helper.getBuildInfoCyclonePythonGitHashShort())
     engine.rootContext().setContextProperty("CYCLONEDDS_GIT_HASH_SHORT", build_info_helper.getBuildInfoCycloneGitHashShort())

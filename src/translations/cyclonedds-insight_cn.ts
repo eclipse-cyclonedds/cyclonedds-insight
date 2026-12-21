@@ -79,8 +79,53 @@
     </message>
 
     <!-- about -->
+    <message id="about.based.on.cyclonedds">
+        <translation>基于 Cyclone DDS：</translation>
+    </message>
+    <message id="about.based.on.python">
+        <translation>基于 CycloneDDS Python：</translation>
+    </message>
+    <message id="about.branch">
+        <translation>分支</translation>
+    </message>
+    <message id="about.build.date">
+        <translation>构建日期：</translation>
+    </message>
     <message id="about.contributors">
         <translation>感谢 Eclipse Cyclone DDS 项目的所有贡献者 ❤️</translation>
+    </message>
+    <message id="about.hw.app.architecture">
+        <translation>应用架构：</translation>
+    </message>
+    <message id="about.hw.cpu.architecture">
+        <translation>CPU 架构：</translation>
+    </message>
+    <message id="about.os.kernel">
+        <translation>内核：</translation>
+    </message>
+    <message id="about.os.kernel.version">
+        <translation>内核版本：</translation>
+    </message>
+    <message id="about.os.name">
+        <translation>名称：</translation>
+    </message>
+    <message id="about.os.type">
+        <translation>类型：</translation>
+    </message>
+    <message id="about.os.version">
+        <translation>版本：</translation>
+    </message>
+    <message id="about.python.runtime">
+        <translation>Python 运行时：</translation>
+    </message>
+    <message id="about.qt.runtime">
+        <translation>Qt 运行时：</translation>
+    </message>
+    <message id="about.section.hardware">
+        <translation>硬件</translation>
+    </message>
+    <message id="about.section.os">
+        <translation>操作系统</translation>
     </message>
     <message id="about.version">
         <translation>Version %1</translation>
