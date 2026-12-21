@@ -691,6 +691,9 @@
     <message id="participant.loading">
         <translation>Chargement...</translation>
     </message>
+    <message id="participant.rtps_version">
+        <translation>Version RTPS</translation>
+    </message>
     <message id="participant.qos">
         <translation>Policies Quality of Service</translation>
     </message>
@@ -702,6 +705,9 @@
     </message>
     <message id="participant.vendor">
         <translation>Fournisseur</translation>
+    </message>
+    <message id="participant.version">
+        <translation>Version</translation>
     </message>
 
     <!-- placeholder -->

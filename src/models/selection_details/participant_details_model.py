@@ -12,12 +12,15 @@
 
 from PySide6.QtCore import Qt, QAbstractItemModel, Qt, Slot, Signal
 from dds_access import dds_data
+from dds_access.dds_utils import getVendorShortName, getVendorPicture
 import uuid
 
 
 class ParticipantDetailsModel(QAbstractItemModel):
 
     updateQosSignal = Signal(str)
+    updateVersionInfoSignal = Signal(str, str, str)
+    updateVendorSignal = Signal(str, str)
     requestParticipantByKeySignal = Signal(str, int, str)
 
     def __init__(self, parent=None):
@@ -32,6 +35,7 @@ class ParticipantDetailsModel(QAbstractItemModel):
         self.requestParticipantByKeySignal.connect(self.dds_data.requestParticipantByKey, Qt.ConnectionType.QueuedConnection)
         # From dds_data to self
         self.dds_data.response_participant_by_key.connect(self.receive_participant, Qt.ConnectionType.QueuedConnection)
+        self.dds_data.response_participant_version_info.connect(self.receive_version_info, Qt.ConnectionType.QueuedConnection)
 
     @Slot(int, str)
     def start(self, domainId, pkey):
@@ -45,6 +49,8 @@ class ParticipantDetailsModel(QAbstractItemModel):
         if participant is None or requestId not in self.requestIds:
             return
 
+        self.updateVendorSignal.emit(getVendorShortName(participant), getVendorPicture(participant))
+
         split = "Qos:\n"
         for idx, q in enumerate(participant.qos):
             split += "  " + str(q)
@@ -52,3 +58,17 @@ class ParticipantDetailsModel(QAbstractItemModel):
                 split += "\n"
 
         self.updateQosSignal.emit(split)
+
+    @Slot(str, object)
+    def receive_version_info(self, requestId: str, versionInfo):
+        if requestId not in self.requestIds:
+            return
+        self.requestIds.discard(requestId)
+        versionInfo = versionInfo or {}
+        # The vendor id the participant announces is more reliable than the
+        # vendor guessed from its GUID prefix
+        if versionInfo.get("vendorShortName"):
+            self.updateVendorSignal.emit(versionInfo["vendorShortName"], versionInfo.get("vendorPicture", ""))
+        self.updateVersionInfoSignal.emit(versionInfo.get("vendorName", ""),
+                                          versionInfo.get("version", ""),
+                                          versionInfo.get("protocolVersion", ""))

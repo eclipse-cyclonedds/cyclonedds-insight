@@ -216,6 +216,41 @@ def getDataType(domainId, endp):
 
     return None
 
+def formatProtocolVersion(protocolVersion) -> str:
+    """The RTPS protocol version as "major.minor", empty if the participant sent none."""
+    if tuple(protocolVersion) == (0, 0):
+        return ""
+    major, minor = protocolVersion
+    return f"{major}.{minor}"
+
+
+def getParticipantVersionInfo(domainId: int, participantGuid) -> Optional[dict]:
+    """Vendor, version and RTPS protocol version of a participant, as it sent them in discovery.
+
+    The vendor comes from the vendor id the participant announces, which is more
+    reliable than the GUID prefix. Its name, short name and picture are empty if
+    the vendor id is unknown. Returns ``None`` if the information is not available,
+    for example because the CycloneDDS libraries in use do not provide it or the
+    participant is gone."""
+    with DomainParticipantFactory.get_participant(domainId) as participant:
+        if not hasattr(participant, "get_participant_version_info"):
+            logging.debug("The cyclonedds Python bindings do not provide participant version info")
+            return None
+        try:
+            info = participant.get_participant_version_info(participantGuid)
+        except core.DDSException as e:
+            logging.debug(f"No version info for participant {participantGuid}: {e}")
+            return None
+    vendorInfo = VENDOR_ID_MAP.get(tuple(info.vendor_id), {})
+    return {
+        "vendorName": vendorInfo.get("name", ""),
+        "vendorShortName": vendorInfo.get("short_name", ""),
+        "vendorPicture": vendorInfo.get("picture", ""),
+        "version": info.version or "",
+        "protocolVersion": formatProtocolVersion(info.protocol_version),
+    }
+
+
 def normalizeGuid(guid: str) -> str:
 
     parts = guid.split(':')
