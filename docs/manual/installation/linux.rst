@@ -18,7 +18,7 @@ There are two ways to install |var-project| on Linux: using linux artifact or th
 Linux Artifact
 --------------
 
-1. Download the |var-project| Linux artifact
+1. Download the |var-project| Linux artifact for your architecture (x64 or arm64)
 2. Extract the downloaded archive
 3. Run the executable file `./'CycloneDDS Insight'` located in the extracted folder
 
@@ -26,7 +26,7 @@ Linux Artifact
 Debian Package
 --------------
 
-1. Download the |var-project| debian package (.deb file)
+1. Download the |var-project| debian package (.deb file, amd64 or arm64)
 2. Install the package using the command:
 
 .. code:: bash

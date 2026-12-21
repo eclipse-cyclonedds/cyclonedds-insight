@@ -20,7 +20,7 @@ macOS, and Windows. There is no web frontend or installable Python project packa
 | `src/updater.py`, `src/models/updater_model.py` | Standalone updater entry point and update/download logic |
 | `resources.qrc`, `res/`, `main.spec` | Embedded resources, platform assets, and PyInstaller bundle configuration |
 | `docs/manual/` | Sphinx/reStructuredText user and installation manuals |
-| `.azure/`, `azure-pipelines.yml` | Cross-platform builds, packaging, and tag-triggered releases |
+| `.github/workflows/` | Cross-platform builds, packaging, tag-triggered releases, and coverage |
 
 Trace feature changes through the relevant view, model, and DDS/helper code.
 Keep DDS operations and data transformation in Python; use QML for presentation,
@@ -50,7 +50,7 @@ in editable mode. Installing `requirements.txt` alone is insufficient.
   behavior changes and keep the suite passing; CI runs it on all three platforms
   before packaging and publishes test results and coverage (`.coveragerc`).
 - The scripts require Python, Git, CMake, and a native compiler. Windows installer
-  creation additionally requires Inno Setup. Consult `.azure/templates/build-insight.yml`
+  creation additionally requires Inno Setup. Consult `.github/workflows/build.yml`
   for the full build sequence and platform packaging steps.
 - CI currently selects Python 3.14. Preserve compatibility with that configured
   baseline unless changing the supported runtime and CI is part of the task.
@@ -132,8 +132,10 @@ before the first CycloneDDS import in the entry points.
   as `CycloneDDS Insight` contain spaces. Check both source and frozen execution
   when changing file lookup, subprocesses, native libraries, or IDL compilation;
   frozen execution uses `sys._MEIPASS` and bundled `idlc`/`_idlpy` libraries.
-- Keep related changes aligned across `build.sh`, `build.bat`, the Azure build
-  template, and `main.spec`. Linux additionally bundles a standalone `Updater`;
+- Keep related changes aligned across `build.sh`, `build.bat`, the GitHub Actions
+  build workflow, and `main.spec`. CI builds natively for x64 and arm64 on Linux,
+  macOS, and Windows; release asset names (`-<platform>-<arch>`) are what
+  `src/models/updater_model.py` selects by. Linux additionally bundles a standalone `Updater`;
   Windows uses `setup.iss`; Debian packaging uses `create_debian_pkg.sh` and
   `res/debian-pkg/`. `setup_dmg.sh` is a separate macOS packaging helper; current
   CI publishes a tarred app bundle.

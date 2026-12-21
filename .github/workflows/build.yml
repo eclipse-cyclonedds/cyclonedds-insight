@@ -1,0 +1,256 @@
+#
+# Copyright(c) 2026 Sven Trittler
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+# v. 1.0 which is available at
+# http://www.eclipse.org/org/documents/edl-v10.php.
+#
+# SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+
+# Builds, tests and packages CycloneDDS Insight on every supported platform.
+#
+# - Every branch and pull request: build, test and upload the packages as
+#   workflow artifacts.
+# - Tags: additionally attach the packages to the release of that tag (created
+#   as a draft if it does not exist yet). The automatic updater downloads from
+#   the latest published release.
+name: build
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Never interrupt a tag build while it publishes its release.
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x64
+            image: ubuntu-24.04
+            platform: linux
+            arch: x64
+            debArch: amd64
+          - name: Linux arm64
+            image: ubuntu-24.04-arm
+            platform: linux
+            arch: arm64
+            debArch: arm64
+          - name: macOS x64
+            image: macos-15-intel
+            platform: macos
+            arch: x64
+          - name: macOS arm64
+            image: macos-15
+            platform: macos
+            arch: arm64
+          - name: Windows x64
+            image: windows-2022
+            platform: windows
+            arch: x64
+          - name: Windows arm64
+            image: windows-11-arm
+            platform: windows
+            arch: arm64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Set build variables
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          # Release builds use the CycloneDDS branch/tag of the same name.
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            echo "CYCLONE_CLONE_BRANCH=$GITHUB_REF_NAME" >> "$GITHUB_ENV"
+          else
+            echo "CYCLONE_CLONE_BRANCH=master" >> "$GITHUB_ENV"
+          fi
+          if [ "$GITHUB_EVENT_NAME" == "pull_request" ]; then
+            echo "GIT_BRANCH=refs/heads/$HEAD_REF" >> "$GITHUB_ENV"
+          else
+            echo "GIT_BRANCH=$GITHUB_REF" >> "$GITHUB_ENV"
+          fi
+          echo "CYCLONEDDS_HOME=$PWD/deps/cyclonedds/build/install" >> "$GITHUB_ENV"
+          echo "CYCLONEDDS_PYTHON_HOME=$PWD/deps/cyclonedds-python" >> "$GITHUB_ENV"
+          echo "VERSION=$(python src/version.py)" >> "$GITHUB_ENV"
+          python -m pip install --upgrade pip
+
+      # Build CycloneDDS
+      - name: Clone CycloneDDS and CycloneDDS-Python
+        run: |
+          mkdir -p deps
+          for repo in cyclonedds cyclonedds-python; do
+            for attempt in 1 2 3; do
+              git clone --depth 1 --branch "$CYCLONE_CLONE_BRANCH" "https://github.com/eclipse-cyclonedds/$repo.git" "deps/$repo" && break
+              rm -rf "deps/$repo"
+              sleep 10
+            done
+            test -d "deps/$repo"
+          done
+
+      - name: Build CycloneDDS
+        run: |
+          set -e -x
+          mkdir -p deps/cyclonedds/build
+          cd deps/cyclonedds/build
+          # Relative prefix: Git Bash on Windows would mangle an absolute POSIX path.
+          cmake -DCMAKE_BUILD_TYPE=Release \
+                -DCMAKE_INSTALL_PREFIX=./install \
+                -DENABLE_SSL=off -DENABLE_SECURITY=off ..
+          cmake --build . --config Release --target install --parallel
+
+      - name: Build CycloneDDS-Python
+        run: |
+          set -e -x
+          python -m pip install -e deps/cyclonedds-python
+          python -m pip install -r requirements.txt -r requirements-dev.txt
+
+      # Unit tests, before packaging so that a failing test stops the build early.
+      # Qt needs EGL and GL also on the offscreen platform; the runner lacks libEGL.
+      - name: Install Qt runtime libraries for tests
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1 libglib2.0-0 libdbus-1-3
+
+      - name: Run unit tests
+        run: |
+          export PATH="$PATH:$CYCLONEDDS_HOME/bin"
+          export LD_LIBRARY_PATH="$CYCLONEDDS_HOME/lib:$LD_LIBRARY_PATH"
+          export DYLD_LIBRARY_PATH="$CYCLONEDDS_HOME/lib"
+          python -m pytest --junitxml=test-results.xml
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-${{ matrix.platform }}-${{ matrix.arch }}
+          path: test-results.xml
+
+      - name: Generate build_info.py
+        run: |
+          {
+            echo "CYCLONEDDS_INSIGHT_GIT_HASH_SHORT = \"$(git rev-parse --short HEAD)\""
+            echo "CYCLONEDDS_INSIGHT_GIT_HASH = \"$(git rev-parse HEAD)\""
+            echo "CYCLONEDDS_INSIGHT_GIT_BRANCH = \"$GIT_BRANCH\""
+            # Only tag builds are releases; all other builds always offer the latest release.
+            if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+              echo "CYCLONEDDS_INSIGHT_RELEASE_BUILD = True"
+            else
+              echo "CYCLONEDDS_INSIGHT_RELEASE_BUILD = False"
+            fi
+            echo "CYCLONEDDS_GIT_HASH_SHORT = \"$(git -C deps/cyclonedds rev-parse --short HEAD)\""
+            echo "CYCLONEDDS_GIT_HASH = \"$(git -C deps/cyclonedds rev-parse HEAD)\""
+            echo "CYCLONEDDS_PYTHON_GIT_HASH_SHORT = \"$(git -C deps/cyclonedds-python rev-parse --short HEAD)\""
+            echo "CYCLONEDDS_PYTHON_GIT_HASH = \"$(git -C deps/cyclonedds-python rev-parse HEAD)\""
+          } > src/build_info.py
+          cat src/build_info.py
+
+      # Build CycloneDDS-Insight
+      - name: Build CycloneDDS-Insight
+        run: |
+          set -e -x
+          export PATH="$PATH:$CYCLONEDDS_HOME/bin"
+          cp -f ./deps/cyclonedds/etc/cyclonedds.xsd .
+          for lang in en de nl fr jp cn; do
+            pyside6-lrelease "./src/translations/cyclonedds-insight_$lang.ts"
+          done
+          pyside6-rcc ./resources.qrc -o ./src/qrc_file.py
+          DYLD_LIBRARY_PATH="$CYCLONEDDS_HOME/lib" \
+          LD_LIBRARY_PATH="$CYCLONEDDS_HOME/lib:$LD_LIBRARY_PATH" \
+          pyinstaller main.spec --noconfirm --clean
+          if [ "${{ matrix.platform }}" == "linux" ]; then
+            pyinstaller src/updater.py --onefile --name Updater -i "NONE" --distpath "./dist/CycloneDDS Insight" --noconsole --noconfirm --clean
+          fi
+          mkdir -p dist/packages
+
+      # Windows Installer
+      - name: Build Windows installer
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $iscc = (Get-Command iscc.exe -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc setup.iss "/DTheAppVersion=$env:VERSION" "/DTheAppArch=${{ matrix.arch }}"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Move-Item "dist/cyclonedds-insight-$env:VERSION-windows-${{ matrix.arch }}.exe" dist/packages/
+
+      # Linux Bundle and Debian Package
+      - name: Build Linux packages
+        if: matrix.platform == 'linux'
+        run: |
+          set -e -x
+          tar -czf "dist/packages/cyclonedds-insight-${VERSION}-linux-${{ matrix.arch }}.tar.gz" -C dist "CycloneDDS Insight"
+          ./create_debian_pkg.sh "${VERSION}" "${{ matrix.debArch }}"
+          mv "dist/cyclonedds-insight_${VERSION}_${{ matrix.debArch }}.deb" dist/packages/
+
+      # MacOS Bundle
+      - name: Build macOS bundle
+        if: matrix.platform == 'macos'
+        run: |
+          set -e -x
+          tar -czf "dist/packages/cyclonedds-insight-${VERSION}-macos-${{ matrix.arch }}.tar.gz" \
+              -C dist "CycloneDDS Insight.app"
+
+      - name: Upload packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cyclonedds-insight-${{ env.VERSION }}-${{ matrix.platform }}-${{ matrix.arch }}
+          path: dist/packages/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish release
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: cyclonedds-insight-*
+          path: packages
+          merge-multiple: true
+
+      - name: Attach packages to the release
+        run: |
+          set -e -x
+          ls -l packages
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" packages/* --clobber
+          else
+            # Created as a draft: name, notes and publishing stay a manual step.
+            gh release create "$GITHUB_REF_NAME" packages/* --draft --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
+          fi

@@ -2,6 +2,10 @@
 #ifndef TheAppVersion
 #define TheAppVersion "unknown"
 #endif
+; The target architecture (x64 or arm64) can be passed by command-line call
+#ifndef TheAppArch
+#define TheAppArch "x64"
+#endif
 
 #define TheAppName "CycloneDDS Insight"
 #define TheAppPublisher "Eclipse Cyclone DDS"
@@ -28,7 +32,11 @@ LicenseFile=LICENSE
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=dist
-OutputBaseFilename=cyclonedds-insight-{#TheAppVersion}-windows-x64
+OutputBaseFilename=cyclonedds-insight-{#TheAppVersion}-windows-{#TheAppArch}
+#if TheAppArch == "arm64"
+ArchitecturesAllowed=arm64
+ArchitecturesInstallIn64BitMode=arm64
+#endif
 SetupIconFile=res\images\cyclonedds.ico
 Compression=lzma
 SolidCompression=yes
