@@ -9,8 +9,8 @@
 #
 # SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
 
-# Unit test coverage for the README badge. Builds and packaging stay on Azure
-# Pipelines (azure-pipelines.yml) for now.
+# Unit test coverage for the README badge. Builds and packaging run in
+# build.yml.
 name: coverage
 
 on:

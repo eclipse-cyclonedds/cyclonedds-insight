@@ -170,7 +170,7 @@ if __name__ == "__main__":
     participantModel = ParticipantTreeModel(participantRootItem)
     shapesDemoModel = ShapesDemoModel()
 
-    updaterModel = UpdaterModel(build_info_helper.getBuildPipelineId(), build_info_helper.getBuildId(), build_info_helper.getBuildInfoGitBranch())
+    updaterModel = UpdaterModel(CYCLONEDDS_INSIGHT_VERSION, build_info_helper.isReleaseBuild())
 
     qmlUtils = QmlUtils()
     app.aboutToQuit.connect(qmlUtils.aboutToQuit)
@@ -211,8 +211,6 @@ if __name__ == "__main__":
     engine.rootContext().setContextProperty("CYCLONEDDS_PYTHON_GIT_HASH", build_info_helper.getBuildInfoCyclonePythonGitHash())
     engine.rootContext().setContextProperty("CYCLONEDDS_GIT_HASH", build_info_helper.getBuildInfoCycloneGitHash())
     engine.rootContext().setContextProperty("CYCLONEDDS_INSIGHT_GIT_BRANCH", build_info_helper.getBuildInfoGitBranch())
-    engine.rootContext().setContextProperty("CYCLONEDDS_INSIGHT_BUILD_ID", build_info_helper.getBuildId())
-    engine.rootContext().setContextProperty("CYCLONEDDS_INSIGHT_BUILD_PIPELINE_ID", build_info_helper.getBuildPipelineId())
     engine.rootContext().setContextProperty("IS_FROZEN", IS_FROZEN)
     engine.rootContext().setContextProperty("IS_MOBILE", IS_MOBILE)
 

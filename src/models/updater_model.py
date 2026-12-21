@@ -25,12 +25,51 @@ import requests
 import os
 import sys
 from threading import Lock
-import zipfile
 import shutil
 import tarfile
 import json
 import urllib.parse
 import platform
+
+
+GITHUB_API_URL = "https://api.github.com/repos"
+
+
+def versionKey(version: str):
+    """Comparable form of a version such as "11.1.1" or "v11.2.0"."""
+    return tuple(int(part) for part in version.lstrip("vV").split("."))
+
+
+def githubHeaders():
+    return {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "CycloneDDS-Insight-Updater",
+    }
+
+
+def selectReleaseAsset(assets, sysPlatform=sys.platform, machine=None):
+    """Return the release asset that installs on this platform, or None."""
+    arch = (machine if machine is not None else platform.machine()).lower()
+    if arch == "amd64" or arch == "x86_64":
+        arch = "x64"
+    elif arch == "aarch64":
+        arch = "arm64"
+
+    if sysPlatform.startswith("linux"):
+        candidates = [f"-linux-{arch}.tar.gz"]
+    elif sysPlatform == "darwin":
+        # An x64 build may run under Rosetta on Apple silicon.
+        candidates = [f"-macos-{arch}.tar.gz", "-macos-x64.tar.gz"]
+    elif sysPlatform.startswith("win"):
+        candidates = [f"-windows-{arch}.exe"]
+    else:
+        raise ValueError(f"Unknown platform: {sysPlatform} {arch}")
+
+    for suffix in candidates:
+        for asset in assets:
+            if asset.get("name", "").lower().endswith(suffix):
+                return asset
+    return None
 
 
 class WorkerThread(QThread):
@@ -123,10 +162,10 @@ class WorkerThread(QThread):
             else:
                 logging.info("No proxy for download")
 
-            url = f"https://dev.azure.com/{organization}/{project}/_apis/build/builds/{buildId}/artifacts?api-version=7.0"
+            url = f"{GITHUB_API_URL}/{organization}/{project}/releases/tags/{urllib.parse.quote(buildId)}"
             response = None
             try:
-                response = requests.get(url, proxies=proxy)
+                response = requests.get(url, proxies=proxy, headers=githubHeaders())
             except Exception as e:
                 errorMsg = str(e)
                 if "407" in errorMsg:
@@ -139,42 +178,14 @@ class WorkerThread(QThread):
             data = response.json()
 
             self.installCompleted.emit()
-            logging.debug(f"Artifacts response: {data}")
+            logging.debug(f"Release response: {data}")
 
-            if "value" in data:
-                targetName = None
-                for artifact in data["value"]:
-                    if "name" in artifact:
-                        artifactName = artifact["name"]
-
-                        arch = platform.machine().lower()
-                        if arch == "amd64" or arch == "x86_64":
-                            arch = "x64"
-
-                        if sys.platform.startswith("linux"):
-                            logging.info("Running on Linux")
-                            if arch in artifactName.lower():
-                                targetName = "linux"
-                        elif sys.platform == "darwin":
-                            logging.info("Running on macOS")
-                            # on mac os the arch does not matter because of rosetta.
-                            targetName = "macos"
-                        elif sys.platform.startswith("win"):
-                            logging.info("Running on Windows")
-                            if arch in artifactName.lower():
-                                targetName = "windows"
-                        else:
-                            logging.info(f"Unknown platform: {sys.platform} {arch}")
-                            raise ValueError(f"Unknown platform: {sys.platform} {arch}")
-
-                        if targetName in artifactName.lower():
-                            logging.info(f"saw artifact: {artifactName} for platform: {targetName} {arch}")
-                            break
-
-                logging.info(f"Downloading artifact for platform: {targetName} ...")
-                if targetName and "resource" in artifact:
-                    download_url = artifact["resource"]["downloadUrl"]
-                    file_name = artifactName + ".zip"
+            if "assets" in data:
+                asset = selectReleaseAsset(data["assets"])
+                if asset is not None:
+                    artifactName = asset["name"]
+                    logging.info(f"Downloading release asset: {artifactName} ...")
+                    download_url = asset["browser_download_url"]
                     temp_dir = QTemporaryDir()
                     temp_dir.setAutoRemove(False)
                     if temp_dir.isValid():
@@ -182,15 +193,9 @@ class WorkerThread(QThread):
                         logging.debug(f"Temporary folder created at: {path}")
                     else:
                         raise SystemError("Failed to create temporary folder")
-                    file_path = os.path.join(path, file_name)
-                    self._download_file(download_url, file_path)
-
+                    tar_gz_path = os.path.join(path, artifactName)
+                    self._download_file(download_url, tar_gz_path)
                     self.installCompleted.emit()
-                    self.message.emit("Extracting ...")
-
-                    with zipfile.ZipFile(file_path, 'r') as zip_ref:
-                        zip_ref.extractall(path)
-                    logging.info(f"Unzipped artifact to: {path}")
 
                     # Extract .tar.gz files in the artifact directory
                     appPath = self.appDir
@@ -202,10 +207,6 @@ class WorkerThread(QThread):
                     logging.debug(f"appPath={appPath}")
                     artifact_dir = os.path.dirname(appPath)
                     logging.debug(f"Artifact directory: {artifact_dir}")
-
-                    tar_gz_path = os.path.join(path, artifactName)
-                    pkgFileEnding = ".exe" if sys.platform.startswith("win") else ".tar.gz"
-                    tar_gz_path = os.path.join(tar_gz_path, f"{artifactName}{pkgFileEnding}")
 
                     self.installCompleted.emit()
                     self.message.emit("Installing ...")
@@ -246,7 +247,7 @@ class WorkerThread(QThread):
                     self.success = True
 
                 else:
-                    logging.error("No suitable artifact found for platform.")
+                    raise ValueError("No suitable release asset found for this platform.")
 
         except Exception as e:
             self.error.emit(str(e))
@@ -267,7 +268,7 @@ class UpdaterModel(QObject):
 
     workerSetProxyCredentialsSignal = Signal(str, str)
 
-    def __init__(self, pipelineId, buildId, currentBranch, parent=None):
+    def __init__(self, currentVersion, isReleaseBuild, parent=None):
         super().__init__(parent)
         self.worker = None
         self.proxyUsername = ""
@@ -276,17 +277,12 @@ class UpdaterModel(QObject):
         self.proxy = QNetworkProxy()
         self.manager = QNetworkAccessManager()
 
-        # Azure DevOps project details
+        # GitHub repository whose latest release carries the update artifacts
         self.organization = "eclipse-cyclonedds"
         self.project = "cyclonedds-insight"
-        self.masterBranch = "refs/heads/master"
-        if currentBranch.startswith("refs/tags/"):
-            self.masterBranch = currentBranch
-        self.pipelineId = pipelineId
-        self.currentBuildId = buildId
-        self.currentBranch = currentBranch
-        self.latestBuildUrl = QUrl(f"https://dev.azure.com/{self.organization}/{self.project}/_apis/build/builds" +
-                        f"?definitions={self.pipelineId}&branchName={self.masterBranch}&statusFilter=succeeded&$top=1&api-version=7.0")
+        self.currentVersion = currentVersion
+        self.isReleaseBuild = isReleaseBuild
+        self.latestBuildUrl = QUrl(f"{GITHUB_API_URL}/{self.organization}/{self.project}/releases/latest")
 
     def requiresRoot(self, appDir):
         return not os.access(appDir, os.R_OK | os.W_OK)
@@ -421,6 +417,8 @@ class UpdaterModel(QObject):
         self.setProxy()
 
         req = QNetworkRequest(self.latestBuildUrl)
+        for key, value in githubHeaders().items():
+            req.setRawHeader(key.encode(), value.encode())
         reply = self.manager.get(req)
         reply.finished.connect(lambda: self.checkForUpdateRequestFinished(reply))
 
@@ -441,13 +439,10 @@ class UpdaterModel(QObject):
         try:
             body = bytes(reply.readAll()).decode(errors="ignore")
             data = json.loads(body)
-            logging.debug(f"Fetched builds: {json.dumps(data)}")
-            if "value" in data and len(data["value"]) > 0:
-                latestBuild = data["value"][0]
-                latestBuildId = str(latestBuild.get("id", ""))
-
-            if (int(latestBuildId) > int(self.currentBuildId)) or (self.currentBranch != self.masterBranch):
-                logging.info(f"New update available, build id: {latestBuildId}")
+            logging.debug(f"Fetched release: {json.dumps(data)}")
+            latestBuildId = self.newerReleaseTag(data)
+            if latestBuildId:
+                logging.info(f"New update available, release: {latestBuildId}")
                 self.newBuildFound.emit(latestBuildId)
             else:
                 logging.info("No new update available")
@@ -457,3 +452,13 @@ class UpdaterModel(QObject):
             self.newBuildError.emit()
 
         reply.deleteLater()
+
+    def newerReleaseTag(self, release) -> str:
+        """Return the tag of the release to update to, or "" when up to date."""
+        latestTag = release.get("tag_name", "")
+        if latestTag == "":
+            raise ValueError("Release without tag")
+        if not self.isReleaseBuild:
+            # Branch, master and source builds always switch to the latest release.
+            return latestTag
+        return latestTag if versionKey(latestTag) > versionKey(self.currentVersion) else ""

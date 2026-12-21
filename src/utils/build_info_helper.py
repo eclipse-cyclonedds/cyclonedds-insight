@@ -32,19 +32,12 @@ def getBuildInfoGitBranch() -> str:
     except Exception:
         return "n/a"
 
-def getBuildPipelineId() -> str:
+def isReleaseBuild() -> bool:
     try:
-        from build_info import CYCLONEDDS_INSIGHT_BUILD_PIPELINE_ID
-        return CYCLONEDDS_INSIGHT_BUILD_PIPELINE_ID
+        from build_info import CYCLONEDDS_INSIGHT_RELEASE_BUILD
+        return CYCLONEDDS_INSIGHT_RELEASE_BUILD
     except Exception:
-        return "19"
-
-def getBuildId() -> str:
-    try:
-        from build_info import CYCLONEDDS_INSIGHT_BUILD_ID
-        return CYCLONEDDS_INSIGHT_BUILD_ID
-    except Exception:
-        return "0"
+        return False
 
 def getBuildInfoCycloneGitHash() -> str:
     try:

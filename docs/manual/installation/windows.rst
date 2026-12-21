@@ -13,7 +13,7 @@
 Windows Installation
 ====================
 
-1. Download the |var-project| Windows artifact and extract the zip file
+1. Download the |var-project| Windows installer for your architecture (x64 or arm64)
 2. Start Exe Installer File
 
 .. image:: ../_static/images/win_install_setup.PNG
