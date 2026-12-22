@@ -15,7 +15,7 @@ Version
 
 To check the version of |var-project| you are running:
 
-1. Go to "Menu" -> "About"
+1. Click the info icon at the bottom of the navigation bar on the left and select "About"
 2. The version and git short hash are displayed
 
 .. image:: ../_static/images/version.png

@@ -85,7 +85,7 @@ receive times; the first step has a zero delay. Messages retain their source and
 receive timestamps as provenance. There is no separate ``replay`` section.
 For older Tester versions, ``sequence_items`` contains only Write steps.
 
-Use Import Record/Replay in the main menu, or File → Import Record/Replay on
+Click **Replay** at the top right of the window, or use File → Import Record/Replay on
 macOS. Each successful import opens its own replay tab named after the file; it
 never sends messages automatically. See the Tester chapter for playback in the
 replay tab.

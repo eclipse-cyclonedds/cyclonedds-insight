@@ -325,11 +325,8 @@
         <translation>ドメイン検索で %1 件のドメインを確認できませんでした。
 %2</translation>
     </message>
-    <message id="domain.remove.selected">
-        <translation>選択したドメインを削除</translation>
-    </message>
     <message id="domain.remove.confirm">
-        <translation>選択したドメインを削除してもよろしいですか？</translation>
+        <translation>ドメイン %1 を削除してもよろしいですか？</translation>
     </message>
     <message id="domain.remove.contextmenu">
         <translation>ドメインを削除</translation>
@@ -518,9 +515,6 @@
     </message>
     <message id="general.name">
         <translation>名前</translation>
-    </message>
-    <message id="general.no.domain.selected">
-        <translation>ドメインが選択されていません！</translation>
     </message>
     <message id="general.nothing.selected">
         <translation>何も選択されていません</translation>
@@ -1555,6 +1549,39 @@
     </message>
     <message id="preset.io.busy">
         <translation>プリセットの処理またはシーケンスの再生が進行中です。</translation>
+    </message>
+    <message id="general.more">
+        <translation>その他の操作</translation>
+    </message>
+    <message id="settings.language">
+        <translation>言語</translation>
+    </message>
+    <message id="sidebar.domains">
+        <translation>ドメイン</translation>
+    </message>
+    <message id="sidebar.search.entities">
+        <translation>Topics と Participants を検索</translation>
+    </message>
+    <message id="sidebar.search.types">
+        <translation>データ型を検索</translation>
+    </message>
+    <message id="sidebar.search.clear">
+        <translation>検索をクリア</translation>
+    </message>
+    <message id="datamodel.import">
+        <translation>データ型をインポート</translation>
+    </message>
+    <message id="datamodel.clear">
+        <translation>すべてのデータ型を削除</translation>
+    </message>
+    <message id="sidebar.search.enter">
+        <translation>検索して Enter キーを押す</translation>
+    </message>
+    <message id="navigation.expand">
+        <translation>ナビゲーションを展開</translation>
+    </message>
+    <message id="navigation.collapse">
+        <translation>折りたたむ</translation>
     </message>
 </context>
 </TS>

@@ -16,6 +16,6 @@ Log Window
 The logs from |var-project| can be viewed in the log window.
 This is useful for debugging issues or just to see what |var-project| is doing in the background.
 
-1. Go to "Menu" -> "Log Window" to open the log window
+1. Click the log icon in the navigation bar on the left to open the log window
 
 .. image:: ../_static/images/log_window.png

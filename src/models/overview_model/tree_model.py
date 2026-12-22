@@ -212,12 +212,9 @@ class TreeModel(QAbstractItemModel):
             self.rootItem.removeChild(dom_child_idx)
             self.endRemoveRows()
 
-    @Slot(QModelIndex)
-    def _removeDomainRequest(self, indx):
-        domainId = self.data(indx, role=self.DisplayRole)
-        isDomain = self.data(indx, role=self.IsDomainRole)
-        if domainId != None or isDomain == True:
-            self.remove_domain_request_signal.emit(int(domainId))
+    @Slot(int)
+    def removeDomainRequest(self, domain_id: int):
+        self.remove_domain_request_signal.emit(domain_id)
 
     @Slot(int)
     def addDomainRequest(self, domain_id: int):

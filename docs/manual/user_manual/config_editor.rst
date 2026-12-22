@@ -15,7 +15,7 @@ Config Editor
 
 The configuration editor allows you to view and edit |var-core-project-short| xml configuration.
 
-1. Navigate to "Menu" -> "Configuration Editor"
+1. Click the configuration editor icon in the navigation bar on the left
 2. Create or edit the desired configuration in the text area
 3. Changes are save automatically
 

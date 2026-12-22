@@ -56,7 +56,7 @@ editors are prepared when opened; all messages and sequence steps are retained.
 Replay
 ------
 
-Use Import Record/Replay in the main menu to open a new replay tab named after
+Click **Replay** at the top right of the window to open a new replay tab named after
 the recording file. Each import opens its own tab; no replay tab is shown before
 an import succeeds.
 Loading never sends messages.

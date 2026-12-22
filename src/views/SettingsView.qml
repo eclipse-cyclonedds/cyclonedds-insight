@@ -218,6 +218,31 @@ Rectangle {
                             Layout.fillWidth: true
                         }
                     }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 14
+
+                        Label {
+                            text: qsTrId("settings.language")
+                        }
+
+                        ComboBox {
+                            objectName: "languageCombo"
+                            Layout.preferredWidth: 180
+                            Accessible.name: qsTrId("settings.language")
+                            model: langModel
+                            textRole: "name"
+                            currentIndex: langModel.currentLanguageIndex
+                            onActivated: function(index) {
+                                langModel.loadLanguageByIndex(index)
+                            }
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                    }
                 }
             }
 

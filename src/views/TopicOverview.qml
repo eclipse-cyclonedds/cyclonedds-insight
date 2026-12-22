@@ -16,16 +16,14 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import org.eclipse.cyclonedds.insight
+import "qrc:/src/views/elements"
 import "qrc:/src/views/icons"
 import "qrc:/src/views/selection_details"
 
 
 TreeView {
     id: treeView
-    visible: viewSelector.currentIndex === 0
-    Layout.fillWidth: true
-    Layout.fillHeight: true
-    Layout.leftMargin: 10
+    property bool applyingSearch: false
     clip: true
     flickableDirection: Flickable.VerticalFlick
     ScrollBar.horizontal: ScrollBar {
@@ -35,6 +33,9 @@ TreeView {
     selectionModel: ItemSelectionModel {
         id: treeSelection
         onCurrentIndexChanged: {
+            // Keep the open details while the search hides or restores rows.
+            if (treeView.applyingSearch)
+                return
             console.log("Selection changed to:", currentIndex);
             if (treeModelProxy.getIsRowDomain(currentIndex)) {
                 showDomainView(treeModelProxy.getDomain(currentIndex))
@@ -72,6 +73,10 @@ TreeView {
                 treeView.selectionModel.setCurrentIndex(index, ItemSelectionModel.NoUpdate)
                 treeView.openContextMenu(index)
             }
+        }
+
+        HoverHandler {
+            id: rowHover
         }
 
         Rectangle {
@@ -117,7 +122,8 @@ TreeView {
             id: label
             x: entityIcon.x + entityIcon.width + 5
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(0, parent.width - padding - x - 10 - (warning_triangle.visible ? 25 : 0))
+            width: Math.max(0, parent.width - padding - x - 10 - (warning_triangle.visible ? 25 : 0)
+                                - (domainActions.visible ? 28 : 0))
             clip: true
             text: model.is_domain
                   ? qsTrId("entity.domain.value").arg(model.display)
@@ -130,20 +136,56 @@ TreeView {
             width: 15
             height: 15
             anchors.verticalCenter: label.verticalCenter
-            anchors.right: parent.right
-            anchors.rightMargin: 15
+            anchors.right: domainActions.visible ? domainActions.left : parent.right
+            anchors.rightMargin: domainActions.visible ? 4 : 15
             enableTooltip: true
             tooltipText: qsTrId("endpoint.qos.mismatch.detected")
         }
+
+        SidebarIconButton {
+            id: domainActions
+            // The role is undefined while the search removes the row.
+            visible: !!model.is_domain && (rowHover.hovered || row === treeView.currentRow
+                                           || IS_MOBILE)
+            width: 24
+            height: parent.height
+            anchors.right: parent.right
+            anchors.rightMargin: 14
+            symbol: "more"
+            toolTipText: qsTrId("general.more")
+            onClicked: treeView.openDomainMenu(parseInt(model.display), domainActions)
+        }
     }
 
-    function getCurrentIndex() {
-        return treeSelection.currentIndex
+    function applySearch(text) {
+        const index = treeSelection.currentIndex
+        const name = treeModelProxy.getName(index)
+        const domain = treeModelProxy.getDomain(index)
+
+        applyingSearch = true
+        treeModelProxy.setFilter(text)
+        const current = treeSelection.currentIndex
+        // A hidden selection would otherwise move on to a neighbouring row.
+        if (current.valid && (treeModelProxy.getName(current) !== name
+                              || treeModelProxy.getDomain(current) !== domain))
+            treeSelection.clearCurrentIndex()
+        applyingSearch = false
+
+        if (text.length > 0)
+            expandRecursively()
+    }
+
+    function openDomainMenu(domainId, button) {
+        domainContextMenu.domainId = domainId
+        if (button)
+            domainContextMenu.popup(button, 0, button.height)
+        else
+            domainContextMenu.popup()
     }
 
     function openContextMenu(index) {
         if (treeModelProxy.getIsRowDomain(index)) {
-            domainContextMenu.popup()
+            openDomainMenu(treeModelProxy.getDomain(index))
         } else if (treeModelProxy.getIsRowTopic(index)) {
             topicContextMenu.domainId = treeModelProxy.getDomain(index)
             topicContextMenu.topicName = treeModelProxy.getName(index)
@@ -154,9 +196,11 @@ TreeView {
     Menu {
         id: domainContextMenu
 
+        property int domainId
+
         MenuItem {
             text: qsTrId("domain.remove.contextmenu")
-            onTriggered: sideView.requestDomainRemoval()
+            onTriggered: sideView.requestDomainRemoval(domainContextMenu.domainId)
         }
     }
 

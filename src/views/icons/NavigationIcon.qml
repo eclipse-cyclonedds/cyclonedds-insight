@@ -1,0 +1,136 @@
+/*
+ * Copyright(c) 2026 Sven Trittler
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License v. 2.0 which is available at
+ * http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+ * v. 1.0 which is available at
+ * http://www.eclipse.org/org/documents/edl-v10.php.
+ *
+ * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+*/
+
+import QtQuick
+
+Canvas {
+    id: root
+
+    // Supported symbols: home, shapes, configuration, log, import, more, plus,
+    // search, close, expand, collapse.
+    property string symbol: "home"
+    property color iconColor: "grey"
+    property real lineWidth: 1.5
+
+    implicitWidth: 18
+    implicitHeight: 18
+    onSymbolChanged: requestPaint()
+    onIconColorChanged: requestPaint()
+    onLineWidthChanged: requestPaint()
+    onWidthChanged: requestPaint()
+    onHeightChanged: requestPaint()
+
+    onPaint: {
+        const ctx = getContext("2d")
+        ctx.reset()
+        ctx.clearRect(0, 0, width, height)
+        ctx.scale(width / 18, height / 18)
+        ctx.strokeStyle = root.iconColor
+        ctx.fillStyle = root.iconColor
+        ctx.lineWidth = root.lineWidth
+        ctx.lineCap = "round"
+        ctx.lineJoin = "round"
+        ctx.beginPath()
+
+        if (root.symbol === "home") {
+            ctx.moveTo(2, 8.5)
+            ctx.lineTo(9, 2.5)
+            ctx.lineTo(16, 8.5)
+            ctx.moveTo(4, 7.2)
+            ctx.lineTo(4, 15.5)
+            ctx.lineTo(14, 15.5)
+            ctx.lineTo(14, 7.2)
+            ctx.moveTo(7.3, 15.5)
+            ctx.lineTo(7.3, 11)
+            ctx.lineTo(10.7, 11)
+            ctx.lineTo(10.7, 15.5)
+        } else if (root.symbol === "shapes") {
+            // Circle, triangle and square, as published by the demo.
+            ctx.arc(4.9, 5.3, 3.4, 0, Math.PI * 2)
+            ctx.moveTo(13, 1.9)
+            ctx.lineTo(16.7, 8.2)
+            ctx.lineTo(9.9, 8.2)
+            ctx.closePath()
+            ctx.rect(9.9, 10.9, 6, 5.6)
+        } else if (root.symbol === "import") {
+            ctx.moveTo(9, 2)
+            ctx.lineTo(9, 10.8)
+            ctx.moveTo(5.8, 7.8)
+            ctx.lineTo(9, 11)
+            ctx.lineTo(12.2, 7.8)
+            ctx.moveTo(3, 10.5)
+            ctx.lineTo(3, 15.5)
+            ctx.lineTo(15, 15.5)
+            ctx.lineTo(15, 10.5)
+        } else if (root.symbol === "configuration") {
+            // A file being edited with a pencil.
+            ctx.moveTo(7.2, 16)
+            ctx.lineTo(2.5, 16)
+            ctx.lineTo(2.5, 1.8)
+            ctx.lineTo(9.3, 1.8)
+            ctx.lineTo(13, 5.5)
+            ctx.lineTo(13, 6.8)
+            ctx.moveTo(9.3, 1.8)
+            ctx.lineTo(9.3, 5.5)
+            ctx.lineTo(13, 5.5)
+            ctx.moveTo(5.2, 8.6)
+            ctx.lineTo(9.2, 8.6)
+            ctx.moveTo(5.2, 11.8)
+            ctx.lineTo(7.2, 11.8)
+            ctx.moveTo(9.2, 16.2)
+            ctx.lineTo(9.8, 13.4)
+            ctx.lineTo(14.6, 8.6)
+            ctx.lineTo(16.8, 10.8)
+            ctx.lineTo(12, 15.6)
+            ctx.closePath()
+        } else if (root.symbol === "log") {
+            // Console window with a prompt and its output.
+            ctx.roundedRect(1.5, 2.2, 15, 13.6, 2, 2)
+            ctx.moveTo(4.6, 5.6)
+            ctx.lineTo(6.8, 7.6)
+            ctx.lineTo(4.6, 9.6)
+            ctx.moveTo(9.2, 7.6)
+            ctx.lineTo(13.2, 7.6)
+            ctx.moveTo(4.6, 12.4)
+            ctx.lineTo(11, 12.4)
+        } else if (root.symbol === "more") {
+            for (let i = 0; i < 3; ++i) {
+                ctx.moveTo(5.2 + i * 5, 9)
+                ctx.arc(4 + i * 5, 9, 1.2, 0, Math.PI * 2)
+            }
+            ctx.fill()
+            return
+        } else if (root.symbol === "plus") {
+            ctx.moveTo(9, 3.5)
+            ctx.lineTo(9, 14.5)
+            ctx.moveTo(3.5, 9)
+            ctx.lineTo(14.5, 9)
+        } else if (root.symbol === "search") {
+            ctx.arc(7.6, 7.6, 4.6, 0, Math.PI * 2)
+            ctx.moveTo(11, 11)
+            ctx.lineTo(15, 15)
+        } else if (root.symbol === "close") {
+            ctx.moveTo(5, 5)
+            ctx.lineTo(13, 13)
+            ctx.moveTo(13, 5)
+            ctx.lineTo(5, 13)
+        } else if (root.symbol === "expand" || root.symbol === "collapse") {
+            const tip = root.symbol === "expand" ? 1 : -1
+            for (const x of [6, 12]) {
+                ctx.moveTo(x - 2 * tip, 5)
+                ctx.lineTo(x + 2 * tip, 9)
+                ctx.lineTo(x - 2 * tip, 13)
+            }
+        }
+        ctx.stroke()
+    }
+}

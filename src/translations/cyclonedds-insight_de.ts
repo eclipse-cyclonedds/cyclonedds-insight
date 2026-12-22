@@ -325,11 +325,8 @@
         <translation>Bei der Domain-Suche konnten %1 Domains nicht geprüft werden.
 %2</translation>
     </message>
-    <message id="domain.remove.selected">
-        <translation>Ausgewählte Domain entfernen</translation>
-    </message>
     <message id="domain.remove.confirm">
-        <translation>Möchten Sie die ausgewählte Domain wirklich entfernen?</translation>
+        <translation>Möchten Sie Domain %1 wirklich entfernen?</translation>
     </message>
     <message id="domain.remove.contextmenu">
         <translation>Domain entfernen</translation>
@@ -518,9 +515,6 @@
     </message>
     <message id="general.name">
         <translation>Name</translation>
-    </message>
-    <message id="general.no.domain.selected">
-        <translation>Keine Domain ausgewählt!</translation>
     </message>
     <message id="general.nothing.selected">
         <translation>Nichts ausgewählt</translation>
@@ -1555,6 +1549,39 @@
     </message>
     <message id="preset.io.busy">
         <translation>Ein Preset-Vorgang oder eine Sequenzwiedergabe läuft bereits.</translation>
+    </message>
+    <message id="general.more">
+        <translation>Weitere Aktionen</translation>
+    </message>
+    <message id="settings.language">
+        <translation>Sprache</translation>
+    </message>
+    <message id="sidebar.domains">
+        <translation>Domains</translation>
+    </message>
+    <message id="sidebar.search.entities">
+        <translation>Topics und Participants suchen</translation>
+    </message>
+    <message id="sidebar.search.types">
+        <translation>Datentypen suchen</translation>
+    </message>
+    <message id="sidebar.search.clear">
+        <translation>Suche zurücksetzen</translation>
+    </message>
+    <message id="datamodel.import">
+        <translation>Datentypen importieren</translation>
+    </message>
+    <message id="datamodel.clear">
+        <translation>Alle Datentypen entfernen</translation>
+    </message>
+    <message id="sidebar.search.enter">
+        <translation>Suchen und Enter drücken</translation>
+    </message>
+    <message id="navigation.expand">
+        <translation>Navigation ausklappen</translation>
+    </message>
+    <message id="navigation.collapse">
+        <translation>Einklappen</translation>
     </message>
 </context>
 </TS>

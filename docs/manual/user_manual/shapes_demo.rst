@@ -16,7 +16,7 @@ Shapes Demo
 |var-project| includes a shapes demo application that visualizes various shapes being published over DDS.
 This demo is a well known demo application for DDS implementations.
 
-1. Go to "Menu" -> "Shapes Demo" to start the shapes demo window
+1. Click the shapes icon in the navigation bar on the left to start the shapes demo
 2. Publish or subscribe to shapes using the buttons on the left
 
 .. image:: ../_static/images/shapes_demo.png
