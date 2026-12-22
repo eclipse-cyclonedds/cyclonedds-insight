@@ -104,3 +104,12 @@ def test_standard_controls_get_the_theme_and_the_system_colors_back(singletons):
     assert QApplication.palette().color(QPalette.ColorRole.Window) == QColor(themes[2]["background"])
     utils.setThemeColors({})
     assert QApplication.palette().color(QPalette.ColorRole.Window) == before
+
+
+def test_views_that_use_the_constants_import_them():
+    missing = []
+    for path in VIEWS.rglob("*.qml"):
+        text = path.read_text(encoding="utf-8")
+        if path.parent != VIEWS and "Constants." in text and not re.search(r'^import "(qrc:/src/views|\.\.)"', text, re.M):
+            missing.append(path.name)
+    assert missing == []
