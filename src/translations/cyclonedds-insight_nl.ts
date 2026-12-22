@@ -1090,9 +1090,6 @@
     </message>
 
     <!-- statistic -->
-    <message id="statistic.chart.controls">
-        <translation>Grafiekbediening</translation>
-    </message>
     <message id="statistic.clear.markers.confirm">
         <translation>Weet u zeker dat u alle markeringen wilt wissen?</translation>
     </message>
@@ -1102,16 +1099,52 @@
     <message id="statistic.status">
         <translation>Status</translation>
     </message>
-    <message id="statistic.status.running">
-        <translation>Actief</translation>
-    </message>
-    <message id="statistic.status.stopped">
-        <translation>Gestopt</translation>
-    </message>
 
     <!-- statistics -->
     <message id="statistics.aggregate">
-        <translation>Groeperen op:</translation>
+        <translation>Per %1</translation>
+    </message>
+    <message id="statistics.range">
+        <translation>Laatste %1</translation>
+    </message>
+    <message id="statistics.values">
+        <translation>Waarden</translation>
+    </message>
+    <message id="statistics.chart.maximize">
+        <translation>Grafiek vergroten</translation>
+    </message>
+    <message id="statistics.chart.restore">
+        <translation>Alle grafieken tonen</translation>
+    </message>
+    <message id="statistics.line.show">
+        <translation>Lijn tonen</translation>
+    </message>
+    <message id="statistics.line.hide">
+        <translation>Lijn verbergen</translation>
+    </message>
+    <message id="statistics.lines.show.all">
+        <translation>Alle lijnen tonen</translation>
+    </message>
+    <message id="statistics.lines.hide.all">
+        <translation>Alle lijnen verbergen</translation>
+    </message>
+    <message id="statistics.waiting">
+        <translation>Wachten op waarden</translation>
+    </message>
+    <message id="statistics.empty">
+        <translation>Nog geen waarden. Klik op Starten om ze op te nemen.</translation>
+    </message>
+    <message id="statistics.value">
+        <translation>Waarde</translation>
+    </message>
+    <message id="statistics.marker">
+        <translation>Markering</translation>
+    </message>
+    <message id="statistics.charts.larger">
+        <translation>Grotere grafieken</translation>
+    </message>
+    <message id="statistics.charts.smaller">
+        <translation>Kleinere grafieken</translation>
     </message>
     <message id="statistics.csv.export">
         <translation>CSV exporteren</translation>
@@ -1125,23 +1158,8 @@
     <message id="statistics.markers.clear">
         <translation>Markeringen wissen</translation>
     </message>
-    <message id="statistics.minutes">
-        <translation>minuten.</translation>
-    </message>
-    <message id="statistics.seconds">
-        <translation>seconden.</translation>
-    </message>
-    <message id="statistics.show.last">
-        <translation>Gegevens tonen van de laatste</translation>
-    </message>
-    <message id="statistics.start">
-        <translation>Statistieken starten</translation>
-    </message>
-    <message id="statistics.stop">
-        <translation>Statistieken stoppen</translation>
-    </message>
     <message id="statistics.update.interval">
-        <translation>Update-interval:</translation>
+        <translation>Update-interval</translation>
     </message>
 
     <!-- status -->

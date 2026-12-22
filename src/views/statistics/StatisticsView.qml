@@ -14,23 +14,29 @@ import QtCore
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
+import QtQuick.Controls.Basic as Basic
 import QtQuick.Dialogs
 import QtQuick.Layouts
 import QtCharts
-import Qt.labs.qmlmodels
 
 import org.eclipse.cyclonedds.insight
 import "qrc:/src/views"
+import "qrc:/src/views/elements"
+import "qrc:/src/views/icons"
 
 
 Rectangle {
     id: rootStatViewId
     color: Constants.mainContentColor(rootWindow.isDarkMode)
     property var statisticModel: Object.create(null)
-    property int keepHistoryMinutes: 10
-    property int itemCellHeight: 400
-    property int itemChartWidth: 450
-    readonly property bool compactLayout: width < 700
+    property int keepHistoryMinutes: 2
+    // The charts share the width, so a larger size also means fewer columns.
+    readonly property var chartSizes: [0.75, 1, 1.5, 2.2]
+    property int chartSizeIndex: 1
+    readonly property real chartScale: chartSizes[chartSizeIndex]
+    // Name of the chart that takes the whole view, empty while all of them are shown.
+    property string maximizedChart: ""
+    property real gridPosition: 0
     clip: true
 
     property var markers: []
@@ -57,15 +63,44 @@ Rectangle {
         statisticModel.clearStatistics()
     }
 
-    function setKeepHistoryMinutes(minutes) {
-        keepHistoryMinutes = minutes
+    function toggleMaximized(name) {
+        const flickable = chartsScroll.contentItem
+        if (maximizedChart.length > 0) {
+            maximizedChart = ""
+            // The grid has its full height again only after the next layout.
+            Qt.callLater(() => flickable.contentY = gridPosition)
+        } else {
+            gridPosition = flickable.contentY
+            maximizedChart = name
+            flickable.contentY = 0
+        }
     }
 
-    function addMarkerToAllCharts(time, text) {
+    Shortcut {
+        sequence: "Escape"
+        enabled: rootStatViewId.visible && rootStatViewId.maximizedChart.length > 0
+        onActivated: rootStatViewId.toggleMaximized("")
+    }
+
+    function chooseColor(name, color) {
+        colorDialog.selectedColor = color
+        colorDialog.name = name
+        colorDialog.open()
+    }
+
+    // Rounds up so that the four grid steps have readable values.
+    function axisMaximum(value) {
+        const step = Math.max(1, value / 4)
+        const magnitude = Math.pow(10, Math.floor(Math.log10(step)))
+        const factor = [1, 2, 5, 10].find(f => f * magnitude >= step) || 10
+        return 4 * factor * magnitude
+    }
+
+    function addMarkerToAllCharts(text, time) {
         for (let i = 0; i < chartRepeater.count; i++) {
             let chartObj = chartRepeater.itemAt(i);
             if (chartObj && chartObj.addMarker) {
-                chartObj.addMarker(time, text);
+                chartObj.addMarker(text, time);
             }
         }
     }
@@ -78,32 +113,99 @@ Rectangle {
         markers = [];
     }
 
+    component FooterButton: Basic.Button {
+        id: footerButton
+        property string symbol: ""
+        property bool bold: false
+
+        padding: 0
+        implicitHeight: 22
+        hoverEnabled: true
+
+        contentItem: Row {
+            spacing: 4
+
+            NavigationIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: footerButton.symbol.length > 0
+                width: 13
+                height: 13
+                symbol: footerButton.symbol
+                iconColor: footerLabel.color
+            }
+            Label {
+                id: footerLabel
+                anchors.verticalCenter: parent.verticalCenter
+                text: footerButton.text
+                font.pixelSize: Constants.bodyFontSize
+                font.bold: footerButton.bold
+                font.underline: footerButton.hovered || footerButton.visualFocus
+                color: Constants.secondaryTextColor(rootWindow.isDarkMode)
+            }
+        }
+        background: Item {}
+        HoverHandler {
+            cursorShape: Qt.PointingHandCursor
+        }
+    }
+
     ScrollView {
         id: chartsScroll
         anchors.fill: parent
         contentWidth: availableWidth
-        contentHeight: repeaterItem.implicitHeight
+        contentHeight: chartGrid.implicitHeight
         clip: true
         ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
-        ColumnLayout {
-            id: repeaterItem
+        GridLayout {
+            id: chartGrid
             width: chartsScroll.availableWidth
-            spacing: 0
+            columns: rootStatViewId.maximizedChart.length > 0 ? 1 : Math.max(1, Math.floor((width + columnSpacing)
+                                            / (330 * rootStatViewId.chartScale + columnSpacing)))
+            columnSpacing: 12
+            rowSpacing: 12
+            uniformCellWidths: true
 
             Repeater {
                 id: chartRepeater
                 model: statisticModel
-                delegate: Item {
+                delegate: Rectangle {
                     id: currentStatUnitId
-                    Layout.preferredHeight: rootStatViewId.compactLayout ? itemCellHeight + 200 : itemCellHeight
-                    Layout.preferredWidth: chartsScroll.availableWidth
+                    objectName: "statisticsChart-" + name_role
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.alignment: Qt.AlignTop
+                    readonly property bool maximized: rootStatViewId.maximizedChart === name_role
+                    visible: maximized || rootStatViewId.maximizedChart.length === 0
+                    implicitHeight: Math.max(cardLayout.implicitHeight + 20, maximized ? chartsScroll.height : 0)
+                    radius: Constants.cardRadius
+                    color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
+                    border.width: 1
+                    border.color: Constants.designBorderColor(rootWindow.isDarkMode)
 
-                    property var lineSeriesDict: Object.create(null)
+                    property var lineSeriesDict: ({})
+                    property bool valuesVisible: false
+                    readonly property var sortedValues: table_model_role.sorted
 
-                    Component.onCompleted: {
-                        axisX.min = new Date(Date.now() - 2 * 60 * 1000)
-                        axisX.max = new Date(Date.now())
+                    Connections {
+                        target: table_model_role
+                        function onVisibilityChanged() {
+                            for (const name in currentStatUnitId.lineSeriesDict)
+                                currentStatUnitId.lineSeriesDict[name].visible = table_model_role.isItemVisible(name)
+                        }
+                    }
+
+                    Component.onCompleted: updateTimeAxis()
+
+                    function updateTimeAxis() {
+                        const now = Date.now()
+                        axisX.min = new Date(now - keepHistoryMinutes * 60 * 1000)
+                        axisX.max = new Date(now)
+                    }
+
+                    Connections {
+                        target: rootStatViewId
+                        function onKeepHistoryMinutesChanged() { currentStatUnitId.updateTimeAxis() }
                     }
 
                     function addMarker(labelText, timeMs) {
@@ -116,7 +218,8 @@ Rectangle {
                                 text: labelText
                             });
                             if (m) {
-                                markers.push(m);
+                                // Assigned, not pushed, so that bindings notice it.
+                                markers = markers.concat(m);
                             }
                         } else {
                             console.log("Marker error:", comp.errorString());
@@ -126,212 +229,248 @@ Rectangle {
                     Connections {
                         target: table_model_role
                         function onNewData(guid, value, r, g, b, clearOnNextData) {
-
-                            if (lineSeriesDict === undefined) {
-                                lineSeriesDict = new Map();
-                            }
-
                             if (clearOnNextData) {
                                 myChart.removeAllSeries()
-                                lineSeriesDict = new Map();
+                                currentStatUnitId.lineSeriesDict = {}
+                                axisY.max = axisMaximum(0)
                             }
 
-                            var timestamp = Date.now()
-
-                            if (guid in currentStatUnitId.lineSeriesDict) {
-                                if (currentStatUnitId.lineSeriesDict[guid].count >= (keepHistoryMinutes * 60)) {
-                                    currentStatUnitId.lineSeriesDict[guid].remove(0);
-                                }
-                                currentStatUnitId.lineSeriesDict[guid].append(timestamp, value);
-                                currentStatUnitId.lineSeriesDict[guid].color = Qt.rgba(r/255, g/255, b/255, 1);
-                            } else {
-                                var line = myChart.createSeries(ChartView.SeriesTypeLine, guid, axisX, axisY);
-                                line.color = Qt.rgba(r/255, g/255, b/255, 1);
-                                axisX.titleText = "time";
-                                axisY.titleText = name_role + " [" + unit_name_role + "]";
-                                line.append(timestamp, value); 
+                            let line = currentStatUnitId.lineSeriesDict[guid]
+                            if (!line) {
+                                line = myChart.createSeries(ChartView.SeriesTypeLine, guid, axisX, axisY)
+                                line.visible = table_model_role.isItemVisible(guid)
                                 line.hovered.connect(function(point, state) {
-                                    tooltip.visible = state;
-                                    tooltip.text = line.name;
-                                    tooltip.textColor = line.color;
-                                    var pos = myChart.mapToPosition(point, line);
-                                    tooltip.x = pos.x;
-                                    tooltip.y = pos.y;
-                                });
-
-                                currentStatUnitId.lineSeriesDict[guid] = line;
+                                    const position = myChart.mapToItem(rootStatViewId, myChart.mapToPosition(point, line))
+                                    tooltip.text = line.name
+                                    tooltip.textColor = line.color
+                                    tooltip.x = position.x
+                                    tooltip.y = position.y - tooltip.height - 8
+                                    tooltip.visible = state
+                                })
+                                currentStatUnitId.lineSeriesDict[guid] = line
+                            } else if (line.count >= keepHistoryMinutes * 60) {
+                                line.remove(0)
                             }
+                            line.color = Qt.rgba(r / 255, g / 255, b / 255, 1)
+                            line.append(Date.now(), value)
 
-                            axisX.min = new Date(Date.now() - keepHistoryMinutes * 60 * 1000)
-                            axisX.max = new Date(Date.now())
-
-                            axisY.min = 0
-                            axisY.max = Math.max(axisY.max, value + (value * 0.1));
+                            currentStatUnitId.updateTimeAxis()
+                            axisY.max = Math.max(axisY.max, axisMaximum(value))
                         }
                     }
 
                     ColumnLayout {
-                        anchors.fill: parent
-                        spacing: 0
+                        id: cardLayout
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 10
+                        height: currentStatUnitId.maximized ? parent.height - 20 : implicitHeight
+                        spacing: 4
 
-                        Label {
+                        RowLayout {
                             Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            text: name_role
-                            font.bold: true
-                            padding: 5
-                        }
+                            spacing: 8
 
-                        Label {
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            text: description_role
-                            padding: 2
-                        }
-
-                        GridLayout {
-                            columns: rootStatViewId.compactLayout ? 1 : 2
-                            Layout.fillHeight: true
-                            Layout.fillWidth: true
-                            columnSpacing: 0
-                            rowSpacing: 8
-
-                            ChartView {
-                                id: myChart
-
-                                Layout.preferredHeight: itemCellHeight * 0.9
+                            Label {
+                                text: name_role
+                                font.bold: true
+                            }
+                            Label {
                                 Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                Layout.preferredWidth: rootStatViewId.compactLayout ? chartsScroll.availableWidth : itemChartWidth
-                                Layout.alignment: Qt.AlignTop
-                                
-                                title: name_role
-                                antialiasing: true
-                                legend.visible: false
-                                legend.alignment: Qt.AlignRight
-                                localizeNumbers: true
+                                text: unit_name_role
+                                elide: Text.ElideRight
+                                color: Constants.mutedForegroundColor(rootWindow.isDarkMode)
+                                font.pixelSize: Constants.bodyFontSize
+                            }
+                            SidebarIconButton {
+                                objectName: "statisticsMaximize-" + name_role
+                                symbol: currentStatUnitId.maximized ? "restore" : "maximize"
+                                showToolTip: false
+                                toolTipText: currentStatUnitId.maximized ? qsTrId("statistics.chart.restore")
+                                                                         : qsTrId("statistics.chart.maximize")
+                                onClicked: rootStatViewId.toggleMaximized(name_role)
+                            }
+                        }
 
-                                ValueAxis {
-                                    id: axisY
-                                    gridVisible: true
-                                    tickCount: 5
-                                    min: 500
-                                    max: 10
-                                }
+                        Label {
+                            Layout.fillWidth: true
+                            text: description_role
+                            wrapMode: Text.Wrap
+                            // Two lines everywhere keep the charts of a row aligned.
+                            Layout.preferredHeight: Math.ceil(2 * descriptionMetrics.lineSpacing) + 4
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                            font.pixelSize: Constants.bodyFontSize
+                            color: Constants.secondaryTextColor(rootWindow.isDarkMode)
 
-                                DateTimeAxis {
-                                    id: axisX
-                                    format: "hh:mm:ss"
-                                    tickCount: 5
-                                    min: (Date.now() / 1000) - (60 * keepHistoryMinutes);
-                                    max: (Date.now() / 1000) + (60 * keepHistoryMinutes);
-                                }
+                            FontMetrics {
+                                id: descriptionMetrics
+                                font.pixelSize: Constants.bodyFontSize
+                            }
+                        }
 
-                                Rectangle {
-                                    anchors.top: parent.top
-                                    anchors.right: parent.right
-                                    anchors.margins: 10
-                                    width: 80
-                                    height: 20
-                                    color: chartControlMiniMouseArea.pressed ? "lightgrey" : "transparent"
-                                    
-                                    Label {
-                                        text: qsTrId("statistics.csv.export")
-                                        anchors.centerIn: parent
-                                        color: "black"
-                                    }
-                                    MouseArea {
-                                        id: chartControlMiniMouseArea
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        onClicked: {
-                                            exportCsvDialog.open()
-                                        }
-                                    }
-                                }
-                                Item {
-                                    id: markersLayer
-                                    anchors.fill: parent
-                                    z: 1000
-                                }
+                        ChartView {
+                            id: myChart
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            Layout.fillHeight: currentStatUnitId.maximized
+                            Layout.preferredHeight: currentStatUnitId.maximized ? 200 : 200 * rootStatViewId.chartScale
+                            antialiasing: true
+                            legend.visible: false
+                            localizeNumbers: true
+                            backgroundColor: "transparent"
+                            plotAreaColor: "transparent"
+                            // The labels of the markers are above the plot.
+                            margins { left: 0; right: 0; top: 18; bottom: 0 }
+
+                            readonly property color labelColor: Constants.mutedForegroundColor(rootWindow.isDarkMode)
+                            readonly property color lineColor: Constants.separatorColor(rootWindow.isDarkMode)
+
+                            ValueAxis {
+                                id: axisY
+                                tickCount: 5
+                                labelFormat: "%.0f"
+                                min: 0
+                                max: 4
+                                color: myChart.lineColor
+                                gridLineColor: Constants.designBorderColor(rootWindow.isDarkMode)
+                                labelsColor: myChart.labelColor
+                                labelsFont.pixelSize: Constants.captionFontSize
                             }
 
-                            ColumnLayout {
-                                id: tableLayout
-                                Layout.preferredHeight: rootStatViewId.compactLayout ? 180 : itemCellHeight * 0.9
+                            DateTimeAxis {
+                                id: axisX
+                                format: "hh:mm:ss"
+                                tickCount: 4
+                                color: myChart.lineColor
+                                gridLineColor: Constants.designBorderColor(rootWindow.isDarkMode)
+                                labelsColor: myChart.labelColor
+                                labelsFont.pixelSize: Constants.captionFontSize
+                            }
+
+                            Item {
+                                id: markersLayer
+                                anchors.fill: parent
+                                z: 1000
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            FooterButton {
+                                objectName: "statisticsValues-" + name_role
+                                symbol: currentStatUnitId.valuesVisible ? "chevron-down" : "chevron-right"
+                                text: qsTrId("statistics.values")
+                                onClicked: currentStatUnitId.valuesVisible = !currentStatUnitId.valuesVisible
+                            }
+                            Item {
                                 Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                Layout.preferredWidth: Math.max(180, chartsScroll.availableWidth - itemChartWidth)
-                                Layout.alignment: Qt.AlignTop
-                                spacing: 0
+                            }
+                            FooterButton {
+                                text: qsTrId("statistics.csv.export")
+                                onClicked: exportCsvDialog.open()
+                            }
+                        }
 
-                                HorizontalHeaderView {
-                                    id: horizontalHeader
-                                    syncView: tableView
-                                    Layout.fillWidth: true
-                                    clip: true
-                                }
+                        RowLayout {
+                            visible: currentStatUnitId.valuesVisible
+                            Layout.fillWidth: true
+                            Layout.leftMargin: 15
+                            Layout.rightMargin: 14
+                            spacing: 7
 
-                                TableView {
-                                    id: tableView
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
+                            FooterButton {
+                                objectName: "statisticsSortName-" + name_role
+                                text: qsTrId("general.name")
+                                bold: !currentStatUnitId.sortedValues.sortedByValue
+                                symbol: !bold ? "" : currentStatUnitId.sortedValues.descending ? "chevron-down" : "chevron-up"
+                                onClicked: currentStatUnitId.sortedValues.toggleSorting(false)
+                            }
+                            Item {
+                                Layout.fillWidth: true
+                            }
+                            FooterButton {
+                                objectName: "statisticsSortValue-" + name_role
+                                text: qsTrId("statistics.value")
+                                bold: currentStatUnitId.sortedValues.sortedByValue
+                                symbol: !bold ? "" : currentStatUnitId.sortedValues.descending ? "chevron-down" : "chevron-up"
+                                onClicked: currentStatUnitId.sortedValues.toggleSorting(true)
+                            }
+                            SidebarIconButton {
+                                objectName: "statisticsShowAll-" + name_role
+                                implicitHeight: 22
+                                iconSize: 14
+                                symbol: table_model_role.allVisible ? "eye" : "eye-off"
+                                showToolTip: false
+                                toolTipText: table_model_role.allVisible ? qsTrId("statistics.lines.hide.all")
+                                                                       : qsTrId("statistics.lines.show.all")
+                                onClicked: table_model_role.setAllVisible(!table_model_role.allVisible)
+                            }
+                        }
 
-                                    columnSpacing: 1
-                                    rowSpacing: 1
-                                    clip: true
-                                    interactive: true
+                        ListView {
+                            id: valueList
+                            objectName: "statisticsList-" + name_role
+                            visible: currentStatUnitId.valuesVisible
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: Math.min(count, currentStatUnitId.maximized ? 8 : 6) * 24
+                            clip: true
+                            boundsBehavior: Flickable.StopAtBounds
+                            model: currentStatUnitId.sortedValues
+                            ScrollBar.vertical: ScrollBar {}
 
-                                    model: table_model_role
+                            delegate: RowLayout {
+                                id: valueRow
+                                required property string name
+                                required property double value
+                                required property int color_r
+                                required property int color_g
+                                required property int color_b
+                                required property bool is_visible
+                                readonly property color lineColor: Qt.rgba(color_r / 255, color_g / 255, color_b / 255, 1)
 
-                                    delegate: Item {
-                                        implicitWidth: model.column === 0 ? 60 : model.column === 1 ? (tableLayout.implicitWidth) * 0.6 : (tableLayout.implicitWidth) * 0.3
-                                        implicitHeight: 25
-   
-                                        Label {
-                                            visible: model.column !== 0
-                                            id: displayLabel
-                                            text: display
-                                            anchors.fill: parent
-                                            color: Qt.rgba(model.color_r / 255, model.color_g / 255, model.color_b / 255, 1)
-                                            horizontalAlignment: Text.AlignLeft
-                                            verticalAlignment: Text.AlignVCenter
-                                            clip: true
-                                        }
+                                width: ListView.view.width - 14
+                                height: 24
+                                spacing: 7
 
-                                        RowLayout {
-                                            visible: model.column === 0
-                                            CheckBox {
-                                                checked: is_visible
-                                                text: ""
-                                                onCheckedChanged: {
-                                                    statisticModel.setItemVisible(name, checked)
-                                                    if (name in currentStatUnitId.lineSeriesDict) {
-                                                        currentStatUnitId.lineSeriesDict[name].visible = checked
-                                                    }
-                                                }
-                                            }
-                                            Rectangle {
-                                                
-                                                width: 20
-                                                height: 20
-                                                color: Qt.rgba(model.color_r / 255, model.color_g / 255, model.color_b / 255, 1)
-                                                border.width: 1
-                                                border.color: "black"
+                                Rectangle {
+                                    implicitWidth: 8
+                                    implicitHeight: 8
+                                    radius: 4
+                                    color: valueRow.lineColor
+                                    opacity: valueRow.is_visible ? 1 : 0.4
 
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    hoverEnabled: true
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: {
-                                                        colorDialog.selectedColor = Qt.rgba(model.color_r / 255, model.color_g / 255, model.color_b / 255, 1)
-                                                        colorDialog.name = name
-                                                        colorDialog.open()
-                                                    }
-                                                }
-                                            }
-                                        }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        anchors.margins: -5
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: rootStatViewId.chooseColor(valueRow.name, valueRow.lineColor)
                                     }
+                                }
+                                Label {
+                                    objectName: "statisticsRow-" + name_role
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    text: valueRow.name
+                                    elide: Text.ElideMiddle
+                                    opacity: valueRow.is_visible ? 1 : 0.45
+                                }
+                                Label {
+                                    text: valueRow.value.toLocaleString(Qt.locale(), "f", 0)
+                                    opacity: valueRow.is_visible ? 1 : 0.45
+                                }
+                                SidebarIconButton {
+                                    objectName: "statisticsShow-" + name_role
+                                    implicitHeight: 22
+                                    iconSize: 14
+                                    symbol: valueRow.is_visible ? "eye" : "eye-off"
+                                    showToolTip: false
+                                    toolTipText: valueRow.is_visible ? qsTrId("statistics.line.hide")
+                                                                     : qsTrId("statistics.line.show")
+                                    onClicked: table_model_role.setItemVisible(valueRow.name, !valueRow.is_visible)
                                 }
                             }
                         }
@@ -341,8 +480,8 @@ Rectangle {
                         id: exportCsvDialog
                         currentFolder: StandardPaths.standardLocations(StandardPaths.HomeLocation)[0]
                         fileMode: FileDialog.SaveFile
-                        defaultSuffix: "json"
-                        title: qsTrId("tester.preset.export")
+                        defaultSuffix: "csv"
+                        title: qsTrId("statistics.csv.export")
                         nameFilters: ["CSV files (*.csv)"]
                         selectedFile: StandardPaths.standardLocations(StandardPaths.HomeLocation)[0] + "/" + name_role + ".csv"
                         onAccepted: {

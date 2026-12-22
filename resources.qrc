@@ -65,6 +65,8 @@
         <file>src/views/icons/NavigationIcon.qml</file>
         <file>src/views/elements/SidebarActionButton.qml</file>
         <file>src/views/elements/SidebarIconButton.qml</file>
+        <file>src/views/elements/HeaderButton.qml</file>
+        <file>src/views/elements/OptionMenu.qml</file>
         <file>src/views/elements/SidebarSearchField.qml</file>
         <file>src/views/icons/MenuIcon.qml</file>
         <file>src/views/icons/ArrowIcon.qml</file>

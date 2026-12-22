@@ -16,8 +16,9 @@ Canvas {
     id: root
 
     // Supported symbols: home, shapes, configuration, log, import, more, plus,
-    // search, close, expand, collapse, chevron-down, chevron-right, play, pause,
-    // eye, eye-off, delete, tree, text.
+    // search, close, expand, collapse, chevron-down, chevron-up, chevron-right, play, pause,
+    // eye, eye-off, delete, tree, text, flag,
+    // maximize, restore.
     property string symbol: "home"
     property color iconColor: "grey"
     property real lineWidth: 1.5
@@ -128,6 +129,10 @@ Canvas {
             ctx.moveTo(5, 7)
             ctx.lineTo(9, 11)
             ctx.lineTo(13, 7)
+        } else if (root.symbol === "chevron-up") {
+            ctx.moveTo(5, 11)
+            ctx.lineTo(9, 7)
+            ctx.lineTo(13, 11)
         } else if (root.symbol === "chevron-right") {
             ctx.moveTo(7, 5)
             ctx.lineTo(11, 9)
@@ -188,6 +193,26 @@ Canvas {
             ctx.lineTo(15.5, 9)
             ctx.moveTo(2.5, 14)
             ctx.lineTo(10, 14)
+        } else if (root.symbol === "flag") {
+            ctx.moveTo(4, 16)
+            ctx.lineTo(4, 2.5)
+            ctx.lineTo(14.5, 2.5)
+            ctx.lineTo(11.5, 6.2)
+            ctx.lineTo(14.5, 10)
+            ctx.lineTo(4, 10)
+        } else if (root.symbol === "maximize" || root.symbol === "restore") {
+            // Two corners that point outwards or inwards.
+            const inwards = root.symbol === "restore"
+            for (const [cornerX, cornerY, sign] of [[14.5, 3.5, 1], [3.5, 14.5, -1]]) {
+                const x = inwards ? cornerX - sign * 4 : cornerX
+                const y = inwards ? cornerY + sign * 4 : cornerY
+                const arm = inwards ? sign * 4.5 : -sign * 4.5
+                ctx.moveTo(x + arm, y)
+                ctx.lineTo(x, y)
+                ctx.lineTo(x, y - arm)
+                ctx.moveTo(cornerX, cornerY)
+                ctx.lineTo(cornerX - sign * 4, cornerY + sign * 4)
+            }
         } else if (root.symbol === "expand" || root.symbol === "collapse") {
             const tip = root.symbol === "expand" ? 1 : -1
             for (const x of [6, 12]) {

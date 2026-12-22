@@ -31,8 +31,22 @@ General
 -------
 
 1. Navigate to the "Statistics" tab in the main view
-2. Adjust update interval
-3. Enter the desired aggregation filter (e.g., domain, host, application, ...)
-4. "Start Statistics"
+2. Choose the time range and how the data is grouped (domain, host, process, participant, topic or writer)
+3. Select "Start"
+
+"Values" below a chart opens a table with the latest values, the largest first. Click "Name" or
+"Value" to sort by that column and click again to reverse the order, for example
+to find the writers that send the most or the least data. The eye hides or shows a
+line in this chart only, the eye in the heading does so for all of its lines, and
+the dot changes the color in all charts. "Export CSV" saves the data of
+that chart.
+
+The button at the top right of a chart enlarges it to the whole view. Click it again or
+press Escape to return to all charts.
+
+"Marker" adds a named line to all charts at the current time. The menu at the
+right end of the toolbar contains the update interval, the size of the charts and
+the option to remove all markers. The charts are arranged side by side as far as
+the width allows.
 
 .. image:: ../_static/images/statistics.png
