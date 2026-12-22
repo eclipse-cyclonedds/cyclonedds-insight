@@ -22,7 +22,8 @@ TabButton {
     id: control
     property alias tabText: label.text
     property string tabIcon: ""
-    readonly property real minimumTabWidth: label.implicitWidth + 32
+    // Measured in bold, so a tab keeps its width when it is selected.
+    readonly property real minimumTabWidth: Math.ceil(boldLabel.advanceWidth) + 28
                                            + (tabIcon.length > 0 ? 26 : 0)
                                            + (paneToggleMode ? 30 : 0)
                                            + (closable ? 32 : 0)
@@ -32,6 +33,14 @@ TabButton {
     property bool paneToggleMode: false
     property bool paneIncluded: false
     property string paneToggleToolTip: ""
+
+    TextMetrics {
+        id: boldLabel
+        font.family: label.font.family
+        font.pixelSize: label.font.pixelSize
+        font.bold: true
+        text: label.text
+    }
 
     hoverEnabled: true
 

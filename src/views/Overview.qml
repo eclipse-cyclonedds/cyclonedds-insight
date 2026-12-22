@@ -219,7 +219,7 @@ SplitView {
                             onClicked: overviewRoot.activateView(0)
                             onActiveFocusChanged: if (activeFocus) tabFlickable.revealTab(0)
                             height: parent.height
-                            width: Math.max(130, minimumTabWidth)
+                            width: Math.max(108, minimumTabWidth)
                         }
                         InsightTabButton {
                             tabText: qsTrId("tab.nodes")
@@ -239,7 +239,7 @@ SplitView {
                             onClicked: overviewRoot.activateView(1)
                             onActiveFocusChanged: if (activeFocus) tabFlickable.revealTab(1)
                             height: parent.height
-                            width: Math.max(130, minimumTabWidth)
+                            width: Math.max(108, minimumTabWidth)
                         }
                         InsightTabButton {
                             tabText: qsTrId("tab.statistics")
@@ -259,7 +259,7 @@ SplitView {
                             onClicked: overviewRoot.activateView(2)
                             onActiveFocusChanged: if (activeFocus) tabFlickable.revealTab(2)
                             height: parent.height
-                            width: Math.max(130, minimumTabWidth)
+                            width: Math.max(108, minimumTabWidth)
                         }
                         InsightTabButton {
                             tabText: qsTrId("tab.tester")
@@ -279,7 +279,7 @@ SplitView {
                             onClicked: overviewRoot.activateView(3)
                             onActiveFocusChanged: if (activeFocus) tabFlickable.revealTab(3)
                             height: parent.height
-                            width: Math.max(130, minimumTabWidth)
+                            width: Math.max(108, minimumTabWidth)
                         }
                         InsightTabButton {
                             tabText: qsTrId("tab.listener")
@@ -299,7 +299,7 @@ SplitView {
                             onClicked: overviewRoot.activateView(4)
                             onActiveFocusChanged: if (activeFocus) tabFlickable.revealTab(4)
                             height: parent.height
-                            width: Math.max(130, minimumTabWidth)
+                            width: Math.max(108, minimumTabWidth)
                         }
                         Repeater {
                             id: replayTabButtons
