@@ -34,12 +34,15 @@ General
 2. Choose the time range and how the data is grouped (domain, host, process, participant, topic or writer)
 3. Select "Start"
 
+"Unit" sets the unit of all values in bytes, from B to PB (1 KB is 1024 B). "Automatic" selects a suitable
+one for each chart and each value.
+
 "Values" below a chart opens a table with the latest values, the largest first. Click "Name" or
 "Value" to sort by that column and click again to reverse the order, for example
 to find the writers that send the most or the least data. The eye hides or shows a
 line in this chart only, the eye in the heading does so for all of its lines, and
 the dot changes the color in all charts. "Export CSV" saves the data of
-that chart.
+that chart, always in bytes.
 
 The button at the top right of a chart enlarges it to the whole view. Click it again or
 press Escape to return to all charts.

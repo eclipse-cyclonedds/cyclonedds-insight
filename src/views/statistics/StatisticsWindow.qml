@@ -127,6 +127,23 @@ Rectangle {
                 }
 
                 HeaderButton {
+                    id: unitButton
+                    objectName: "statisticsUnit"
+                    dropDown: true
+                    readonly property var units: [qsTrId("node.speeds.automatic")].concat(statisticsView.byteUnits)
+                    text: qsTrId("statistics.unit").arg(units[statisticsView.byteUnitIndex + 1])
+                    onClicked: unitMenu.open()
+
+                    OptionMenu {
+                        id: unitMenu
+                        y: unitButton.height + 4
+                        options: unitButton.units
+                        selectedIndex: statisticsView.byteUnitIndex + 1
+                        onSelected: index => statisticsView.byteUnitIndex = index - 1
+                    }
+                }
+
+                HeaderButton {
                     id: markerButton
                     objectName: "statisticsMarker"
                     symbol: "flag"
