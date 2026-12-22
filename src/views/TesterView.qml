@@ -130,8 +130,6 @@ Rectangle {
                         textRole: "name"
                         enabled: librariesCombobox.count > 0 && !testerModel.playbackBusy
 
-                        property string searchText: ""
-
                         popup: Popup {
                             y: librariesCombobox.height  - librariesCombobox.popupOverlap
                             x: librariesCombobox.popupInset
@@ -140,51 +138,86 @@ Rectangle {
                             padding: 4
                             clip: true
 
+                            // The search has its own model, so it never changes the selected preset.
+                            function selectRow(row) {
+                                if (row < 0)
+                                    return
+                                librariesCombobox.currentIndex = testerModel.presetSearch.sourceRow(row)
+                                close()
+                            }
+
                             contentItem: ColumnLayout {
-                                TextField {
+                                SidebarSearchField {
                                     id: searchField
+                                    objectName: "testerPresetSearch"
                                     Layout.fillWidth: true
-                                    placeholderText: qsTrId("general.search.placeholder")
-                                    text: librariesCombobox.searchText
+                                    showToolTips: false
+                                    placeholderText: qsTrId("tester.preset.search")
 
-                                    onAccepted: librariesCombobox.searchText = text
-
+                                    onTextChanged: {
+                                        testerModel.presetSearch.searchText = text
+                                        presetList.showRow(text.trim().length > 0 ? 0 : presetList.selectedRow())
+                                    }
+                                    onAccepted: librariesCombobox.popup.selectRow(presetList.currentIndex)
+                                    Keys.onUpPressed: presetList.decrementCurrentIndex()
+                                    Keys.onDownPressed: presetList.incrementCurrentIndex()
                                     Keys.onEscapePressed: librariesCombobox.popup.close()
                                 }
                                 ListView {
+                                    id: presetList
+                                    objectName: "testerPresetList"
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     clip: true
-                                    model: testerModel.visiblePresets
+                                    boundsBehavior: Flickable.StopAtBounds
+                                    highlightMoveDuration: 0
+                                    model: testerModel.presetSearch
                                     ScrollBar.vertical: ScrollBar {
                                         policy: ScrollBar.AsNeeded
                                     }
 
-                                    delegate: ItemDelegate {
-                                        width: ListView.view.width
-                                        text: model.name
-                                        font.italic: model.hidden
-                                        visible: text.toLowerCase().includes(
-                                            librariesCombobox.searchText.toLowerCase()
-                                        )
-                                        height: visible ? implicitHeight : 0
+                                    function selectedRow() {
+                                        return testerModel.presetSearch.visibleRow(librariesCombobox.currentIndex)
+                                    }
 
-                                        onClicked: {
-                                            librariesCombobox.currentIndex = index
-                                            librariesCombobox.popup.close()
+                                    function showRow(row) {
+                                        currentIndex = row < count ? row : -1
+                                        if (currentIndex >= 0)
+                                            positionViewAtIndex(currentIndex, ListView.Contain)
+                                    }
+
+                                    delegate: ItemDelegate {
+                                        required property int index
+                                        required property string name
+                                        required property bool hidden
+
+                                        width: ListView.view.width
+                                        text: name
+                                        font.italic: hidden
+                                        highlighted: ListView.isCurrentItem
+                                        background: Rectangle {
+                                            radius: Constants.controlRadius
+                                            color: highlighted ? Constants.accentTintColor
+                                                 : hovered ? Constants.controlHoverColor : "transparent"
                                         }
+                                        onClicked: librariesCombobox.popup.selectRow(index)
+                                    }
+
+                                    Label {
+                                        anchors.centerIn: parent
+                                        visible: presetList.count === 0
+                                        text: qsTrId("tester.preset.search.empty")
+                                        color: listenerTabId.secondaryTextColor
                                     }
                                 }
                             }
 
                             onOpened: {
+                                presetList.showRow(presetList.selectedRow())
                                 searchField.forceActiveFocus()
-                                searchField.selectAll()
                             }
 
-                            onClosed: {
-                                librariesCombobox.searchText = ""
-                            }
+                            onClosed: searchField.clear()
                         }
 
                         onCurrentSourceIndexChanged: {

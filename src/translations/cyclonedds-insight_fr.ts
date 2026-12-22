@@ -46,6 +46,12 @@
     <message id="tester.preset.hide">
         <translation>Masquer le préréglage</translation>
     </message>
+    <message id="tester.preset.search">
+        <translation>Rechercher des préréglages</translation>
+    </message>
+    <message id="tester.preset.search.empty">
+        <translation>Aucun préréglage correspondant</translation>
+    </message>
     <message id="tester.preset.unhide">
         <translation>Afficher le préréglage</translation>
     </message>
@@ -557,9 +563,6 @@
     </message>
     <message id="general.resume">
         <translation>Reprendre</translation>
-    </message>
-    <message id="general.search.placeholder">
-        <translation>Saisissez un terme de recherche et appuyez sur « Entrée »...</translation>
     </message>
     <message id="general.settings">
         <translation>Paramètres</translation>

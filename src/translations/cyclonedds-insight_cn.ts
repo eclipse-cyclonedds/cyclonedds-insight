@@ -46,6 +46,12 @@
     <message id="tester.preset.hide">
         <translation>隐藏预设</translation>
     </message>
+    <message id="tester.preset.search">
+        <translation>搜索预设</translation>
+    </message>
+    <message id="tester.preset.search.empty">
+        <translation>没有匹配的预设</translation>
+    </message>
     <message id="tester.preset.unhide">
         <translation>取消隐藏预设</translation>
     </message>
@@ -557,9 +563,6 @@
     </message>
     <message id="general.resume">
         <translation>继续</translation>
-    </message>
-    <message id="general.search.placeholder">
-        <translation>输入搜索词并按 Enter 键...</translation>
     </message>
     <message id="general.settings">
         <translation>设置</translation>
