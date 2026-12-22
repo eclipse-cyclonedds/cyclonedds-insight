@@ -36,7 +36,7 @@ def addSpeeds(entries, participants):
         info = participants.get(entry.participant)
         if info is None:
             continue
-        for index, name in enumerate(("sent_per_second", "received_per_second")):
+        for index, name in enumerate(("sent_bytes_per_second", "received_bytes_per_second")):
             if name in entry.values:
                 speeds.setdefault((info[1], info[2]), [0.0, 0.0])[index] += entry.values[name]
     return {key: tuple(value) for key, value in speeds.items()}

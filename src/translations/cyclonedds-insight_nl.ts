@@ -1709,6 +1709,12 @@
     <message id="statistics.description.received_bytes">
         <translation>Totaal aantal bytes dat een reader heeft ontvangen (zonder hertransmissies).</translation>
     </message>
+    <message id="statistics.description.sent_bytes_per_second">
+        <translation>Bytes die een writer per seconde verzendt (zonder hertransmissies).</translation>
+    </message>
+    <message id="statistics.description.received_bytes_per_second">
+        <translation>Bytes die een reader per seconde ontvangt (zonder hertransmissies).</translation>
+    </message>
     <message id="statistics.description.samples_per_second">
         <translation>Aantal samples dat een writer per seconde schrijft.</translation>
     </message>
@@ -1750,6 +1756,12 @@
     </message>
     <message id="statistics.tip.received_bytes">
         <translation>Kan hoger zijn dan sent_bytes: elke reader telt mee en een volle reader kan een sample meermaals tellen.</translation>
+    </message>
+    <message id="statistics.tip.sent_bytes_per_second">
+        <translation>Toont de huidige belasting en de pieken. De som van alle writers is wat je applicaties produceren.</translation>
+    </message>
+    <message id="statistics.tip.received_bytes_per_second">
+        <translation>Daalt de waarde terwijl sent_bytes_per_second gelijk blijft, dan bereiken gegevens de readers niet meer.</translation>
     </message>
     <message id="statistics.tip.samples_per_second">
         <translation>Vergelijk dit met de snelheid waarmee je applicatie moet schrijven. Controleer time_throttled als het daalt.</translation>

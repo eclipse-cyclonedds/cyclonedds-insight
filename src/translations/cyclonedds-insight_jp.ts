@@ -1709,6 +1709,12 @@
     <message id="statistics.description.received_bytes">
         <translation>reader が受信した総バイト数（再送を除く）。</translation>
     </message>
+    <message id="statistics.description.sent_bytes_per_second">
+        <translation>writer が 1 秒間に送信するバイト数（再送を除く）。</translation>
+    </message>
+    <message id="statistics.description.received_bytes_per_second">
+        <translation>reader が 1 秒間に受信するバイト数（再送を除く）。</translation>
+    </message>
     <message id="statistics.description.samples_per_second">
         <translation>writer が 1 秒間に書き込むサンプル数。</translation>
     </message>
@@ -1750,6 +1756,12 @@
     </message>
     <message id="statistics.tip.received_bytes">
         <translation>sent_bytes より大きくなることがあります。各 reader が数えられ、満杯の reader は同じサンプルを複数回数えることがあります。</translation>
+    </message>
+    <message id="statistics.tip.sent_bytes_per_second">
+        <translation>現在の負荷とそのピークを示します。すべての writer の合計が、アプリケーションが生成するデータ量です。</translation>
+    </message>
+    <message id="statistics.tip.received_bytes_per_second">
+        <translation>sent_bytes_per_second が変わらないのにこの値が下がる場合、データが reader に届かなくなっています。</translation>
     </message>
     <message id="statistics.tip.samples_per_second">
         <translation>アプリケーションの想定書き込み頻度と比べてください。低下した場合は time_throttled を確認してください。</translation>

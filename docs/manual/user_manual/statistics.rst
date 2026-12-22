@@ -18,6 +18,7 @@ This allows you to view real-time statistics about the DDS system like
 
 - Sent bytes
 - Received bytes
+- Sent and received bytes per second
 - Samples per second
 - Samples that the application has not read yet
 - How often and how long writers were blocked by slow readers
@@ -46,7 +47,7 @@ All endpoints are requested at the same time, so that one that does not answer d
 the last known values. After about 15 seconds, or three update intervals if that is longer, the values of the
 endpoint are missing in the charts, also in the sums of its topics, hosts and domains, until it answers again.
 
-"Unit" sets the unit of all values in bytes, from B to PB (1 KB is 1024 B). "Automatic" selects a suitable
+"Unit" sets the unit of all values in bytes and bytes per second, from B to PB (1 KB is 1024 B). "Automatic" selects a suitable
 one for each chart and each value.
 
 The tip below a chart explains how to interpret its values, for example what it means when a value keeps growing.
@@ -56,7 +57,7 @@ The tip below a chart explains how to interpret its values, for example what it 
 to find the writers that send the most or the least data. The eye hides or shows a
 line in this chart only, the eye in the heading does so for all of its lines, and
 the dot changes the color in all charts. "Export CSV" saves the data of
-that chart, always in bytes.
+that chart, always in bytes or bytes per second.
 
 To compare charts, drag them next to each other by their title. The eye at the top right of a chart
 hides it, "Charts" selects which charts are shown;

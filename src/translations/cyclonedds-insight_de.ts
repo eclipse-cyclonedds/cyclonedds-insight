@@ -1709,6 +1709,12 @@
     <message id="statistics.description.received_bytes">
         <translation>Gesamtzahl der von einem Reader empfangenen Bytes (ohne erneute Übertragungen).</translation>
     </message>
+    <message id="statistics.description.sent_bytes_per_second">
+        <translation>Bytes, die ein Writer pro Sekunde sendet (ohne erneute Übertragungen).</translation>
+    </message>
+    <message id="statistics.description.received_bytes_per_second">
+        <translation>Bytes, die ein Reader pro Sekunde empfängt (ohne erneute Übertragungen).</translation>
+    </message>
     <message id="statistics.description.samples_per_second">
         <translation>Anzahl der Samples, die ein Writer pro Sekunde schreibt.</translation>
     </message>
@@ -1750,6 +1756,12 @@
     </message>
     <message id="statistics.tip.received_bytes">
         <translation>Kann höher als sent_bytes sein: Jeder Reader zählt, und ein voller Reader kann ein Sample mehrfach zählen.</translation>
+    </message>
+    <message id="statistics.tip.sent_bytes_per_second">
+        <translation>Zeigt die aktuelle Last und ihre Spitzen. Die Summe aller Writer ist das, was deine Anwendungen erzeugen.</translation>
+    </message>
+    <message id="statistics.tip.received_bytes_per_second">
+        <translation>Sinkt der Wert, während sent_bytes_per_second gleich bleibt, kommen Daten nicht mehr bei den Readern an.</translation>
     </message>
     <message id="statistics.tip.samples_per_second">
         <translation>Vergleiche den Wert mit der Rate, mit der deine Anwendung schreiben soll. Sinkt er, prüfe time_throttled.</translation>

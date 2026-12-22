@@ -121,11 +121,25 @@ def test_values_of_a_process():
     result = poll("process")
     # The first sequence number is a total and not a rate.
     assert result.pop("samples_per_second") == [{}, {"app": 25.0}]
+    assert result.pop("sent_bytes_per_second") == [{}, {"app": 0.0}]
+    assert result.pop("received_bytes_per_second") == [{}, {"app": 0.0}]
     assert {name: values[-1] for name, values in result.items()} == {
         "sent_bytes": {"app": 10}, "received_bytes": {"app": 70}, "unread_samples": {"app": 7},
         "time_throttled": {"app": 1.5}, "throttle_count": {"app": 2}, "discarded_bytes": {"app": 42},
         "rexmit_bytes": {"app": 1}, "rexmit_count": {"app": 5}, "rexmit_lost_count": {"app": 6},
         "n_acks_received": {"app": 3}, "n_nacks_received": {"app": 4}, "n_reliable_readers": {"app": 1}}
+
+
+def test_bytes_per_second():
+    participants = {guid("1:1:1:1c1"): (("127.0.0.1", 1), "app", "host", 0)}
+    first, later = response(100), response(150)
+    for participant in later["participants"]:
+        participant["writers"][0]["sent_bytes"] += 3000
+        participant["readers"][0]["received_bytes"] += 500
+    entries, _ = parseResponse(later, 12.0, parseResponse(first, 10.0), 10.0)
+    values = aggregate(entries, participants, "process")
+    assert values["sent_bytes_per_second"] == {"app": 1500.0}
+    assert values["received_bytes_per_second"] == {"app": 250.0}
 
 
 def test_values_by_topic_participant_and_writer():
