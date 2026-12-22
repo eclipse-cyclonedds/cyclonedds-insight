@@ -27,93 +27,119 @@ Rectangle {
     implicitWidth: parent.width
     color: Constants.overviewBackgroundColor(rootWindow.isDarkMode)
     property string contextMenuTopicName: ""
+    property bool collapsed: false
+    readonly property int headerHeight: 34
 
     Component.onCompleted: {
         datamodelRepoModel.loadModules()
+    }
+
+    function toggleCollapsed() {
+        collapsed = !collapsed
     }
 
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
 
-        Rectangle {
-            color: Constants.headerBackgroundColor(rootWindow.isDarkMode)
+        RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.max(30, dataModelToolbar.implicitHeight)
+            Layout.preferredHeight: dataModelOverviewId.headerHeight
+            Layout.maximumHeight: dataModelOverviewId.headerHeight
+            Layout.leftMargin: 8
+            Layout.rightMargin: 10
+            spacing: 2
 
-            RowLayout {
-                id: dataModelToolbar
-                anchors.fill: parent
-                spacing: 0
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTrId("datamodel.title")
+                Accessible.onPressAction: dataModelOverviewId.toggleCollapsed()
+                Keys.onSpacePressed: dataModelOverviewId.toggleCollapsed()
+                Keys.onReturnPressed: dataModelOverviewId.toggleCollapsed()
 
-                EntityIcon {
-                    symbol: "layers"
-                    iconColor: Constants.mutedForegroundColor(rootWindow.isDarkMode)
-                    Layout.leftMargin: 10
-                    Layout.rightMargin: 6
-                    Layout.alignment: Qt.AlignVCenter
+                ChevronIcon {
+                    id: collapseIndicator
+                    width: 12
+                    height: 12
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    iconColor: collapseLabel.color
+                    direction: dataModelOverviewId.collapsed ? "right" : "down"
                 }
                 Label {
+                    id: collapseLabel
+                    anchors.left: collapseIndicator.right
+                    anchors.leftMargin: 6
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
                     text: qsTrId("datamodel.title")
+                    elide: Text.ElideRight
+                    font.pixelSize: Constants.bodyFontSize
+                    font.bold: true
+                    font.underline: parent.activeFocus
+                    color: Constants.secondaryTextColor(rootWindow.isDarkMode)
                 }
-                Item {
-                    Layout.fillWidth: true
+                MouseArea {
+                    objectName: "dataModelHeader"
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: dataModelOverviewId.toggleCollapsed()
                 }
+            }
 
-                Button {
-                    id: importBtnId
-                    enabled: !IS_MOBILE
-                    ToolTip.visible: hovered && IS_MOBILE
-                    ToolTip.text: "Mobile devices use types discovered from the network; IDL file compilation is unavailable."
-                    text: qsTrId("general.import")
-                    Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
-                    onClicked: {
-                        console.log("Import idl files clicked")
-                        idlDropAreaId.isEntered = true
-                    }
+            SidebarIconButton {
+                objectName: "dataModelSearchButton"
+                visible: !dataModelOverviewId.collapsed
+                symbol: "search"
+                highlighted: searchField.visible
+                toolTipText: qsTrId("sidebar.search.types")
+                onClicked: searchField.toggle()
+            }
+            SidebarIconButton {
+                enabled: !IS_MOBILE
+                opacity: enabled ? 1 : 0.4
+                symbol: "plus"
+                toolTipText: qsTrId("datamodel.import")
+                onClicked: {
+                    console.log("Import idl files clicked")
+                    idlDropAreaId.isEntered = true
                 }
-                Button {
-                    text: qsTrId("general.clear")
-                    Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
-                    onClicked: clearDialog.open()
-                }
-                SearchToggleButton {
-                    isDarkMode: rootWindow.isDarkMode
-                    expanded: searchField.visible
-                    Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
-                    onClicked: {
-                        if (searchField.visible) {
-                            searchField.clear()
-                            datamodelRepoModelProxy.setFilter("")
-                            searchField.visible = false
-                        } else {
-                            searchField.visible = true
-                        }
+            }
+            SidebarIconButton {
+                id: dataModelMoreButton
+                symbol: "more"
+                toolTipText: qsTrId("general.more")
+                highlighted: dataModelMoreMenu.visible
+                onClicked: dataModelMoreMenu.open()
+
+                Menu {
+                    id: dataModelMoreMenu
+                    y: dataModelMoreButton.height
+
+                    MenuItem {
+                        text: qsTrId("datamodel.clear")
+                        onTriggered: clearDialog.open()
                     }
-                    Layout.preferredWidth: 32
-                    Layout.preferredHeight: 30
                 }
             }
         }
 
-        TextField {
+        SidebarSearchField {
             id: searchField
-            placeholderText: qsTrId("general.search.placeholder")
+            placeholderText: qsTrId("sidebar.search.enter")
             visible: false
             Layout.fillWidth: true
-            onAccepted: {
-                datamodelRepoModelProxy.setFilter(searchField.text)
-            }
-            Keys.onEscapePressed: {
-                searchField.clear()
-                datamodelRepoModelProxy.setFilter("")
-            }
-            Layout.leftMargin: 8
-            Layout.rightMargin: 8
-            Layout.bottomMargin: 5
+            Layout.leftMargin: 10
+            Layout.rightMargin: 10
+            Layout.bottomMargin: 6
+            onSearchChanged: function(text) { datamodelRepoModelProxy.setFilter(text) }
         }
 
         ListView {
+            visible: !dataModelOverviewId.collapsed
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.leftMargin: 10

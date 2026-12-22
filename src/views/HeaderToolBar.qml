@@ -24,7 +24,7 @@ ToolBar {
     topPadding: 10 + ((Qt.platform.os === "android" || Qt.platform.os === "ios") ? SafeArea.margins.top : 0)
     bottomPadding: 10
     leftPadding: 10 + ((Qt.platform.os === "android" || Qt.platform.os === "ios") ? SafeArea.margins.left : 0)
-    rightPadding: 10 + ((Qt.platform.os === "android" || Qt.platform.os === "ios") ? SafeArea.margins.right : 0)
+    rightPadding: 20 + ((Qt.platform.os === "android" || Qt.platform.os === "ios") ? SafeArea.margins.right : 0)
     property bool isStartupSpinning: true
     readonly property bool mobileToolbar: (Qt.platform.os === "android" || Qt.platform.os === "ios")
     readonly property int headerControlHeight: mobileToolbar ? 44 : 36
@@ -110,6 +110,50 @@ ToolBar {
             Layout.fillWidth: true
         }
 
+        SidebarIconButton {
+            id: importReplayButton
+            objectName: "importReplayButton"
+            // Same look as the problems button next to it.
+            Layout.preferredWidth: headerToolBar.mobileToolbar
+                                   ? headerToolBar.headerControlHeight
+                                   : importReplayLabel.implicitWidth + 42
+            Layout.preferredHeight: headerToolBar.headerControlHeight
+            Layout.alignment: Qt.AlignVCenter
+            enabled: replayTabs.canLoad
+            opacity: enabled ? 1 : 0.45
+            symbol: ""
+            toolTipText: qsTrId("listener.replay.import")
+            toolTipSide: "bottom"
+            onClicked: rootWindow.openReplayImport()
+
+            background: Rectangle {
+                radius: Constants.controlRadius
+                color: importReplayButton.hovered
+                       ? (rootWindow.isDarkMode ? "#383838" : "#e9e9e9")
+                       : (rootWindow.isDarkMode ? "#292929" : "#f5f5f5")
+                border.width: 1
+                border.color: importReplayButton.visualFocus
+                              ? Constants.accentColor
+                              : Constants.designBorderColor(rootWindow.isDarkMode)
+            }
+
+            NavigationIcon {
+                x: headerToolBar.mobileToolbar ? (parent.width - width) / 2 : 10
+                anchors.verticalCenter: parent.verticalCenter
+                width: 16
+                height: 16
+                symbol: "import"
+                iconColor: importReplayButton.iconColor
+            }
+            Label {
+                id: importReplayLabel
+                x: 32
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !headerToolBar.mobileToolbar
+                text: qsTrId("tab.replay")
+            }
+        }
+
         Rectangle {
             id: problemsButton
             implicitWidth: problemsContent.implicitWidth + 18
@@ -182,25 +226,10 @@ ToolBar {
             }
         }
 
-        ComboBox {
-            id: languageCombo
-            Layout.minimumHeight: headerToolBar.headerControlHeight
-            Layout.preferredHeight: headerToolBar.headerControlHeight
-            Layout.maximumHeight: headerToolBar.headerControlHeight
-            Layout.alignment: Qt.AlignVCenter
-            topInset: 0
-            bottomInset: 0
-            model: langModel
-            textRole: "name"
-            currentIndex: langModel.currentLanguageIndex
-            Layout.preferredWidth: 145
-            focusPolicy: Qt.NoFocus
-            onActivated: function(index) {
-                langModel.loadLanguageByIndex(index)
-            }
-        }
         SidebarActionButton {
             id: menuButton
+            // Desktop platforms use the navigation rail.
+            visible: IS_MOBILE
             isDarkMode: rootWindow.isDarkMode
             highlighted: menu.visible
             Layout.minimumHeight: headerToolBar.headerControlHeight
@@ -229,41 +258,27 @@ ToolBar {
 
                 MenuItem {
                     text: qsTrId("general.home")
-                    onClicked: layout.currentIndex = 1
+                    onTriggered: rootWindow.openHome()
                 }
                 MenuItem {
                     text: qsTrId("general.shapedemo")
-                    onClicked: rootWindow.openShapesDemo()
+                    onTriggered: rootWindow.openShapesDemo()
                 }
                 MenuItem {
                     text: qsTrId("general.settings")
-                    onClicked: layout.currentIndex = 0
+                    onTriggered: rootWindow.openSettings()
                 }
                 MenuItem {
                     text: qsTrId("general.configeditor")
-                    onTriggered: layout.currentIndex = 2
+                    onTriggered: rootWindow.openConfigEditor()
                 }
                 MenuItem {
                     text: qsTrId("log.show")
                     onTriggered: rootWindow.openLogs()
                 }
                 MenuItem {
-                    text: qsTrId("listener.replay.import")
-                    enabled: replayTabs.canLoad
-                    onTriggered: rootWindow.openReplayImport()
-                }
-                MenuItem {
-                    text: qsTrId("general.export.ddsentities")
-                    onTriggered: exportDdsSystemFileDialog.open()
-                }
-                MenuItem {
-                    text: qsTrId("general.checkupdates")
-                    enabled: !IS_MOBILE
-                    onTriggered: checkForUpdatesWindow.showAndCheckForUpdates()
-                }
-                MenuItem {
                     text: qsTrId("general.about")
-                    onClicked: rootWindow.openAbout()
+                    onTriggered: rootWindow.openAbout()
                 }
             }
         }

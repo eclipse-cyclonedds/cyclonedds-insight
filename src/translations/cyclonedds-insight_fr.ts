@@ -325,11 +325,8 @@
         <translation>La recherche n’a pas pu vérifier %1 domaines.
 %2</translation>
     </message>
-    <message id="domain.remove.selected">
-        <translation>Retirer le domaine sélectionné</translation>
-    </message>
     <message id="domain.remove.confirm">
-        <translation>Voulez-vous vraiment retirer le domaine sélectionné ?</translation>
+        <translation>Voulez-vous vraiment retirer le domaine %1 ?</translation>
     </message>
     <message id="domain.remove.contextmenu">
         <translation>Retirer le domaine</translation>
@@ -518,9 +515,6 @@
     </message>
     <message id="general.name">
         <translation>Nom</translation>
-    </message>
-    <message id="general.no.domain.selected">
-        <translation>Aucun domaine sélectionné !</translation>
     </message>
     <message id="general.nothing.selected">
         <translation>Aucune sélection</translation>
@@ -1555,6 +1549,39 @@
     </message>
     <message id="preset.io.busy">
         <translation>Une opération sur les préréglages ou la lecture d’une séquence est déjà en cours.</translation>
+    </message>
+    <message id="general.more">
+        <translation>Plus d’actions</translation>
+    </message>
+    <message id="settings.language">
+        <translation>Langue</translation>
+    </message>
+    <message id="sidebar.domains">
+        <translation>Domaines</translation>
+    </message>
+    <message id="sidebar.search.entities">
+        <translation>Rechercher des topics et participants</translation>
+    </message>
+    <message id="sidebar.search.types">
+        <translation>Rechercher des types de données</translation>
+    </message>
+    <message id="sidebar.search.clear">
+        <translation>Effacer la recherche</translation>
+    </message>
+    <message id="datamodel.import">
+        <translation>Importer des types de données</translation>
+    </message>
+    <message id="datamodel.clear">
+        <translation>Supprimer tous les types de données</translation>
+    </message>
+    <message id="sidebar.search.enter">
+        <translation>Rechercher, puis Entrée</translation>
+    </message>
+    <message id="navigation.expand">
+        <translation>Déplier la navigation</translation>
+    </message>
+    <message id="navigation.collapse">
+        <translation>Replier</translation>
     </message>
 </context>
 </TS>

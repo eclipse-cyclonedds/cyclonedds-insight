@@ -26,47 +26,36 @@ ColumnLayout {
     anchors.fill: parent
     spacing: 0
 
-    function requestDomainRemoval() {
-        if (viewSelector.currentIndex === 0) {
-            if (treeModelProxy.getIsRowDomain(topicOverview.getCurrentIndex())) {
-                removeDomainDialog.open()
-            } else {
-                noDomainSelectedDialog.open()
-            }
-        } else {
-            if (participantModel.getIsRowDomain(participantOverview.getCurrentIndex())) {
-                removeDomainDialog.open()
-            } else {
-                noDomainSelectedDialog.open()
-            }
-        }
+    property int pendingDomainId: -1
+
+    function requestDomainRemoval(domainId) {
+        pendingDomainId = domainId
+        removeDomainDialog.open()
     }
 
     function removePendingDomain() {
-        if (viewSelector.currentIndex === 0)
-            treeModelProxy.removeDomainRequest(topicOverview.getCurrentIndex())
-        else
-            participantModel.removeDomainRequest(participantOverview.getCurrentIndex())
+        treeModel.removeDomainRequest(pendingDomainId)
+        if (childView && childView.domainId === pendingDomainId)
+            clearView()
+    }
 
-        stackView.clear()
+    // Both lists share the search, so it stays active when switching between them.
+    function applySearch(text) {
+        topicOverview.applySearch(text)
+        participantOverview.applySearch(text)
     }
 
     RowLayout {
-        id: viewToolbar
-        readonly property int controlHeight:
-            Qt.platform.os === "osx" ? 30 : 24
-        readonly property int actionWidth:
-            Qt.platform.os === "osx" ? 38 : 32
-
         spacing: 0
+        Layout.topMargin: 8
 
         Rectangle {
             id: viewSelector
             property int currentIndex: 0
 
             Layout.fillWidth: true
-            Layout.preferredHeight: viewToolbar.controlHeight
-            Layout.leftMargin: 4
+            Layout.preferredHeight: 30
+            Layout.leftMargin: 10
             Layout.rightMargin: 4
             radius: 5
             color: rootWindow.isDarkMode ? "#292929" : "#e9e9e9"
@@ -173,107 +162,109 @@ ColumnLayout {
             }
         }
 
-        SidebarActionButton {
+        SidebarIconButton {
+            objectName: "sidebarCollapseButton"
+            Layout.preferredWidth: 30
+            Layout.preferredHeight: 30
+            Layout.rightMargin: 6
+            symbol: "collapse"
+            iconSize: 18
+            toolTipText: qsTrId("sidebar.hide")
+            onClicked: overviewRoot.toggleSidebar()
+        }
+    }
+
+    RowLayout {
+        spacing: 2
+        Layout.fillWidth: true
+        Layout.topMargin: 6
+        Layout.leftMargin: 12
+        Layout.rightMargin: 10
+
+        Label {
+            Layout.fillWidth: true
+            text: qsTrId("sidebar.domains")
+            elide: Text.ElideRight
+            font.pixelSize: Constants.bodyFontSize
+            font.bold: true
+            color: Constants.secondaryTextColor(rootWindow.isDarkMode)
+        }
+
+        SidebarIconButton {
+            objectName: "sidebarSearchButton"
+            symbol: "search"
+            highlighted: searchField.visible
+            toolTipText: qsTrId("sidebar.search.entities")
+            onClicked: searchField.toggle()
+        }
+
+        SidebarIconButton {
             id: addDomainButton
-            isDarkMode: rootWindow.isDarkMode
-            Accessible.name: qsTrId("domain.add")
-            PlusMinusIcon {
-                anchors.centerIn: parent
-                iconColor: Constants.mutedForegroundColor(rootWindow.isDarkMode)
-            }
-            onClicked: menu.open()
-            hoverEnabled: true
-            Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
-            Layout.preferredWidth: viewToolbar.actionWidth
-            Layout.minimumWidth: viewToolbar.actionWidth
-            Layout.maximumWidth: viewToolbar.actionWidth
-            Layout.preferredHeight: viewToolbar.controlHeight
+            objectName: "addDomainButton"
+            symbol: "plus"
+            toolTipText: qsTrId("domain.add")
+            highlighted: addDomainMenu.visible
+            onClicked: addDomainMenu.open()
 
             Menu {
-                id: menu
+                id: addDomainMenu
+                // Fits the longest translation.
+                width: 290
                 y: addDomainButton.height
 
                 MenuItem {
                     text: qsTrId("domain.add")
-                    onClicked: addDomainView.open()
+                    onTriggered: addDomainView.open()
                 }
                 MenuItem {
                     text: qsTrId("domain.discover.automatically")
                     objectName: "domainDiscoveryMenuItem"
-                    onClicked: domainDiscoveryPopup.open()
+                    onTriggered: domainDiscoveryPopup.open()
                 }
             }
         }
 
-        SidebarActionButton {
-            id: removeDomainButton
-            isDarkMode: rootWindow.isDarkMode
-            Accessible.name: qsTrId("domain.remove.selected")
-            PlusMinusIcon {
-                anchors.centerIn: parent
-                minus: true
-                iconColor: Constants.mutedForegroundColor(rootWindow.isDarkMode)
-            }
-            Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
-            Layout.preferredWidth: viewToolbar.actionWidth
-            Layout.minimumWidth: viewToolbar.actionWidth
-            Layout.maximumWidth: viewToolbar.actionWidth
-            Layout.preferredHeight: viewToolbar.controlHeight
-            onClicked: sideView.requestDomainRemoval()
-            hoverEnabled: true
-        }
+        SidebarIconButton {
+            id: moreButton
+            objectName: "sidebarMoreButton"
+            symbol: "more"
+            toolTipText: qsTrId("general.more")
+            highlighted: moreMenu.visible
+            onClicked: moreMenu.open()
 
-        SearchToggleButton {
-            isDarkMode: rootWindow.isDarkMode
-            expanded: searchField.visible
-            opacity: viewSelector.currentIndex === 0 ? 1 : 0
-            enabled: viewSelector.currentIndex === 0
-            Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
-            onClicked: {
-                if (viewSelector.currentIndex === 0) {
-                    if (searchField.visible) {
-                        searchField.clear()
-                        treeModelProxy.setFilter("")
-                        searchField.visible = false
-                    } else {
-                        searchField.visible = true
-                    }
+            Menu {
+                id: moreMenu
+                // Fits the longest translation.
+                width: 290
+                y: moreButton.height
+
+                MenuItem {
+                    text: qsTrId("general.export.ddsentities")
+                    onTriggered: rootWindow.openExportDdsEntities()
                 }
             }
-            Layout.preferredWidth: viewToolbar.actionWidth
-            Layout.minimumWidth: viewToolbar.actionWidth
-            Layout.maximumWidth: viewToolbar.actionWidth
-            Layout.preferredHeight: viewToolbar.controlHeight
         }
     }
 
-    ColumnLayout {
+    SidebarSearchField {
+        id: searchField
+        objectName: "sidebarSearchField"
+        placeholderText: qsTrId("sidebar.search.enter")
+        visible: false
+        Layout.fillWidth: true
+        Layout.topMargin: 2
+        Layout.bottomMargin: 6
+        Layout.leftMargin: 10
+        Layout.rightMargin: 10
+        onSearchChanged: function(text) { sideView.applySearch(text) }
+    }
+
+    TopicOverview {
+        id: topicOverview
         visible: viewSelector.currentIndex === 0
-        spacing: 0
-        TextField {
-            id: searchField
-            placeholderText: qsTrId("general.search.placeholder")
-            visible: false
-            Layout.fillWidth: true
-            onAccepted: {
-                treeModelProxy.setFilter(searchField.text)
-            }
-            Keys.onEscapePressed: {
-                searchField.clear()
-                treeModelProxy.setFilter("")
-            }
-            Layout.leftMargin: 10
-            Layout.rightMargin: 10
-            Layout.bottomMargin: 5
-
-        }
-
-        TopicOverview {
-            id: topicOverview
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.leftMargin: 10
-        }
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        Layout.leftMargin: 10
     }
 
     ParticipantsOverview {
@@ -287,7 +278,7 @@ ColumnLayout {
     MessageDialog {
         id: removeDomainDialog
         title: qsTrId("general.alert")
-        text: qsTrId("domain.remove.confirm")
+        text: qsTrId("domain.remove.confirm").arg(sideView.pendingDomainId)
         buttons: MessageDialog.Ok | MessageDialog.Cancel
         onButtonClicked: function(button, role) {
             if (role === MessageDialog.AcceptRole

@@ -33,7 +33,7 @@ visible independently of the ownership markers.
 Automatic domain discovery
 --------------------------
 
-Open the **+** menu in the sidebar and select **Automatically discover domains**
+Open the **+** menu next to **Domains** in the sidebar and select **Automatically discover domains**
 to open the discovery popup. Choose **Start search** to begin. The search
 checks each domain ID from 0 to 232 once, in ascending order, with up to eight
 domains checked at once. Each domain is observed for up to 3.8 seconds; a

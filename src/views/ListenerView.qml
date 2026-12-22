@@ -205,7 +205,7 @@ Rectangle {
                     id: actionsMenu
                     x: actionsButton.width - width
                     y: actionsButton.height + 4
-                    width: Math.min(implicitWidth, listenerTabId.width - 2 * Constants.pageMargin)
+                    width: Math.min(Math.max(implicitWidth, 320), listenerTabId.width - 2 * Constants.pageMargin)
 
                     MenuItem {
                         text: qsTrId("listener.manage.readers")

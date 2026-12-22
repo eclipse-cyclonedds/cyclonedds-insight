@@ -16,12 +16,14 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import org.eclipse.cyclonedds.insight
+import "qrc:/src/views/elements"
 import "qrc:/src/views/icons"
 import "qrc:/src/views/selection_details"
 
 
 TreeView {
     id: treeView
+    property bool applyingSearch: false
     clip: true
     flickableDirection: Flickable.VerticalFlick
     ScrollBar.horizontal: ScrollBar {
@@ -31,30 +33,33 @@ TreeView {
     selectionModel: ItemSelectionModel {
         id: treeSelectionParticipant
         onCurrentIndexChanged: {
+            // Keep the open details while the search hides or restores rows.
+            if (treeView.applyingSearch)
+                return
             console.log("Selection changed to:", currentIndex);
-            var domainId = participantModel.getDomain(currentIndex);
-            var name = participantModel.getName(currentIndex);
-            if (participantModel.getIsRowDomain(currentIndex)) {
+            var domainId = participantModelProxy.getDomain(currentIndex);
+            var name = participantModelProxy.getName(currentIndex);
+            if (participantModelProxy.getIsRowDomain(currentIndex)) {
                 showDomainView(domainId)
-            } else if (participantModel.getIsHost(currentIndex)) {
-                showHostView(domainId, participantModel.getNodeSummary(currentIndex))
-            } else if (participantModel.getIsProcess(currentIndex)) {
-                showProcessView(domainId, participantModel.getNodeSummary(currentIndex))
-            } else if (participantModel.getIsParticipant(currentIndex)) {
+            } else if (participantModelProxy.getIsHost(currentIndex)) {
+                showHostView(domainId, participantModelProxy.getNodeSummary(currentIndex))
+            } else if (participantModelProxy.getIsProcess(currentIndex)) {
+                showProcessView(domainId, participantModelProxy.getNodeSummary(currentIndex))
+            } else if (participantModelProxy.getIsParticipant(currentIndex)) {
                 name.slice(13)
-                var vendorName = participantModel.getVendorName(currentIndex);
+                var vendorName = participantModelProxy.getVendorName(currentIndex);
                 showParticipantView(domainId, name, vendorName)
-            } else if (participantModel.getIsTopic(currentIndex)) {
+            } else if (participantModelProxy.getIsTopic(currentIndex)) {
                 showTopicEndpointView(domainId, name)
-            } else if (participantModel.getIsEndpoint(currentIndex)) {
-                showEndpointView(domainId, name, participantModel.getEndpointTopicName(currentIndex), participantModel.getIsWriter(currentIndex))
+            } else if (participantModelProxy.getIsEndpoint(currentIndex)) {
+                showEndpointView(domainId, name, participantModelProxy.getEndpointTopicName(currentIndex), participantModelProxy.getIsWriter(currentIndex))
             } else {
                 console.log("Nothing found, clear view.")
                 clearView()
             }
         }
     }
-    model: participantModel
+    model: participantModelProxy
 
     delegate: Item {
         implicitWidth: domainSplit.width
@@ -80,6 +85,10 @@ TreeView {
                 treeView.selectionModel.setCurrentIndex(index, ItemSelectionModel.NoUpdate)
                 treeView.openContextMenu(index)
             }
+        }
+
+        HoverHandler {
+            id: rowHover
         }
 
         Rectangle {
@@ -129,7 +138,8 @@ TreeView {
             id: label
             x: entityIcon.x + entityIcon.width + 5
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(0, parent.width - padding - x - 10)
+            width: Math.max(0, parent.width - padding - x - 10
+                                - (domainActions.visible ? 28 : 0))
             clip: true
             text: model.is_domain
                   ? qsTrId("entity.domain.value").arg(model.display)
@@ -139,18 +149,54 @@ TreeView {
                       ? qsTrId("entity.writer.label.value").arg(model.display)
                       : model.display
         }
+
+        SidebarIconButton {
+            id: domainActions
+            // The role is undefined while the search removes the row.
+            visible: !!model.is_domain && (rowHover.hovered || row === treeView.currentRow
+                                           || IS_MOBILE)
+            width: 24
+            height: parent.height
+            anchors.right: parent.right
+            anchors.rightMargin: 14
+            symbol: "more"
+            toolTipText: qsTrId("general.more")
+            onClicked: treeView.openDomainMenu(parseInt(model.display), domainActions)
+        }
     }
 
-    function getCurrentIndex() {
-        return treeSelectionParticipant.currentIndex
+    function applySearch(text) {
+        const index = treeSelectionParticipant.currentIndex
+        const name = participantModelProxy.getName(index)
+        const domain = participantModelProxy.getDomain(index)
+
+        applyingSearch = true
+        participantModelProxy.setFilter(text)
+        const current = treeSelectionParticipant.currentIndex
+        // A hidden selection would otherwise move on to a neighbouring row.
+        if (current.valid && (participantModelProxy.getName(current) !== name
+                              || participantModelProxy.getDomain(current) !== domain))
+            treeSelectionParticipant.clearCurrentIndex()
+        applyingSearch = false
+
+        if (text.length > 0)
+            expandRecursively()
+    }
+
+    function openDomainMenu(domainId, button) {
+        domainContextMenu.domainId = domainId
+        if (button)
+            domainContextMenu.popup(button, 0, button.height)
+        else
+            domainContextMenu.popup()
     }
 
     function openContextMenu(index) {
-        if (participantModel.getIsRowDomain(index)) {
-            domainContextMenu.popup()
-        } else if (participantModel.getIsTopic(index)) {
-            topicContextMenu.domainId = participantModel.getDomain(index)
-            topicContextMenu.topicName = participantModel.getName(index)
+        if (participantModelProxy.getIsRowDomain(index)) {
+            openDomainMenu(participantModelProxy.getDomain(index))
+        } else if (participantModelProxy.getIsTopic(index)) {
+            topicContextMenu.domainId = participantModelProxy.getDomain(index)
+            topicContextMenu.topicName = participantModelProxy.getName(index)
             topicContextMenu.popup()
         }
     }
@@ -158,9 +204,11 @@ TreeView {
     Menu {
         id: domainContextMenu
 
+        property int domainId
+
         MenuItem {
             text: qsTrId("domain.remove.contextmenu")
-            onTriggered: sideView.requestDomainRemoval()
+            onTriggered: sideView.requestDomainRemoval(domainContextMenu.domainId)
         }
     }
 

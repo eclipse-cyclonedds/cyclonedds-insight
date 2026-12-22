@@ -23,7 +23,7 @@ Configuring Proxy Settings
 To configure the proxy settings, follow these steps:
 
 1. Open |var-project|.
-2. Go to the "Settings" menu.
+2. Click the settings icon at the bottom of the navigation bar on the left.
 3. Navigate to the "Proxy Settings" section.
 4. Enter the following details:
     - **Enable**: Set checkbox to enable proxy usage.
@@ -32,7 +32,7 @@ To configure the proxy settings, follow these steps:
 
 .. image:: ../_static/images/proxy-settings.png
 
-5. Go to "Menu" -> "Check for updates"
+5. Click the info icon at the bottom of the navigation bar and select "Check for updates"
 6. Enter your proxy authentication details if prompted:
     - **Username**: Your proxy username.
     - **Password**: Your proxy password.

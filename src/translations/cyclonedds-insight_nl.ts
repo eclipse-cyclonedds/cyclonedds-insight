@@ -325,11 +325,8 @@
         <translation>Tijdens het zoeken konden %1 domeinen niet worden gecontroleerd.
 %2</translation>
     </message>
-    <message id="domain.remove.selected">
-        <translation>Geselecteerd domein verwijderen</translation>
-    </message>
     <message id="domain.remove.confirm">
-        <translation>Weet u zeker dat u het geselecteerde domein wilt verwijderen?</translation>
+        <translation>Weet u zeker dat u domein %1 wilt verwijderen?</translation>
     </message>
     <message id="domain.remove.contextmenu">
         <translation>Domein verwijderen</translation>
@@ -518,9 +515,6 @@
     </message>
     <message id="general.name">
         <translation>Naam</translation>
-    </message>
-    <message id="general.no.domain.selected">
-        <translation>Geen domein geselecteerd!</translation>
     </message>
     <message id="general.nothing.selected">
         <translation>Niets geselecteerd</translation>
@@ -1555,6 +1549,39 @@
     </message>
     <message id="preset.io.busy">
         <translation>Er wordt al een presetbewerking uitgevoerd of een reeks afgespeeld.</translation>
+    </message>
+    <message id="general.more">
+        <translation>Meer acties</translation>
+    </message>
+    <message id="settings.language">
+        <translation>Taal</translation>
+    </message>
+    <message id="sidebar.domains">
+        <translation>Domeinen</translation>
+    </message>
+    <message id="sidebar.search.entities">
+        <translation>Topics en participants zoeken</translation>
+    </message>
+    <message id="sidebar.search.types">
+        <translation>Gegevenstypen zoeken</translation>
+    </message>
+    <message id="sidebar.search.clear">
+        <translation>Zoekopdracht wissen</translation>
+    </message>
+    <message id="datamodel.import">
+        <translation>Gegevenstypen importeren</translation>
+    </message>
+    <message id="datamodel.clear">
+        <translation>Alle gegevenstypen verwijderen</translation>
+    </message>
+    <message id="sidebar.search.enter">
+        <translation>Zoek en druk op Enter</translation>
+    </message>
+    <message id="navigation.expand">
+        <translation>Navigatie uitklappen</translation>
+    </message>
+    <message id="navigation.collapse">
+        <translation>Inklappen</translation>
     </message>
 </context>
 </TS>

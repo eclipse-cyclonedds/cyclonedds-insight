@@ -32,6 +32,8 @@ Rectangle {
         anchors.centerIn: parent
         scale: badge.iconScale
         sourceComponent: {
+            if (badge.kind === "home")
+                return homeIcon
             if (badge.kind === "domain")
                 return domainIcon
             if (badge.kind === "host")
@@ -79,6 +81,15 @@ Rectangle {
             width: 18
             height: 18
             symbol: "participant"
+            iconColor: badge.iconColor
+        }
+    }
+
+    Component {
+        id: homeIcon
+
+        NavigationIcon {
+            symbol: "home"
             iconColor: badge.iconColor
         }
     }
@@ -441,90 +452,18 @@ Rectangle {
     Component {
         id: configurationIcon
 
-        Item {
-            width: 14
-            height: 14
-
-            Rectangle {
-                width: 14
-                height: 14
-                radius: 2
-                color: "transparent"
-                border.width: 1.5
-                border.color: badge.iconColor
-            }
-
-            Repeater {
-                model: [[3, 4, 5], [3, 8, 8]]
-
-                Item {
-                    required property var modelData
-                    x: modelData[0]
-                    y: modelData[1]
-                    width: 9
-                    height: 2
-
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width
-                        height: 1.5
-                        radius: 0.75
-                        color: badge.iconColor
-                    }
-
-                    Rectangle {
-                        x: modelData[2]
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 4
-                        height: 4
-                        radius: 2
-                        color: badge.iconColor
-                    }
-                }
-            }
+        NavigationIcon {
+            symbol: "configuration"
+            iconColor: badge.iconColor
         }
     }
 
     Component {
         id: shapesIcon
 
-        Item {
-            width: 14
-            height: 14
-
-            Rectangle {
-                x: 1
-                y: 1
-                width: 6
-                height: 6
-                radius: 3
-                color: badge.iconColor
-            }
-
-            Rectangle {
-                x: 7
-                y: 7
-                width: 6
-                height: 6
-                radius: 1
-                color: badge.iconColor
-            }
-
-            Canvas {
-                anchors.fill: parent
-
-                onPaint: {
-                    const context = getContext("2d")
-                    context.clearRect(0, 0, width, height)
-                    context.fillStyle = badge.iconColor
-                    context.beginPath()
-                    context.moveTo(9.5, 1)
-                    context.lineTo(13, 6.5)
-                    context.lineTo(6, 6.5)
-                    context.closePath()
-                    context.fill()
-                }
-            }
+        NavigationIcon {
+            symbol: "shapes"
+            iconColor: badge.iconColor
         }
     }
 
@@ -620,31 +559,9 @@ Rectangle {
     Component {
         id: logIcon
 
-        Item {
-            width: 14
-            height: 14
-
-            Rectangle {
-                anchors.fill: parent
-                radius: 2
-                color: "transparent"
-                border.width: 1.5
-                border.color: badge.iconColor
-            }
-
-            Repeater {
-                model: [3, 6.5, 10]
-
-                Rectangle {
-                    required property real modelData
-                    x: 3
-                    y: modelData
-                    width: modelData === 10 ? 5 : 8
-                    height: 1.5
-                    radius: 0.75
-                    color: badge.iconColor
-                }
-            }
+        NavigationIcon {
+            symbol: "log"
+            iconColor: badge.iconColor
         }
     }
 

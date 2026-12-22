@@ -108,7 +108,6 @@ class ParticipantTreeModel(QAbstractItemModel):
     IsProcessRole = Qt.UserRole + 8
 
     add_domain_request_signal = Signal(int)
-    remove_domain_request_signal = Signal(int)
     request_endpoints_by_participant_key_signal = Signal(str, int, str)
 
     def __init__(self, rootItem: ParticipantTreeNode, parent=None):
@@ -130,7 +129,6 @@ class ParticipantTreeModel(QAbstractItemModel):
         self.dds_data.response_endpoints_by_participant_key_signal.connect(self.response_endpoints_by_participant_key_slot, Qt.ConnectionType.QueuedConnection)
 
         # Connect from self to dds_data
-        self.remove_domain_request_signal.connect(self.dds_data.remove_domain, Qt.ConnectionType.QueuedConnection)
         self.add_domain_request_signal.connect(self.dds_data.add_domain, Qt.ConnectionType.QueuedConnection)
         self.request_endpoints_by_participant_key_signal.connect(self.dds_data.requestEndpointsByParticipantKey, Qt.ConnectionType.QueuedConnection)
 
@@ -345,13 +343,6 @@ class ParticipantTreeModel(QAbstractItemModel):
             self.beginRemoveRows(QModelIndex(), dom_child_idx, dom_child_idx)
             self.rootItem.removeChild(dom_child_idx)
             self.endRemoveRows()
-
-    @Slot(QModelIndex)
-    def removeDomainRequest(self, indx):
-        domainId = self.data(indx, role=self.DisplayRole)
-        isDomain = self.data(indx, role=self.IsDomainRole)
-        if domainId != None or isDomain == True:
-            self.remove_domain_request_signal.emit(int(domainId))
 
     @Slot(int)
     def addDomainRequest(self, domain_id):

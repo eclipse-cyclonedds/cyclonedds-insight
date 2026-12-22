@@ -21,6 +21,8 @@ class TreeFilterProxyModel(QSortFilterProxyModel):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._filter = ""
+        # Show a hidden domain as soon as a matching topic is discovered in it.
+        self.setRecursiveFilteringEnabled(True)
 
     @Slot(result=QAbstractItemModel)
     def getSourceModel(self):
@@ -77,9 +79,3 @@ class TreeFilterProxyModel(QSortFilterProxyModel):
             return ""
         source_index = self.mapToSource(index)
         return self.sourceModel().getName(source_index)
-
-    @Slot(QModelIndex)
-    def removeDomainRequest(self, index: QModelIndex):
-        if not index.isValid():
-            return
-        self.sourceModel()._removeDomainRequest(self.mapToSource(index))

@@ -51,6 +51,7 @@
         <file>src/views/DomainDiscoveryView.qml</file>
         <file>src/views/Constants.qml</file>
         <file>src/views/HeaderToolBar.qml</file>
+        <file>src/views/NavigationRail.qml</file>
         <file>src/views/qmldir</file>
         <file>src/views/SettingsView.qml</file>
         <file>src/views/TopicOverview.qml</file>
@@ -59,12 +60,12 @@
         <file>src/views/selection_details/DetailBadge.qml</file>
         <file>src/views/icons/WarningTriangle.qml</file>
         <file>src/views/icons/ChevronIcon.qml</file>
-        <file>src/views/icons/SearchIcon.qml</file>
         <file>src/views/icons/EntityIcon.qml</file>
         <file>src/views/icons/ConfigurationViewIcon.qml</file>
-        <file>src/views/icons/PlusMinusIcon.qml</file>
+        <file>src/views/icons/NavigationIcon.qml</file>
         <file>src/views/elements/SidebarActionButton.qml</file>
-        <file>src/views/elements/SearchToggleButton.qml</file>
+        <file>src/views/elements/SidebarIconButton.qml</file>
+        <file>src/views/elements/SidebarSearchField.qml</file>
         <file>src/views/icons/MenuIcon.qml</file>
         <file>src/views/icons/ArrowIcon.qml</file>
         <file>src/views/icons/SplitViewIcon.qml</file>

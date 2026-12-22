@@ -131,9 +131,22 @@ ApplicationWindow {
         rootWindow.isDarkMode = getDarkMode()
     }
 
+    NavigationRail {
+        id: navigationRail
+        // Mobile devices navigate through the menu in the header instead.
+        visible: !IS_MOBILE
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        currentPage: layout.currentIndex
+    }
+
     StackLayout {
         id: layout
-        anchors.fill: parent
+        anchors.left: navigationRail.visible ? navigationRail.right : parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
         currentIndex: 1
 
         SettingsView {
@@ -217,13 +230,6 @@ ApplicationWindow {
 
     DomainDiscoveryView {
         id: domainDiscoveryPopup
-    }
-
-    MessageDialog {
-        id: noDomainSelectedDialog
-        title: qsTrId("general.alert");
-        text: qsTrId("general.no.domain.selected");
-        buttons: MessageDialog.Ok;
     }
 
     function openReplayImport() {
@@ -353,6 +359,22 @@ ApplicationWindow {
         console.log("Received close request.")
         shutdown()
         close.accepted = true
+    }
+
+    function openHome() {
+        layout.currentIndex = 1
+    }
+
+    function openSettings() {
+        layout.currentIndex = 0
+    }
+
+    function openConfigEditor() {
+        layout.currentIndex = 2
+    }
+
+    function openExportDdsEntities() {
+        exportDdsSystemFileDialog.open()
     }
 
     function openLogs() {

@@ -63,6 +63,7 @@ from models.shapes_demo_model import ShapesDemoModel
 from models.graph_model import GraphModel
 from utils.logger_config import LoggerConfig
 from models.participant_model import ParticipantTreeModel, ParticipantTreeNode
+from models.participant_proxy_model import ParticipantProxyModel
 from models.selection_details.participant_details_model import ParticipantDetailsModel
 import utils.build_info_helper as build_info_helper
 from utils.qml_utils import QmlUtils
@@ -169,6 +170,8 @@ if __name__ == "__main__":
     testerModel.playbackChanged.connect(replayTabs.changed)
     participantRootItem = ParticipantTreeNode("Root")
     participantModel = ParticipantTreeModel(participantRootItem)
+    participantModelProxy = ParticipantProxyModel()
+    participantModelProxy.setSourceModel(participantModel)
     shapesDemoModel = ShapesDemoModel()
 
     updaterModel = UpdaterModel(CYCLONEDDS_INSIGHT_VERSION, build_info_helper.isReleaseBuild())
@@ -187,7 +190,7 @@ if __name__ == "__main__":
     engine.rootContext().setContextProperty("xmlCompletionModel", xmlCompletionModel)
     engine.rootContext().setContextProperty("treeModelProxy", filterTreeModel)
     engine.rootContext().setContextProperty("treeModel", treeModel)
-    engine.rootContext().setContextProperty("participantModel", participantModel)
+    engine.rootContext().setContextProperty("participantModelProxy", participantModelProxy)
     engine.rootContext().setContextProperty("datamodelRepoModel", datamodelRepoModel)
     engine.rootContext().setContextProperty("datamodelRepoModelProxy", datamodelRepoModelProxy)
     engine.rootContext().setContextProperty("testerModel", testerModel)

@@ -325,11 +325,8 @@
         <translation>域搜索无法检查 %1 个域。
 %2</translation>
     </message>
-    <message id="domain.remove.selected">
-        <translation>移除所选 Domain</translation>
-    </message>
     <message id="domain.remove.confirm">
-        <translation>确定要移除所选 Domain 吗？</translation>
+        <translation>确定要移除 Domain %1 吗？</translation>
     </message>
     <message id="domain.remove.contextmenu">
         <translation>移除 Domain</translation>
@@ -518,9 +515,6 @@
     </message>
     <message id="general.name">
         <translation>名称</translation>
-    </message>
-    <message id="general.no.domain.selected">
-        <translation>未选择 Domain！</translation>
     </message>
     <message id="general.nothing.selected">
         <translation>未选择任何内容</translation>
@@ -1555,6 +1549,39 @@
     </message>
     <message id="preset.io.busy">
         <translation>预设操作或序列播放正在进行。</translation>
+    </message>
+    <message id="general.more">
+        <translation>更多操作</translation>
+    </message>
+    <message id="settings.language">
+        <translation>语言</translation>
+    </message>
+    <message id="sidebar.domains">
+        <translation>Domains</translation>
+    </message>
+    <message id="sidebar.search.entities">
+        <translation>搜索 Topics 和 Participants</translation>
+    </message>
+    <message id="sidebar.search.types">
+        <translation>搜索数据类型</translation>
+    </message>
+    <message id="sidebar.search.clear">
+        <translation>清除搜索</translation>
+    </message>
+    <message id="datamodel.import">
+        <translation>导入数据类型</translation>
+    </message>
+    <message id="datamodel.clear">
+        <translation>移除所有数据类型</translation>
+    </message>
+    <message id="sidebar.search.enter">
+        <translation>输入后按 Enter 搜索</translation>
+    </message>
+    <message id="navigation.expand">
+        <translation>展开导航栏</translation>
+    </message>
+    <message id="navigation.collapse">
+        <translation>收起</translation>
     </message>
 </context>
 </TS>

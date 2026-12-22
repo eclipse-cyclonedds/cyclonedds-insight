@@ -325,11 +325,8 @@
         <translation>Domain discovery could not check %1 domain(s).
 %2</translation>
     </message>
-    <message id="domain.remove.selected">
-        <translation>Remove the selected domain</translation>
-    </message>
     <message id="domain.remove.confirm">
-        <translation>Are you sure you want to remove the selected domain?</translation>
+        <translation>Do you really want to remove domain %1?</translation>
     </message>
     <message id="domain.remove.contextmenu">
         <translation>Remove domain</translation>
@@ -518,9 +515,6 @@
     </message>
     <message id="general.name">
         <translation>Name</translation>
-    </message>
-    <message id="general.no.domain.selected">
-        <translation>No Domain selected!</translation>
     </message>
     <message id="general.nothing.selected">
         <translation>Nothing Selected</translation>
@@ -1555,6 +1549,39 @@
     </message>
     <message id="preset.io.busy">
         <translation>Another preset operation or sequence playback is in progress.</translation>
+    </message>
+    <message id="general.more">
+        <translation>More actions</translation>
+    </message>
+    <message id="settings.language">
+        <translation>Language</translation>
+    </message>
+    <message id="sidebar.domains">
+        <translation>Domains</translation>
+    </message>
+    <message id="sidebar.search.entities">
+        <translation>Search topics and participants</translation>
+    </message>
+    <message id="sidebar.search.types">
+        <translation>Search data types</translation>
+    </message>
+    <message id="sidebar.search.clear">
+        <translation>Clear search</translation>
+    </message>
+    <message id="datamodel.import">
+        <translation>Import data types</translation>
+    </message>
+    <message id="datamodel.clear">
+        <translation>Remove all data types</translation>
+    </message>
+    <message id="sidebar.search.enter">
+        <translation>Search and press Enter</translation>
+    </message>
+    <message id="navigation.expand">
+        <translation>Expand navigation</translation>
+    </message>
+    <message id="navigation.collapse">
+        <translation>Collapse</translation>
     </message>
 </context>
 </TS>

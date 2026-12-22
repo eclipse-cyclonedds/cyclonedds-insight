@@ -27,15 +27,7 @@ SplitView {
     id: overviewRoot
     objectName: "overview"
     orientation: Qt.Horizontal
-    handle: sidebarCollapsed ? collapsedSidebarHandle : expandedSidebarHandle
-    property Component expandedSidebarHandle: ResizeHandle {
-        orientation: overviewRoot.orientation
-    }
-    property Component collapsedSidebarHandle: Item {
-        implicitWidth: 0
-        implicitHeight: 0
-        enabled: false
-    }
+    handle: ResizeHandle { orientation: overviewRoot.orientation }
 
     property var childView
     property bool splitDetails: false
@@ -45,10 +37,8 @@ SplitView {
     property var splitReplays: []
     property bool splitModeActive: false
     property bool sidebarCollapsed: false
-    property int sidebarExpandedWidth: 350
     // Details, Statistics, Tester and Listener precede the dynamic replay tabs.
     readonly property int replayTabOffset: 4
-    readonly property int sidebarCollapsedWidth: 30
     readonly property int splitViewCount:
         (splitDetails ? 1 : 0)
         + (splitStatistics ? 1 : 0)
@@ -59,22 +49,9 @@ SplitView {
 
     Item {
         id: sidebarPane
-        implicitWidth: overviewRoot.sidebarExpandedWidth
-        SplitView.minimumWidth: overviewRoot.sidebarCollapsed
-                                ? overviewRoot.sidebarCollapsedWidth
-                                : 180
-        SplitView.maximumWidth: overviewRoot.sidebarCollapsed
-                                ? overviewRoot.sidebarCollapsedWidth
-                                : 100000
-        SplitView.preferredWidth: overviewRoot.sidebarCollapsed
-                                  ? overviewRoot.sidebarCollapsedWidth
-                                  : overviewRoot.sidebarExpandedWidth
-
-        onWidthChanged: {
-            if (!overviewRoot.sidebarCollapsed && width > 180) {
-                overviewRoot.sidebarExpandedWidth = width
-            }
-        }
+        visible: !overviewRoot.sidebarCollapsed
+        SplitView.minimumWidth: 180
+        SplitView.preferredWidth: 300
 
         Rectangle {
             anchors.fill: parent
@@ -86,7 +63,6 @@ SplitView {
             anchors.fill: parent
             orientation: Qt.Vertical
             handle: ResizeHandle { orientation: sidebarContent.orientation }
-            visible: !overviewRoot.sidebarCollapsed
 
             Rectangle {
                 id: domainSplit
@@ -102,63 +78,18 @@ SplitView {
                 id: datamodelSplit
                 color: Constants.overviewBackgroundColor(rootWindow.isDarkMode)
 
-                SplitView.minimumHeight: 50
+                SplitView.minimumHeight: dataModelOverview.collapsed
+                                         ? dataModelOverview.headerHeight : 90
+                SplitView.maximumHeight: dataModelOverview.collapsed
+                                         ? dataModelOverview.headerHeight : 100000
                 SplitView.preferredHeight: parent.height / 3
 
-                DataModelOverview {}
-            }
-        }
-
-        Rectangle {
-            id: sidebarCollapseButton
-            anchors.right: parent.right
-            anchors.rightMargin: 3
-            anchors.verticalCenter: parent.verticalCenter
-            width: 24
-            height: 42
-            radius: Constants.controlRadius
-            color: sidebarCollapseMouseArea.containsMouse
-                   ? rootWindow.isDarkMode ? "#383838" : "#e9e9e9"
-                   : Constants.cardBackgroundColor(rootWindow.isDarkMode)
-            border.width: 1
-            border.color: Constants.designBorderColor(rootWindow.isDarkMode)
-            z: 2
-
-            ArrowIcon {
-                anchors.centerIn: parent
-                width: 14
-                height: 14
-                direction: overviewRoot.sidebarCollapsed ? "right" : "left"
-                iconColor: Constants.mutedForegroundColor(rootWindow.isDarkMode)
-                lineWidth: 2
-            }
-
-            MouseArea {
-                id: sidebarCollapseMouseArea
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: overviewRoot.toggleSidebar()
-            }
-
-            ToolTip {
-                id: sidebarCollapseTooltip
-                parent: sidebarCollapseButton
-                visible: sidebarCollapseMouseArea.containsMouse
-                delay: 500
-                text: overviewRoot.sidebarCollapsed
-                      ? qsTrId("sidebar.show")
-                      : qsTrId("sidebar.hide")
-                contentItem: Label {
-                    text: sidebarCollapseTooltip.text
-                }
-                background: Rectangle {
-                    border.width: 1
-                    border.color: Constants.borderColor(rootWindow.isDarkMode)
-                    color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
+                DataModelOverview {
+                    id: dataModelOverview
                 }
             }
         }
+
     }
 
     Rectangle {
@@ -167,8 +98,46 @@ SplitView {
         SplitView.fillWidth: true
         color: Constants.mainContentColor(rootWindow.isDarkMode)
 
+        // Takes the place of the collapsed sidebar; a click anywhere on it brings it back.
+        SidebarActionButton {
+            id: sidebarStrip
+            objectName: "sidebarStrip"
+            visible: overviewRoot.sidebarCollapsed
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: visible ? 30 : 0
+            isDarkMode: rootWindow.isDarkMode
+            Accessible.name: qsTrId("sidebar.show")
+            onClicked: overviewRoot.toggleSidebar()
+
+            Rectangle {
+                anchors.fill: parent
+                z: -2
+                color: Constants.overviewBackgroundColor(rootWindow.isDarkMode)
+            }
+            NavigationIcon {
+                id: sidebarStripIcon
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 14
+                symbol: "expand"
+                iconColor: Constants.mutedForegroundColor(rootWindow.isDarkMode)
+            }
+            Label {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: sidebarStripIcon.y + sidebarStripIcon.height + 12 + (width - height) / 2
+                rotation: 90
+                text: qsTrId("sidebar.show")
+                font.pixelSize: Constants.bodyFontSize
+                color: Constants.secondaryTextColor(rootWindow.isDarkMode)
+            }
+        }
+
         Column {
-            anchors.fill: parent
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: sidebarStrip.right
+            anchors.right: parent.right
 
             Item {
                 id: bar
@@ -541,16 +510,7 @@ SplitView {
     }
 
     function toggleSidebar() {
-        if (sidebarCollapsed) {
-            sidebarCollapsed = false
-            sidebarPane.SplitView.preferredWidth = sidebarExpandedWidth
-        } else {
-            if (sidebarPane.width > 180) {
-                sidebarExpandedWidth = sidebarPane.width
-            }
-            sidebarCollapsed = true
-            sidebarPane.SplitView.preferredWidth = sidebarCollapsedWidth
-        }
+        sidebarCollapsed = !sidebarCollapsed
     }
 
     function showView(name, data) {
@@ -660,6 +620,11 @@ SplitView {
             console.debug("Ctrl+4 pressed!")
             switchToTab(3)
         }
+    }
+
+    Shortcut {
+        sequence: "Ctrl+B"
+        onActivated: overviewRoot.toggleSidebar()
     }
 
     Shortcut {
