@@ -1784,5 +1784,20 @@
     <message id="statistics.tip.n_reliable_readers">
         <translation>S’il manque un reader, vérifiez sa QoS, sa partition et le réseau. Les readers best-effort ne sont pas comptés.</translation>
     </message>
+    <message id="statistics.charts">
+        <translation>Graphiques : %1/%2</translation>
+    </message>
+    <message id="statistics.charts.show.all">
+        <translation>Tout afficher</translation>
+    </message>
+    <message id="statistics.charts.hide.all">
+        <translation>Tout masquer</translation>
+    </message>
+    <message id="statistics.charts.reset">
+        <translation>Réinitialiser l’ordre</translation>
+    </message>
+    <message id="statistics.charts.none">
+        <translation>Aucun graphique n’est sélectionné. Choisissez-les sous « Graphiques ».</translation>
+    </message>
 </context>
 </TS>

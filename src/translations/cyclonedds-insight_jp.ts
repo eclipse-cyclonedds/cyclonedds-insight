@@ -1784,5 +1784,20 @@
     <message id="statistics.tip.n_reliable_readers">
         <translation>reader が足りない場合は QoS、partition、ネットワークを確認してください。best-effort の reader は数えません。</translation>
     </message>
+    <message id="statistics.charts">
+        <translation>グラフ: %1/%2</translation>
+    </message>
+    <message id="statistics.charts.show.all">
+        <translation>すべて表示</translation>
+    </message>
+    <message id="statistics.charts.hide.all">
+        <translation>すべて非表示</translation>
+    </message>
+    <message id="statistics.charts.reset">
+        <translation>順序をリセット</translation>
+    </message>
+    <message id="statistics.charts.none">
+        <translation>グラフが選択されていません。「グラフ」で表示するものを選んでください。</translation>
+    </message>
 </context>
 </TS>

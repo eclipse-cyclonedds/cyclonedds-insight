@@ -34,6 +34,9 @@ Rectangle {
     readonly property var chartSizes: [0.75, 1, 1.5, 2.2]
     property int chartSizeIndex: 1
     readonly property real chartScale: chartSizes[chartSizeIndex]
+    // Charts in a single row also use the height, the rest is left for their texts and values.
+    readonly property real chartHeight: Math.max(200 * chartScale,
+                                                 statisticModel.visibleChartCount <= chartGrid.columns ? 0.6 * height : 0)
     // Name of the chart that takes the whole view, empty while all of them are shown.
     property string maximizedChart: ""
     property real gridPosition: 0
@@ -73,6 +76,67 @@ Rectangle {
             gridPosition = flickable.contentY
             maximizedChart = name
             flickable.contentY = 0
+        }
+    }
+
+    // Name of the chart that is dragged, empty while none is.
+    property string draggedChart: ""
+    // Position of the pointer in this view and where it has taken the chart.
+    property point dragPosition: Qt.point(0, 0)
+    property point dragOffset: Qt.point(0, 0)
+    property string lastDragTarget: ""
+
+    function moveDraggedChart() {
+        const position = chartGrid.mapFromItem(rootStatViewId, dragPosition.x, dragPosition.y)
+        let target = ""
+        for (let i = 0; i < chartRepeater.count; ++i) {
+            const chart = chartRepeater.itemAt(i)
+            if (chart && chart.visible && position.x >= chart.x && position.x < chart.x + chart.width
+                    && position.y >= chart.y && position.y < chart.y + chart.height)
+                target = chart.chartName
+        }
+        // With different heights the pointer can still be above the same chart after
+        // the move. Moving again would let both of them jump back and forth.
+        if (target !== lastDragTarget) {
+            lastDragTarget = target
+            if (target.length > 0 && target !== draggedChart)
+                statisticModel.moveChart(draggedChart, target)
+        }
+    }
+
+    // Scrolls while a chart is held at the upper or lower edge.
+    Timer {
+        interval: 16
+        repeat: true
+        running: rootStatViewId.draggedChart.length > 0
+        onTriggered: {
+            const flickable = chartsScroll.contentItem
+            const edge = 40
+            const y = rootStatViewId.dragPosition.y
+            const speed = y < edge ? Math.max(-edge, y - edge) : Math.min(edge, Math.max(0, y - (rootStatViewId.height - edge)))
+            const limit = Math.max(0, chartsScroll.contentHeight - flickable.height)
+            const next = Math.max(0, Math.min(limit, flickable.contentY + speed / 3))
+            if (speed !== 0 && next !== flickable.contentY) {
+                flickable.contentY = next
+                rootStatViewId.moveDraggedChart()
+            }
+        }
+    }
+
+    Settings {
+        id: chartSettings
+        category: "statistics"
+        property string chartOrder: ""
+        property string hiddenCharts: ""
+    }
+
+    Component.onCompleted: statisticModel.restoreCharts(chartSettings.chartOrder, chartSettings.hiddenCharts)
+
+    Connections {
+        target: rootStatViewId.statisticModel
+        function onChartsChanged() {
+            chartSettings.chartOrder = rootStatViewId.statisticModel.chartOrder
+            chartSettings.hiddenCharts = rootStatViewId.statisticModel.hiddenChartNames
         }
     }
 
@@ -216,8 +280,11 @@ Rectangle {
         GridLayout {
             id: chartGrid
             width: chartsScroll.availableWidth
-            columns: rootStatViewId.maximizedChart.length > 0 ? 1 : Math.max(1, Math.floor((width + columnSpacing)
-                                            / (330 * rootStatViewId.chartScale + columnSpacing)))
+            // Fewer charts share the whole width, which makes them easier to compare.
+            columns: rootStatViewId.maximizedChart.length > 0 ? 1
+                     : Math.max(1, Math.min(rootStatViewId.statisticModel.visibleChartCount,
+                                            Math.floor((width + columnSpacing)
+                                                       / (330 * rootStatViewId.chartScale + columnSpacing))))
             columnSpacing: 12
             rowSpacing: 12
             uniformCellWidths: true
@@ -232,12 +299,30 @@ Rectangle {
                     Layout.minimumWidth: 0
                     Layout.alignment: Qt.AlignTop
                     readonly property bool maximized: rootStatViewId.maximizedChart === name_role
-                    visible: maximized || rootStatViewId.maximizedChart.length === 0
+                    readonly property string chartName: name_role
+                    readonly property bool dragged: rootStatViewId.draggedChart === name_role
+                    visible: chart_visible_role && (maximized || rootStatViewId.maximizedChart.length === 0)
+                    onVisibleChanged: {
+                        if (maximized && !chart_visible_role)
+                            rootStatViewId.maximizedChart = ""
+                    }
+                    // The dragged chart follows the pointer, its place in the grid stays empty.
+                    z: dragged ? 1 : 0
+                    opacity: dragged ? 0.85 : 1
+                    transform: Translate {
+                        readonly property point pointer: {
+                            chartsScroll.contentItem.contentY
+                            return chartGrid.mapFromItem(rootStatViewId, rootStatViewId.dragPosition.x,
+                                                         rootStatViewId.dragPosition.y)
+                        }
+                        x: currentStatUnitId.dragged ? pointer.x - rootStatViewId.dragOffset.x - currentStatUnitId.x : 0
+                        y: currentStatUnitId.dragged ? pointer.y - rootStatViewId.dragOffset.y - currentStatUnitId.y : 0
+                    }
                     implicitHeight: Math.max(cardLayout.implicitHeight + 20, maximized ? chartsScroll.height : 0)
                     radius: Constants.cardRadius
                     color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
                     border.width: 1
-                    border.color: Constants.designBorderColor(rootWindow.isDarkMode)
+                    border.color: dragged ? Constants.accentColor : Constants.designBorderColor(rootWindow.isDarkMode)
 
                     property var lineSeriesDict: ({})
                     property bool valuesVisible: false
@@ -335,7 +420,46 @@ Rectangle {
                             Layout.fillWidth: true
                             spacing: 8
 
+                            HoverHandler {
+                                enabled: dragHandler.enabled
+                                cursorShape: dragHandler.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                            }
+                            DragHandler {
+                                id: dragHandler
+                                target: null
+                                enabled: rootStatViewId.maximizedChart.length === 0
+                                         && rootStatViewId.statisticModel.visibleChartCount > 1
+                                onActiveChanged: {
+                                    if (active) {
+                                        const start = centroid.scenePressPosition
+                                        rootStatViewId.dragOffset = currentStatUnitId.mapFromItem(null, start.x, start.y)
+                                        rootStatViewId.lastDragTarget = name_role
+                                        rootStatViewId.dragPosition = rootStatViewId.mapFromItem(
+                                                    null, centroid.scenePosition.x, centroid.scenePosition.y)
+                                        rootStatViewId.draggedChart = name_role
+                                    } else if (currentStatUnitId.dragged) {
+                                        rootStatViewId.draggedChart = ""
+                                    }
+                                }
+                                onCentroidChanged: {
+                                    if (!active || !currentStatUnitId.dragged)
+                                        return
+                                    rootStatViewId.dragPosition = rootStatViewId.mapFromItem(
+                                                null, centroid.scenePosition.x, centroid.scenePosition.y)
+                                    rootStatViewId.moveDraggedChart()
+                                }
+                            }
+
+                            NavigationIcon {
+                                visible: dragHandler.enabled
+                                Layout.preferredWidth: 13
+                                Layout.preferredHeight: 13
+                                Layout.rightMargin: -4
+                                symbol: "grip"
+                                iconColor: Constants.mutedForegroundColor(rootWindow.isDarkMode)
+                            }
                             Label {
+                                objectName: "statisticsTitle-" + name_role
                                 text: name_role
                                 font.bold: true
                             }
@@ -380,7 +504,7 @@ Rectangle {
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
                             Layout.fillHeight: currentStatUnitId.maximized
-                            Layout.preferredHeight: currentStatUnitId.maximized ? 200 : 200 * rootStatViewId.chartScale
+                            Layout.preferredHeight: currentStatUnitId.maximized ? 200 : rootStatViewId.chartHeight
                             antialiasing: true
                             legend.visible: false
                             localizeNumbers: true

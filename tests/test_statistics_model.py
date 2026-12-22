@@ -16,7 +16,7 @@ from pathlib import Path
 from PySide6.QtTest import QAbstractItemModelTester
 
 from models import statistics_model
-from models.statistics_model import VALUE_UNITS, PollingThread, StatisticsUnitModel
+from models.statistics_model import VALUE_UNITS, PollingThread, StatisticsModel, StatisticsUnitModel
 
 
 RED, BLUE = (255, 0, 0), (0, 0, 255)
@@ -177,3 +177,34 @@ def test_every_chart_has_a_description_and_a_tip():
         for text in (f"statistics.description.{name}", f"statistics.tip.{name}"):
             assert f'"{name}": qsTrId("{text}")' in view
             assert all(f'<message id="{text}">' in catalog for catalog in catalogs)
+
+
+def test_charts_can_be_moved_hidden_and_restored():
+    model = StatisticsModel()
+    tester = QAbstractItemModelTester(model)
+    default = list(VALUE_UNITS)
+
+    def charts():
+        return [model.data(model.index(row, 0), model.NameRole) for row in range(model.rowCount())]
+
+    model.moveChart(default[0], default[3])
+    assert charts() == default[1:4] + default[:1] + default[4:]
+    model.moveChart(default[-1], default[1])
+    assert charts()[0] == default[-1]
+    model.setChartVisible(default[2], False)
+    assert model.visibleChartCount == len(default) - 1
+    assert model.data(model.index(charts().index(default[2]), 0), model.ChartVisibleRole) is False
+
+    other = StatisticsModel()
+    other.restoreCharts(model.chartOrder, model.hiddenChartNames)
+    assert (other.chartOrder, other.hiddenChartNames) == (model.chartOrder, default[2])
+    # Charts of another version are ignored, missing ones are added.
+    other.restoreCharts(f"unknown,{default[5]},{default[5]}", "unknown")
+    assert other.order == [default[5]] + default[:5] + default[6:]
+    assert other.visibleChartCount == len(default)
+
+    model.resetChartOrder()
+    assert charts() == default
+    model.setAllChartsVisible(False)
+    assert model.visibleChartCount == 0
+    del tester

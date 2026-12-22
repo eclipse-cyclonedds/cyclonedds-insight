@@ -111,6 +111,15 @@ Canvas {
             }
             ctx.fill()
             return
+        } else if (root.symbol === "grip") {
+            for (let i = 0; i < 6; ++i) {
+                const x = i % 2 === 0 ? 6.5 : 11.5
+                const y = 4 + Math.floor(i / 2) * 5
+                ctx.moveTo(x + 1.2, y)
+                ctx.arc(x, y, 1.2, 0, Math.PI * 2)
+            }
+            ctx.fill()
+            return
         } else if (root.symbol === "plus") {
             ctx.moveTo(9, 3.5)
             ctx.lineTo(9, 14.5)

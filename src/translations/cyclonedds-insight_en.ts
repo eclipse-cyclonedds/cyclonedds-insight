@@ -1784,5 +1784,20 @@
     <message id="statistics.tip.n_reliable_readers">
         <translation>If a reader is missing, check its QoS, partition and network. Best-effort readers are not counted.</translation>
     </message>
+    <message id="statistics.charts">
+        <translation>Charts: %1/%2</translation>
+    </message>
+    <message id="statistics.charts.show.all">
+        <translation>Show all</translation>
+    </message>
+    <message id="statistics.charts.hide.all">
+        <translation>Hide all</translation>
+    </message>
+    <message id="statistics.charts.reset">
+        <translation>Reset order</translation>
+    </message>
+    <message id="statistics.charts.none">
+        <translation>No chart is selected. Choose the charts to show under "Charts".</translation>
+    </message>
 </context>
 </TS>
