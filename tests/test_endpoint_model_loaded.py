@@ -16,6 +16,8 @@ The topic context menu waits for this before it opens the create endpoint
 dialog, so the dialog is offered every type of the topic.
 """
 
+import os
+import socket
 import unittest
 from types import SimpleNamespace
 from unittest import mock
@@ -117,6 +119,19 @@ class EndpointModelLoadedTest(unittest.TestCase):
         self.assertFalse(model.isEndpointsLoaded())
         self.assertEqual(loaded, [])
 
+    def test_only_endpoints_of_this_process_are_marked_as_own(self):
+        model, _ = self.create_model({7: domain_with_endpoints("A", "B", "C")})
+        model.setDomainId(7, "Square", EntityType.WRITER.value)
+        deliver_queued_signals()
+
+        host, pid = socket.gethostname(), str(os.getpid())
+        processes = {"key-0": (host, pid), "key-1": (host, pid + "0"), "key-2": ("other-" + host, pid)}
+        for key, process in processes.items():
+            model.endpoints[key].participant = process
+        with mock.patch.object(endpoint_model, "getHostname", lambda p: p[0]), \
+                mock.patch.object(endpoint_model, "getProperty", lambda p, names: p[1]):
+            own = [model.data(model.index(row, 0), model.IsOwnProcessRole) for row in range(3)]
+        self.assertEqual(own, [True, False, False])
 
 if __name__ == "__main__":
     unittest.main()

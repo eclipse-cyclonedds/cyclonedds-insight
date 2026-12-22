@@ -17,6 +17,7 @@ import QtQuick.Layouts
 
 import org.eclipse.cyclonedds.insight
 import "qrc:/src/views"
+import "qrc:/src/views/elements"
 import "qrc:/src/views/icons"
 
 
@@ -111,86 +112,53 @@ Rectangle {
             Layout.fillHeight: true
             spacing: 0
 
-            GridLayout {
-                id: topicHeader
-                readonly property bool compact: width < topicTitleRow.implicitWidth
-                                                + createReaderButton.implicitWidth
-                                                + createWriterButton.implicitWidth + 36
-                Layout.fillWidth: true
-                columns: compact ? 1 : 3
-                columnSpacing: 9
-                rowSpacing: 6
-
-                RowLayout {
-                    id: topicTitleRow
-                    Layout.fillWidth: true
-                    spacing: 9
-
-                    DetailBadge {
-                        kind: "topic"
-                    }
-                    Label {
-                        text: qsTrId("entity.topic")
-                        font.pixelSize: Constants.pageTitleFontSize
-                        font.bold: true
-                    }
-                    Item { Layout.fillWidth: true }
-                    WarningTriangle {
-                        id: warning_triangle
-                        Layout.preferredHeight: 30
-                        Layout.preferredWidth: 30
-                        enableTooltip: true
-                        tooltipText: qsTrId("endpoint.qos.mismatch.detected")
-                        visible: topicEndpointView.hasQosMismatch
-                    }
-                }
-
-                Button {
-                    id: createReaderButton
-                    Layout.fillWidth: topicHeader.compact
-                    Layout.minimumWidth: 0
-                    text: qsTrId("listener.create.reader")
-                    onClicked: topicEndpointView.createEndpoint(3)
-                }
-
-                Button {
-                    id: createWriterButton
-                    Layout.fillWidth: topicHeader.compact
-                    Layout.minimumWidth: 0
-                    text: qsTrId("tester.create.writer")
-                    onClicked: topicEndpointView.createEndpoint(4)
-                }
-
-            }
-
             RowLayout {
                 Layout.fillWidth: true
-                Layout.leftMargin: 14
-                Layout.topMargin: 7
                 Layout.bottomMargin: 14
-                spacing: 8
+                spacing: 9
 
-                Label {
-                    text: qsTrId("topic.domain.id")
-                    color: topicEndpointView.secondaryTextColor
+                DetailBadge {
+                    kind: "topic"
                 }
-
                 Label {
-                    text: domainId
-                    font.bold: true
-                }
-
-                Label {
-                    text: qsTrId("topic.name.label")
-                    color: topicEndpointView.secondaryTextColor
-                    Layout.leftMargin: 12
-                }
-
-                Label {
+                    Layout.maximumWidth: Math.ceil(implicitWidth) + 2
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     text: topicName
+                    font.pixelSize: Constants.pageTitleFontSize
                     font.bold: true
-                    elide: Text.ElideRight
+                    elide: Text.ElideMiddle
+                }
+                Label {
+                    Layout.alignment: Qt.AlignBaseline
+                    text: qsTrId("entity.domain.value").arg(domainId)
+                    color: topicEndpointView.secondaryTextColor
+                }
+                WarningTriangle {
+                    id: warning_triangle
+                    Layout.preferredHeight: 26
+                    Layout.preferredWidth: 26
+                    enableTooltip: true
+                    tooltipText: qsTrId("endpoint.qos.mismatch.detected")
+                    visible: topicEndpointView.hasQosMismatch
+                }
+                Item {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                }
+                HeaderButton {
+                    objectName: "topicCreateReader"
+                    symbol: "plus"
+                    text: qsTrId("entity.reader")
+                    Accessible.name: qsTrId("listener.create.reader")
+                    onClicked: topicEndpointView.createEndpoint(3)
+                }
+                HeaderButton {
+                    objectName: "topicCreateWriter"
+                    symbol: "plus"
+                    text: qsTrId("entity.writer")
+                    Accessible.name: qsTrId("tester.create.writer")
+                    onClicked: topicEndpointView.createEndpoint(4)
                 }
             }
 
@@ -200,6 +168,7 @@ Rectangle {
 
                 ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.preferredWidth: 1
                     spacing: 8
 
                     RowLayout {
@@ -254,6 +223,7 @@ Rectangle {
 
                 ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.preferredWidth: 1
                     spacing: 8
 
                     RowLayout {

@@ -16,6 +16,8 @@ import QtQuick.Layouts
 
 import org.eclipse.cyclonedds.insight
 import "qrc:/src/views"
+import "qrc:/src/views/elements"
+import "qrc:/src/views/icons"
 
 Item {
     id: card
@@ -37,6 +39,7 @@ Item {
     required property string endpoint_hostname
     required property string endpoint_process_id
     required property string endpoint_process_name
+    required property bool endpoint_is_own_process
     required property string addresses
     required property bool endpoint_has_qos_mismatch
     required property string endpoint_qos_mismatch_text
@@ -44,10 +47,13 @@ Item {
     required property bool has_partitions
 
     width: ListView.view ? ListView.view.width : 0
-    height: 104
+    height: surface.height + 6
 
     readonly property var ownerModel: card.isWriter ? testerModel : listenerModel
+    // Created in Listener or Tester, so it can be deleted here.
     property bool isManagedEndpoint: false
+    // Everything this app has created, the Shapes demo included.
+    readonly property bool isOwnEndpoint: endpoint_is_own_process || isManagedEndpoint
     readonly property color ownerColor: Constants.endpointOwnerColor(rootWindow.isDarkMode)
 
     function refreshOwnership() {
@@ -68,14 +74,12 @@ Item {
         function onDataChanged() { card.refreshOwnership() }
     }
 
-    readonly property color accentColor: card.isWriter
-        ? rootWindow.isDarkMode ? "#8cc8ff" : "#145c9e"
-        : Constants.accentColor
-
     readonly property string endpointDetails:
         "Key: " + endpoint_key
         + "\nParticipant Key: " + endpoint_participant_key
         + "\nInstance Handle: " + endpoint_participant_instance_handle
+        + "\nHostname: " + endpoint_hostname
+        + "\nAddresses: " + addresses.replace(/,\s*/g, "\n  ")
         + "\nTopic Name: " + endpoint_topic_name
         + "\nTopic Type: " + endpoint_topic_type
         + endpoint_qos_mismatch_text
@@ -157,11 +161,11 @@ Item {
 
     Rectangle {
         id: surface
-        anchors.fill: parent
-        anchors.leftMargin: 1
-        anchors.rightMargin: 6
-        anchors.bottomMargin: 8
-        radius: Constants.cardRadius
+        // Leaves room for the scroll bar of the list.
+        width: parent.width - 16
+        x: 1
+        height: rowLayout.implicitHeight + 11
+        radius: Constants.controlRadius
         color: cardMouseArea.pressed
                ? rootWindow.isDarkMode ? "#3d3d3d" : "#e3e3e3"
                : cardMouseArea.containsMouse
@@ -170,9 +174,7 @@ Item {
         border.width: 1
         border.color: card.endpoint_has_qos_mismatch
                       ? Constants.warningColor
-                      : cardMouseArea.containsMouse
-                        ? rootWindow.isDarkMode ? "#666666" : "#c2c2c2"
-                        : Constants.designBorderColor(rootWindow.isDarkMode)
+                      : Constants.designBorderColor(rootWindow.isDarkMode)
 
         Rectangle {
             objectName: "endpointOwnerStripe"
@@ -180,12 +182,12 @@ Item {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.leftMargin: 2
-            anchors.topMargin: Constants.cardRadius
-            anchors.bottomMargin: Constants.cardRadius
+            anchors.topMargin: Constants.controlRadius
+            anchors.bottomMargin: Constants.controlRadius
             width: 3
             radius: 1.5
             color: card.ownerColor
-            visible: card.isManagedEndpoint
+            visible: card.isOwnEndpoint
         }
 
         MouseArea {
@@ -195,33 +197,26 @@ Item {
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: Qt.PointingHandCursor
             onClicked: (mouse) => {
-                if (mouse.button === Qt.RightButton) {
+                if (mouse.button === Qt.RightButton)
                     card.openContextMenu()
-                } else {
+                else
                     card.openDetails(mapToGlobal(mouse.x, mouse.y))
-                }
             }
         }
 
         ColumnLayout {
-            anchors.fill: parent
-            anchors.leftMargin: card.isManagedEndpoint ? 16 : 12
-            anchors.rightMargin: 10
-            anchors.topMargin: 6
-            anchors.bottomMargin: 5
-            spacing: 2
+            id: rowLayout
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.leftMargin: 12
+            anchors.rightMargin: 4
+            anchors.topMargin: 4
+            spacing: 3
 
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 7
-
-                Rectangle {
-                    Layout.preferredWidth: 8
-                    Layout.preferredHeight: 8
-                    radius: 4
-                    color: Constants.warningColor
-                    visible: card.endpoint_has_qos_mismatch
-                }
 
                 Label {
                     Layout.fillWidth: true
@@ -233,193 +228,183 @@ Item {
                     elide: Text.ElideRight
                 }
 
-                Rectangle {
-                    objectName: "endpointOwnerBadge"
-                    Layout.preferredWidth: ownerLabel.implicitWidth + 12
-                    Layout.preferredHeight: 20
-                    radius: Constants.badgeRadius
-                    color: Qt.rgba(card.ownerColor.r, card.ownerColor.g, card.ownerColor.b,
-                                   rootWindow.isDarkMode ? 0.18 : 0.1)
-                    border.color: Qt.rgba(card.ownerColor.r, card.ownerColor.g, card.ownerColor.b, 0.4)
-                    visible: card.isManagedEndpoint
-
-                    Label {
-                        id: ownerLabel
-                        objectName: "endpointOwnerLabel"
-                        anchors.centerIn: parent
-                        text: card.isWriter ? qsTrId("tab.tester") : qsTrId("tab.listener")
-                        color: card.ownerColor
-                        font.pixelSize: Constants.captionFontSize
-                        font.bold: true
-                    }
-                }
-
                 Label {
+                    objectName: "endpointPid"
                     text: card.endpoint_process_id.length > 0
                           ? qsTrId("entity.pid.value").arg(card.endpoint_process_id)
                           : ""
                     visible: text.length > 0
-                    opacity: 0.6
-                }
-            }
-
-            Label {
-                id: hostAddressLabel
-                Layout.fillWidth: true
-                text: card.endpoint_hostname
-                      + (card.addresses.length > 0
-                         ? "  |  " + card.addresses
-                         : "")
-                font.pixelSize: Constants.bodyFontSize
-                color: rootWindow.isDarkMode ? Constants.darkMutedForeground : "#454545"
-                elide: Text.ElideRight
-
-                HoverHandler {
-                    id: hostAddressHover
+                    color: Constants.secondaryTextColor(rootWindow.isDarkMode)
                 }
 
-                ToolTip {
-                    parent: hostAddressLabel
-                    visible: hostAddressHover.hovered
-                             && hostAddressLabel.truncated
-                    delay: 500
-                    text: hostAddressLabel.text
+                // Hover for a preview of everything, click to keep it open in a window.
+                IconActionButton {
+                    id: infoButton
+                    objectName: "endpointInfo"
+                    implicitWidth: 24
+                    implicitHeight: 24
+                    icon: "info"
+                    tooltipText: card.endpointDetails
+                    onClicked: card.openDetails(mapToGlobal(width / 2, height))
                 }
-            }
-
-            Text {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 12
-                text: card.endpoint_key
-                color: rootWindow.isDarkMode ? "#a8a8a8" : "#666666"
-                font.pixelSize: Constants.captionFontSize
-                fontSizeMode: Text.HorizontalFit
-                verticalAlignment: Text.AlignVCenter
             }
 
             RowLayout {
                 Layout.fillWidth: true
-                Layout.rightMargin: endpointActions.width + 6
-                spacing: 6
+                // Room for both badges, so that every card has the same height.
+                Layout.preferredHeight: 39
+                spacing: 7
 
-                Label {
-                    text: qsTrId("endpoint.no.partition")
-                    visible: !card.has_partitions
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.alignment: Qt.AlignTop
+                    spacing: 4
+
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        text: card.endpoint_hostname
+                        elide: Text.ElideRight
+                        font.pixelSize: Constants.bodyFontSize
+                        color: Constants.secondaryTextColor(rootWindow.isDarkMode)
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        text: card.endpoint_key
+                        elide: Text.ElideMiddle
+                        font.pixelSize: Constants.captionFontSize
+                        color: Constants.mutedForegroundColor(rootWindow.isDarkMode)
+                    }
                 }
 
-                Flickable {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 18
-                    contentWidth: partitionRow.width
-                    contentHeight: height
-                    boundsBehavior: Flickable.StopAtBounds
-                    clip: true
-                    visible: card.has_partitions
+                ColumnLayout {
+                    Layout.alignment: Qt.AlignTop | Qt.AlignRight
+                    spacing: 3
 
-                    Row {
-                        id: partitionRow
-                        spacing: 5
+                    Rectangle {
+                        objectName: "endpointOwnerBadge"
+                        Layout.preferredWidth: ownerLabel.implicitWidth + 12
+                        Layout.alignment: Qt.AlignRight
+                        Layout.preferredHeight: 18
+                        radius: Constants.badgeRadius
+                        color: Qt.rgba(card.ownerColor.r, card.ownerColor.g, card.ownerColor.b,
+                                       rootWindow.isDarkMode ? 0.18 : 0.1)
+                        border.color: Qt.rgba(card.ownerColor.r, card.ownerColor.g, card.ownerColor.b, 0.4)
+                        visible: card.isOwnEndpoint
 
-                        Repeater {
-                            model: card.partitions
+                        Label {
+                            id: ownerLabel
+                            objectName: "endpointOwnerLabel"
+                            anchors.centerIn: parent
+                            text: qsTrId("endpoint.own.process")
+                            color: card.ownerColor
+                            font.pixelSize: Constants.captionFontSize
+                            font.bold: true
+                        }
+                    }
 
-                            Rectangle {
-                                height: 18
-                                width: partitionLabel.implicitWidth + 12
-                                radius: 4
-                                color: partition_matched
-                                       ? "#258a4b"
-                                       : rootWindow.isDarkMode ? "#292929" : "#eeeeee"
-                                border.width: partition_selected ? 2 : 1
-                                border.color: partition_selected
-                                              ? Constants.warningColor
-                                              : partition_matched ? "#35b86b"
-                                                                  : rootWindow.isDarkMode ? "#555555" : "#d0d0d0"
+                    Rectangle {
+                        objectName: "endpointMismatchBadge"
+                        Layout.preferredWidth: mismatchLabel.implicitWidth + 12
+                        Layout.alignment: Qt.AlignRight
+                        Layout.preferredHeight: 18
+                        radius: Constants.badgeRadius
+                        color: Constants.warningColor
+                        visible: card.endpoint_has_qos_mismatch
 
-                                Label {
-                                    id: partitionLabel
-                                    anchors.centerIn: parent
-                                    text: partition_name
-                                }
+                        Label {
+                            id: mismatchLabel
+                            anchors.centerIn: parent
+                            text: qsTrId("endpoint.qos.mismatch")
+                            color: "#3d2c00"
+                            font.pixelSize: Constants.captionFontSize
+                            font.bold: true
+                        }
+                    }
+                }
+            }
 
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (partition_selected) {
-                                            card.readerModel.clearPartitionMatching()
-                                            card.writerModel.clearPartitionMatching()
-                                        } else if (card.isWriter) {
-                                            card.readerModel.setSelectedPartition(partition_name, "")
-                                            card.writerModel.setSelectedPartition(
-                                                partition_name, card.endpoint_key)
-                                        } else {
-                                            card.readerModel.setSelectedPartition(
-                                                partition_name, card.endpoint_key)
-                                            card.writerModel.setSelectedPartition(partition_name, "")
-                                        }
+            // The whole width, because there are often several long addresses.
+            // All of them are in the preview of the info button.
+            Label {
+                objectName: "endpointAddresses"
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                text: card.addresses.replace(/,\s*/g, ", ")
+                elide: Text.ElideRight
+                font.pixelSize: Constants.bodyFontSize
+                color: Constants.secondaryTextColor(rootWindow.isDarkMode)
+            }
+
+            // Click a partition to mark the matching readers and writers.
+            Flickable {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 18
+                contentWidth: partitionRow.width
+                contentHeight: height
+                boundsBehavior: Flickable.StopAtBounds
+                clip: true
+                visible: card.has_partitions
+
+                Row {
+                    id: partitionRow
+                    spacing: 5
+
+                    Repeater {
+                        model: card.partitions
+
+                        Rectangle {
+                            height: 18
+                            width: partitionLabel.implicitWidth + 12
+                            radius: 4
+                            color: partition_matched
+                                   ? "#258a4b"
+                                   : rootWindow.isDarkMode ? "#292929" : "#eeeeee"
+                            border.width: partition_selected ? 2 : 1
+                            border.color: partition_selected
+                                          ? Constants.warningColor
+                                          : partition_matched ? "#35b86b"
+                                                              : rootWindow.isDarkMode ? "#555555" : "#d0d0d0"
+
+                            Label {
+                                id: partitionLabel
+                                anchors.centerIn: parent
+                                text: partition_name
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (partition_selected) {
+                                        card.readerModel.clearPartitionMatching()
+                                        card.writerModel.clearPartitionMatching()
+                                    } else if (card.isWriter) {
+                                        card.readerModel.setSelectedPartition(partition_name, "")
+                                        card.writerModel.setSelectedPartition(
+                                            partition_name, card.endpoint_key)
+                                    } else {
+                                        card.readerModel.setSelectedPartition(
+                                            partition_name, card.endpoint_key)
+                                        card.writerModel.setSelectedPartition(partition_name, "")
                                     }
                                 }
                             }
                         }
                     }
                 }
-
-            }
-        }
-
-        Row {
-            id: endpointActions
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.rightMargin: 10
-            anchors.bottomMargin: 5
-            spacing: 4
-            height: 18
-
-            Rectangle {
-                id: previewButton
-                width: previewLabel.implicitWidth + 12
-                height: parent.height
-                radius: 4
-                color: previewMouseArea.containsMouse
-                       ? rootWindow.isDarkMode ? "#444444" : "#d9d9d9"
-                       : rootWindow.isDarkMode ? "#292929" : "#eeeeee"
-                border.width: 1
-                border.color: rootWindow.isDarkMode ? "#666666" : "#b5b5b5"
-
-                Label {
-                    id: previewLabel
-                    anchors.centerIn: parent
-                    text: qsTrId("endpoint.preview")
-                    color: Constants.mutedForegroundColor(rootWindow.isDarkMode)
-                }
-
-                MouseArea {
-                    id: previewMouseArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    acceptedButtons: Qt.NoButton
-                }
-
-                ToolTip {
-                    id: endpointPreview
-                    parent: previewButton
-                    visible: previewMouseArea.containsMouse
-                    delay: 400
-                    text: card.endpointDetails
-                    contentItem: Label {
-                        text: endpointPreview.text
-                    }
-                    background: Rectangle {
-                        border.color: Constants.borderColor(rootWindow.isDarkMode)
-                        border.width: 1
-                        color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-                        radius: Constants.controlRadius
-                    }
-                }
             }
 
+            Label {
+                visible: !card.has_partitions
+                Layout.preferredHeight: 18
+                text: qsTrId("endpoint.no.partition")
+                verticalAlignment: Text.AlignVCenter
+                font.pixelSize: Constants.bodyFontSize
+                color: Constants.mutedForegroundColor(rootWindow.isDarkMode)
+            }
         }
     }
 

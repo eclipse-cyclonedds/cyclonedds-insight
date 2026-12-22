@@ -345,8 +345,8 @@
     <message id="endpoint.no.partition">
         <translation>Partition なし</translation>
     </message>
-    <message id="endpoint.preview">
-        <translation>プレビュー</translation>
+    <message id="endpoint.own.process">
+        <translation>このプロセス</translation>
     </message>
     <message id="endpoint.qos.mismatch">
         <translation>QoS 不一致</translation>
@@ -1274,12 +1274,6 @@
     </message>
 
     <!-- topic -->
-    <message id="topic.domain.id">
-        <translation>ドメイン ID:</translation>
-    </message>
-    <message id="topic.name.label">
-        <translation>Topic 名:</translation>
-    </message>
     <message id="topic.readers">
         <translation>Readers</translation>
     </message>

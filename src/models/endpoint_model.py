@@ -15,6 +15,8 @@ from cyclonedds.builtin import DcpsEndpoint, DcpsParticipant
 from cyclonedds import core
 from cyclonedds import qos
 from loguru import logger as logging
+import os
+import socket
 import time
 import uuid
 from typing import Optional, List
@@ -106,6 +108,7 @@ class EndpointModel(QAbstractItemModel):
     AddressesRole = Qt.UserRole + 13
     PartitionsRole  = Qt.UserRole + 14
     HasPartitionsRole = Qt.UserRole + 15
+    IsOwnProcessRole = Qt.UserRole + 16
 
     topicHasQosMismatchSignal = Signal(bool)
     totalEndpointsSignal = Signal(int)
@@ -211,6 +214,9 @@ class EndpointModel(QAbstractItemModel):
             return self.partitions[endp_key]
         elif role == self.HasPartitionsRole:
             return self.partitions[endp_key].rowCount() > 0
+        elif role == self.IsOwnProcessRole:
+            # A process id is only unique on its own host.
+            return getProperty(p, PIDS) == str(os.getpid()) and getHostname(p) == socket.gethostname()
 
         return None
 
@@ -241,6 +247,7 @@ class EndpointModel(QAbstractItemModel):
             self.AddressesRole: b'addresses',
             self.PartitionsRole: b'partitions',
             self.HasPartitionsRole: b'has_partitions',
+            self.IsOwnProcessRole: b'endpoint_is_own_process',
         }
 
     def updateMatchedPartitions(self):

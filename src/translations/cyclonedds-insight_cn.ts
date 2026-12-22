@@ -345,8 +345,8 @@
     <message id="endpoint.no.partition">
         <translation>无 Partition</translation>
     </message>
-    <message id="endpoint.preview">
-        <translation>预览</translation>
+    <message id="endpoint.own.process">
+        <translation>本进程</translation>
     </message>
     <message id="endpoint.qos.mismatch">
         <translation>QoS 不匹配</translation>
@@ -1274,12 +1274,6 @@
     </message>
 
     <!-- topic -->
-    <message id="topic.domain.id">
-        <translation>Domain ID：</translation>
-    </message>
-    <message id="topic.name.label">
-        <translation>Topic 名称：</translation>
-    </message>
     <message id="topic.readers">
         <translation>Readers</translation>
     </message>

@@ -55,8 +55,39 @@ Rectangle {
         }
     }
 
+    // Plain items, because a canvas created in a long list sometimes stays empty.
+    Rectangle {
+        visible: iconActionButton.icon === "info"
+        anchors.centerIn: parent
+        width: 12
+        height: 12
+        radius: 6
+        color: "transparent"
+        border.width: 1.5
+        border.pixelAligned: false
+        border.color: iconActionButton.iconColor
+
+        Rectangle {
+            x: 5.25
+            y: 2.9
+            width: 1.5
+            height: 1.5
+            radius: 0.75
+            color: iconActionButton.iconColor
+        }
+        Rectangle {
+            x: 5.25
+            y: 5.2
+            width: 1.5
+            height: 4
+            radius: 0.75
+            color: iconActionButton.iconColor
+        }
+    }
+
     Canvas {
         id: iconCanvas
+        visible: iconActionButton.icon !== "info"
         anchors.centerIn: parent
         width: iconActionButton.icon === "tree" ? 18 : 14
         height: iconActionButton.icon === "tree" ? 18 : 14
@@ -217,19 +248,6 @@ Rectangle {
                 context.moveTo(9, 15)
                 context.lineTo(17, 15)
                 context.stroke()
-            } else if (iconActionButton.icon === "info") {
-                context.beginPath()
-                context.arc(7, 7, 5, 0, Math.PI * 2)
-                context.stroke()
-
-                context.beginPath()
-                context.moveTo(7, 6)
-                context.lineTo(7, 10)
-                context.stroke()
-
-                context.beginPath()
-                context.arc(7, 4, 0.7, 0, Math.PI * 2)
-                context.fill()
             }
         }
     }
