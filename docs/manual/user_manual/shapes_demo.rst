@@ -17,10 +17,10 @@ Shapes Demo
 This demo is a well known demo application for DDS implementations.
 
 1. Click the shapes icon in the navigation bar on the left to start the shapes demo
-2. Publish or subscribe to shapes using the buttons on the left
+2. Publish or subscribe to shapes on the "Shape Lab" tab
 
 .. image:: ../_static/images/shapes_demo.png
 
-3. Manage the shapes using the "Manage Shapes" button
+3. Manage the shapes on the "Manage" tab
 
 .. image:: ../_static/images/shapes_demo_manage.png
