@@ -334,9 +334,6 @@
     <message id="domain.remove.contextmenu">
         <translation>Remove domain</translation>
     </message>
-    <message id="domain.show.all">
-        <translation>Show all domains</translation>
-    </message>
 
     <!-- endpoint -->
     <message id="compare.start">
@@ -764,29 +761,8 @@
     <message id="node.hide.self">
         <translation>Hide self</translation>
     </message>
-    <message id="node.show.speeds">
-        <translation>Show Speeds</translation>
-    </message>
     <message id="node.spacing">
         <translation>Node Spacing</translation>
-    </message>
-    <message id="node.view">
-        <translation>Node View</translation>
-    </message>
-    <message id="node.view.panel.hide">
-        <translation>Hide Controls</translation>
-    </message>
-    <message id="node.view.panel.show">
-        <translation>Show Controls</translation>
-    </message>
-    <message id="node.view.size">
-        <translation>Node Size</translation>
-    </message>
-    <message id="node.view.start">
-        <translation>Start</translation>
-    </message>
-    <message id="node.view.stop">
-        <translation>Stop</translation>
     </message>
 
     <!-- participant -->
@@ -1592,9 +1568,6 @@
     <message id="node.statistics.combined">
         <translation>Combined</translation>
     </message>
-    <message id="node.view.zoom">
-        <translation>Zoom</translation>
-    </message>
     <message id="tester.sequence.select.all">
         <translation>Select all</translation>
     </message>
@@ -1690,6 +1663,42 @@
     </message>
     <message id="navigation.collapse">
         <translation>Collapse</translation>
+    </message>
+    <message id="tab.nodes">
+        <translation>Nodes</translation>
+    </message>
+    <message id="node.domains.all">
+        <translation>All domains</translation>
+    </message>
+    <message id="node.options">
+        <translation>View</translation>
+    </message>
+    <message id="node.zoom.fit">
+        <translation>Fit</translation>
+    </message>
+    <message id="node.speeds">
+        <translation>Speeds: %1</translation>
+    </message>
+    <message id="node.speeds.off">
+        <translation>Off</translation>
+    </message>
+    <message id="node.speeds.automatic">
+        <translation>Automatic</translation>
+    </message>
+    <message id="node.stopped">
+        <translation>The node view is stopped. Select Start to show the nodes.</translation>
+    </message>
+    <message id="node.show.speeds">
+        <translation>Show Speeds</translation>
+    </message>
+    <message id="node.speeds.unit">
+        <translation>Unit</translation>
+    </message>
+    <message id="node.speeds.sent">
+        <translation>Sent</translation>
+    </message>
+    <message id="node.speeds.received">
+        <translation>Received</translation>
     </message>
 </context>
 </TS>

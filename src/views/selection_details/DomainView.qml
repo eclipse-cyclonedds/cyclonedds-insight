@@ -11,14 +11,11 @@
 */
 
 import QtQuick
-import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtQuick.Shapes
 
 import org.eclipse.cyclonedds.insight
 import "qrc:/src/views"
-import "qrc:/src/views/nodes"
 
 
 Rectangle {
@@ -27,63 +24,24 @@ Rectangle {
 
     property int domainId
 
-    readonly property color secondaryTextColor: Constants.secondaryTextColor(rootWindow.isDarkMode)
-
-    ColumnLayout {
-        anchors.fill: parent
+    RowLayout {
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
         anchors.margins: Constants.pageMargin
-        spacing: 14
+        spacing: 9
 
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 7
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 9
-
-                DetailBadge {
-                    kind: "domain"
-                }
-
-                Label {
-                    text: qsTrId("entity.domain")
-                    font.pixelSize: Constants.pageTitleFontSize
-                    font.bold: true
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: 14
-                spacing: 8
-
-                Label {
-                    text: qsTrId("entity.domain.id.label")
-                    color: domainViewId.secondaryTextColor
-                }
-
-                Label {
-                    text: domainViewId.domainId
-                    font.bold: true
-                }
-            }
+        DetailBadge {
+            kind: "domain"
         }
 
-        NodeView {
-            id: nodeViewId
-            domainId: domainViewId.domainId
+        Label {
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            Layout.minimumWidth: 0
+            text: qsTrId("entity.domain.value").arg(domainViewId.domainId)
+            font.pixelSize: Constants.pageTitleFontSize
+            font.bold: true
+            elide: Text.ElideRight
         }
-    }
-
-    function aboutToClose() {
-        console.log("DomainView: about to close.")
-        nodeViewId.aboutToClose()
     }
 }

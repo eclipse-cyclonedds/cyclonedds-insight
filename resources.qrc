@@ -68,6 +68,7 @@
         <file>src/views/elements/SidebarActionButton.qml</file>
         <file>src/views/elements/SidebarIconButton.qml</file>
         <file>src/views/elements/HeaderButton.qml</file>
+        <file>src/views/elements/MonitorHint.qml</file>
         <file>src/views/elements/OptionMenu.qml</file>
         <file>src/views/elements/ThemePreview.qml</file>
         <file>src/views/elements/ThemeTile.qml</file>

@@ -13,7 +13,7 @@
 Split View
 ==========
 
-Split view allows the Details, Statistics, Tester, and Listener
+Split view allows the Details, Nodes, Statistics, Tester, and Listener
 views to be displayed side by side. This is useful when data should be written and observed
 at the same time, or when statistics and endpoint details need to remain
 visible.
@@ -36,6 +36,6 @@ Each imported recording opens its own replay tab, which can be added to split
 mode like the other views. Place a replay tab beside Listener to play a recording
 and observe the resulting DDS messages at the same time.
 
-The ``Ctrl+5`` shortcut can also be used to enable or disable split mode.
+The ``Ctrl+6`` shortcut can also be used to enable or disable split mode.
 
 .. image:: ../_static/images/split_view.png

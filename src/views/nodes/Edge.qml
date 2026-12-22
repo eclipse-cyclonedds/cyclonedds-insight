@@ -36,23 +36,14 @@ Shape {
                               : Constants.mutedForegroundColor(rootWindow.isDarkMode)
     property real edgeWidth: highlighted ? 1.8 : 1.1
 
-    property real bytesPerSecCalc: 1.0
-    property real kbPerSecCalc: 1024
-    property real mbPerSecCalc: 1024 * 1024
-    property real gbPerSecCalc: 1024 * 1024 * 1024
-    property real tbPerSecCalc: 1024 * 1024 * 1024 * 1024
-    property real pbPerSecCalc: 1024 * 1024 * 1024 * 1024 * 1024
-
-    property real currentCalc: 1.0
-
     property real uploadSpeedBytes: 0.0
     property real downloadSpeedBytes: 0.0
 
     anchors.fill: parent
     property string uploadText: ""
     property string downloadText: ""
-    property string currentUnit: "B/s"
     property bool speedEnabled: false
+    property string speedUnit: "" // Empty selects a suitable unit for each value.
     property bool isVertical: Math.abs(dx) < Math.abs(dy)
     property real labelOffset: 8 // distance above/below line
 
@@ -71,10 +62,6 @@ Shape {
     readonly property real uy: dy / len
     readonly property real startInset: node1 ? node1.width / 2 + 3 : 0
     readonly property real endInset: node2 ? node2.width / 2 + 3 : 0
-
-    Component.onCompleted: {
-        setCurrentUnit(currentUnit);
-    }
 
     ShapePath {
         strokeWidth: edgeWidth
@@ -107,7 +94,7 @@ Shape {
         }
 
         Label {
-            text: (edgeShape.uploadSpeedBytes / edgeShape.currentCalc).toFixed(2) + " " + edgeShape.currentUnit
+            text: edgeShape.formatSpeed(edgeShape.uploadSpeedBytes)
             font.bold: true
             color: Constants.graphUploadColor
         }
@@ -144,7 +131,7 @@ Shape {
         }
 
         Label {
-            text: (edgeShape.downloadSpeedBytes / edgeShape.currentCalc).toFixed(2) + " " + edgeShape.currentUnit
+            text: edgeShape.formatSpeed(edgeShape.downloadSpeedBytes)
             font.bold: true
             color: Constants.graphDownloadColor
         }
@@ -174,25 +161,13 @@ Shape {
         edgeShape.uploadSpeedBytes = bps;
     }
 
-    function setCurrentUnit(unit) {
-        console.log("Setting current unit to: " + unit);
-        if (unit === "B/s") {
-            edgeShape.currentCalc = edgeShape.bytesPerSecCalc;
-        } else if (unit === "KB/s") {
-            edgeShape.currentCalc = edgeShape.kbPerSecCalc;
-        } else if (unit === "MB/s") {
-            edgeShape.currentCalc = edgeShape.mbPerSecCalc;
-        } else if (unit === "GB/s") {
-            edgeShape.currentCalc = edgeShape.gbPerSecCalc;
-        } else if (unit === "TB/s") {
-            edgeShape.currentCalc = edgeShape.tbPerSecCalc;
-        } else if (unit === "PB/s") {
-            edgeShape.currentCalc = edgeShape.pbPerSecCalc;
-        } else {
-            console.warn("Unknown unit: " + unit);
-            return;
-        }
-        edgeShape.currentUnit = unit;
+    function formatSpeed(bytesPerSecond) {
+        const units = ["B/s", "KB/s", "MB/s", "GB/s", "TB/s", "PB/s"]
+        let index = units.indexOf(speedUnit)
+        if (index < 0)
+            for (index = 0; index < units.length - 1 && bytesPerSecond >= Math.pow(1024, index + 1);)
+                ++index
+        return (bytesPerSecond / Math.pow(1024, index)).toFixed(2) + " " + units[index]
     }
 
     function enableSpeeds(enabled) {

@@ -60,7 +60,7 @@ Rectangle {
     height: width
     radius: width / 2
     z: selected || isDragging ? 4 : hovered ? 3 : 2
-    opacity: selectionActive && !selected && !related ? 0.3 : 1
+    opacity: selectionActive && !selected && !related ? 0.5 : 1
     color: isDomain ? Constants.graphDomainColor : Constants.cardBackgroundColor(rootWindow.isDarkMode)
     border.color: selected || hovered || isDomain ? accentColor
                   : Constants.designBorderColor(rootWindow.isDarkMode)
@@ -79,7 +79,6 @@ Rectangle {
 
     Label {
         id: nodeText
-        visible: !node.selectionActive || node.selected || node.related || node.hovered
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.top
         anchors.bottomMargin: 4 * node.nodeScale

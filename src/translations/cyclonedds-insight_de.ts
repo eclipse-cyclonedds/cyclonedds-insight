@@ -334,9 +334,6 @@
     <message id="domain.remove.contextmenu">
         <translation>Domain entfernen</translation>
     </message>
-    <message id="domain.show.all">
-        <translation>Alle Domains anzeigen</translation>
-    </message>
 
     <!-- endpoint -->
     <message id="compare.start">
@@ -764,29 +761,8 @@
     <message id="node.hide.self">
         <translation>Eigenen Knoten ausblenden</translation>
     </message>
-    <message id="node.show.speeds">
-        <translation>Geschwindigkeiten anzeigen</translation>
-    </message>
     <message id="node.spacing">
         <translation>Knotenabstand</translation>
-    </message>
-    <message id="node.view">
-        <translation>Node-Ansicht</translation>
-    </message>
-    <message id="node.view.panel.hide">
-        <translation>Verstecke Steuerung</translation>
-    </message>
-    <message id="node.view.panel.show">
-        <translation>Zeige Steuerung</translation>
-    </message>
-    <message id="node.view.size">
-        <translation>Knotengröße</translation>
-    </message>
-    <message id="node.view.start">
-        <translation>Start</translation>
-    </message>
-    <message id="node.view.stop">
-        <translation>Stop</translation>
     </message>
 
     <!-- participant -->
@@ -1592,9 +1568,6 @@
     <message id="node.statistics.combined">
         <translation>Kombiniert</translation>
     </message>
-    <message id="node.view.zoom">
-        <translation>Zoom</translation>
-    </message>
     <message id="tester.sequence.select.all">
         <translation>Alle auswählen</translation>
     </message>
@@ -1690,6 +1663,42 @@
     </message>
     <message id="navigation.collapse">
         <translation>Einklappen</translation>
+    </message>
+    <message id="tab.nodes">
+        <translation>Nodes</translation>
+    </message>
+    <message id="node.domains.all">
+        <translation>Alle Domains</translation>
+    </message>
+    <message id="node.options">
+        <translation>Ansicht</translation>
+    </message>
+    <message id="node.zoom.fit">
+        <translation>Einpassen</translation>
+    </message>
+    <message id="node.speeds">
+        <translation>Geschwindigkeiten: %1</translation>
+    </message>
+    <message id="node.speeds.off">
+        <translation>Aus</translation>
+    </message>
+    <message id="node.speeds.automatic">
+        <translation>Automatisch</translation>
+    </message>
+    <message id="node.stopped">
+        <translation>Die Node-Ansicht ist gestoppt. Klicke auf Starten, um die Nodes anzuzeigen.</translation>
+    </message>
+    <message id="node.show.speeds">
+        <translation>Geschwindigkeiten anzeigen</translation>
+    </message>
+    <message id="node.speeds.unit">
+        <translation>Einheit</translation>
+    </message>
+    <message id="node.speeds.sent">
+        <translation>Gesendet</translation>
+    </message>
+    <message id="node.speeds.received">
+        <translation>Empfangen</translation>
     </message>
 </context>
 </TS>

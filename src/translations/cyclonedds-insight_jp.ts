@@ -334,9 +334,6 @@
     <message id="domain.remove.contextmenu">
         <translation>ドメインを削除</translation>
     </message>
-    <message id="domain.show.all">
-        <translation>すべてのドメインを表示</translation>
-    </message>
 
     <!-- endpoint -->
     <message id="compare.start">
@@ -764,29 +761,8 @@
     <message id="node.hide.self">
         <translation>自身を非表示</translation>
     </message>
-    <message id="node.show.speeds">
-        <translation>速度を表示</translation>
-    </message>
     <message id="node.spacing">
         <translation>ノード間隔</translation>
-    </message>
-    <message id="node.view">
-        <translation>ノードビュー</translation>
-    </message>
-    <message id="node.view.panel.hide">
-        <translation>操作パネルを非表示</translation>
-    </message>
-    <message id="node.view.panel.show">
-        <translation>操作パネルを表示</translation>
-    </message>
-    <message id="node.view.size">
-        <translation>ノードサイズ</translation>
-    </message>
-    <message id="node.view.start">
-        <translation>開始</translation>
-    </message>
-    <message id="node.view.stop">
-        <translation>停止</translation>
     </message>
 
     <!-- participant -->
@@ -1592,9 +1568,6 @@
     <message id="node.statistics.combined">
         <translation>総合</translation>
     </message>
-    <message id="node.view.zoom">
-        <translation>ズーム</translation>
-    </message>
     <message id="tester.sequence.select.all">
         <translation>すべて選択</translation>
     </message>
@@ -1690,6 +1663,42 @@
     </message>
     <message id="navigation.collapse">
         <translation>折りたたむ</translation>
+    </message>
+    <message id="tab.nodes">
+        <translation>ノード</translation>
+    </message>
+    <message id="node.domains.all">
+        <translation>すべてのドメイン</translation>
+    </message>
+    <message id="node.options">
+        <translation>表示</translation>
+    </message>
+    <message id="node.zoom.fit">
+        <translation>全体表示</translation>
+    </message>
+    <message id="node.speeds">
+        <translation>速度: %1</translation>
+    </message>
+    <message id="node.speeds.off">
+        <translation>オフ</translation>
+    </message>
+    <message id="node.speeds.automatic">
+        <translation>自動</translation>
+    </message>
+    <message id="node.stopped">
+        <translation>ノードビューは停止しています。「開始」をクリックするとノードが表示されます。</translation>
+    </message>
+    <message id="node.show.speeds">
+        <translation>速度を表示</translation>
+    </message>
+    <message id="node.speeds.unit">
+        <translation>単位</translation>
+    </message>
+    <message id="node.speeds.sent">
+        <translation>送信</translation>
+    </message>
+    <message id="node.speeds.received">
+        <translation>受信</translation>
     </message>
 </context>
 </TS>

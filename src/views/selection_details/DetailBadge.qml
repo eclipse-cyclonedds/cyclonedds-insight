@@ -44,6 +44,8 @@ Rectangle {
                 return topicIcon
             if (badge.kind === "endpoint")
                 return endpointIcon
+            if (badge.kind === "nodes")
+                return nodesIcon
             if (badge.kind === "statistics")
                 return statisticsIcon
             if (badge.kind === "replay")
@@ -124,6 +126,40 @@ Rectangle {
                 ctx.moveTo(9, 9.1)
                 ctx.lineTo(9, 16.5)
                 ctx.stroke()
+            }
+        }
+    }
+
+    Component {
+        id: nodesIcon
+
+        Canvas {
+            width: 18
+            height: 18
+            property color strokeColor: badge.iconColor
+            onStrokeColorChanged: requestPaint()
+
+            onPaint: {
+                const ctx = getContext("2d")
+                ctx.clearRect(0, 0, width, height)
+                ctx.strokeStyle = strokeColor
+                ctx.fillStyle = strokeColor
+                ctx.lineWidth = 1.5
+                const outer = [[3.5, 4], [14.5, 3.5], [13.5, 14.5], [4, 14]]
+                ctx.beginPath()
+                for (const [x, y] of outer) {
+                    ctx.moveTo(9, 9)
+                    ctx.lineTo(x, y)
+                }
+                ctx.stroke()
+                for (const [x, y] of outer) {
+                    ctx.beginPath()
+                    ctx.arc(x, y, 2, 0, 2 * Math.PI)
+                    ctx.fill()
+                }
+                ctx.beginPath()
+                ctx.arc(9, 9, 3, 0, 2 * Math.PI)
+                ctx.fill()
             }
         }
     }

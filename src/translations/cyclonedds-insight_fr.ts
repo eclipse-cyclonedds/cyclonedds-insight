@@ -334,9 +334,6 @@
     <message id="domain.remove.contextmenu">
         <translation>Retirer le domaine</translation>
     </message>
-    <message id="domain.show.all">
-        <translation>Afficher tous les domaines</translation>
-    </message>
 
     <!-- endpoint -->
     <message id="compare.start">
@@ -764,29 +761,8 @@
     <message id="node.hide.self">
         <translation>Masquer le nœud local</translation>
     </message>
-    <message id="node.show.speeds">
-        <translation>Afficher les débits</translation>
-    </message>
     <message id="node.spacing">
         <translation>Espacement des nœuds</translation>
-    </message>
-    <message id="node.view">
-        <translation>Vue des nœuds</translation>
-    </message>
-    <message id="node.view.panel.hide">
-        <translation>Masquer les commandes</translation>
-    </message>
-    <message id="node.view.panel.show">
-        <translation>Afficher les commandes</translation>
-    </message>
-    <message id="node.view.size">
-        <translation>Taille des nœuds</translation>
-    </message>
-    <message id="node.view.start">
-        <translation>Démarrer</translation>
-    </message>
-    <message id="node.view.stop">
-        <translation>Arrêter</translation>
     </message>
 
     <!-- participant -->
@@ -1592,9 +1568,6 @@
     <message id="node.statistics.combined">
         <translation>Combiné</translation>
     </message>
-    <message id="node.view.zoom">
-        <translation>Zoom</translation>
-    </message>
     <message id="tester.sequence.select.all">
         <translation>Tout sélectionner</translation>
     </message>
@@ -1690,6 +1663,42 @@
     </message>
     <message id="navigation.collapse">
         <translation>Replier</translation>
+    </message>
+    <message id="tab.nodes">
+        <translation>Nœuds</translation>
+    </message>
+    <message id="node.domains.all">
+        <translation>Tous les domaines</translation>
+    </message>
+    <message id="node.options">
+        <translation>Affichage</translation>
+    </message>
+    <message id="node.zoom.fit">
+        <translation>Ajuster</translation>
+    </message>
+    <message id="node.speeds">
+        <translation>Débits : %1</translation>
+    </message>
+    <message id="node.speeds.off">
+        <translation>Désactivés</translation>
+    </message>
+    <message id="node.speeds.automatic">
+        <translation>Automatique</translation>
+    </message>
+    <message id="node.stopped">
+        <translation>La vue des nœuds est arrêtée. Cliquez sur Démarrer pour afficher les nœuds.</translation>
+    </message>
+    <message id="node.show.speeds">
+        <translation>Afficher les débits</translation>
+    </message>
+    <message id="node.speeds.unit">
+        <translation>Unité</translation>
+    </message>
+    <message id="node.speeds.sent">
+        <translation>Envoyé</translation>
+    </message>
+    <message id="node.speeds.received">
+        <translation>Reçu</translation>
     </message>
 </context>
 </TS>

@@ -19,6 +19,7 @@ import QtQuick.Shapes
 import org.eclipse.cyclonedds.insight
 import "qrc:/src/views"
 import "qrc:/src/views/nodes"
+import "qrc:/src/views/elements"
 
 
 Rectangle {
@@ -30,7 +31,9 @@ Rectangle {
     property int domainId
     property bool hideSelf
     property bool speedEnabled
-    property string currentSpeedUnit
+    property string speedUnit: ""
+    property int speedInterval: 3
+    onSpeedIntervalChanged: graphModel.setUpdateInterval(speedInterval)
 
     property var nodesMap
     property var edges: []            // array of { source: Item, target: Item }
@@ -46,6 +49,10 @@ Rectangle {
     property string selectedNodeKey: ""
     property var hostColors: ({})
     property int hiddenNodeCount: 0
+    property alias statisticsExpanded: statisticsPanel.expanded
+
+    // The graph keeps its nodes while another tab is shown, but it does not move.
+    onVisibleChanged: graphModel.setPaused(!visible)
 
     Menu {
         id: nodeMenu
@@ -65,6 +72,7 @@ Rectangle {
         velocities = {};
         hostsMap = {};
         expandLayoutBounds();
+        graphModel.setUpdateInterval(speedInterval);
         graphModel.setDomainId(domainId, hideSelf, speedEnabled);
     }
 
@@ -192,14 +200,14 @@ Rectangle {
                             node1: nodesMap[edgeName],
                             node2: nodeInstance,
                             z: -1,
-                            speedEnabled: speedEnabled,
-                            currentUnit: currentSpeedUnit
+                            speedEnabled: speedEnabled
                         });
                         if (!edgeInstance) {
                             console.error("Failed to instantiate Edge.qml for", edgeId);
                             return;
                         }
 
+                        edgeInstance.speedUnit = Qt.binding(function() { return nodeDetailViewId.speedUnit; });
                         edges = edges.concat([{
                             source: nodesMap[edgeName],
                             target: nodeInstance
@@ -310,6 +318,7 @@ Rectangle {
     }
 
     function enableSpeeds(enabled) {
+        speedEnabled = enabled;
         if (enabled) {
             graphModel.start()
         } else {
@@ -319,16 +328,6 @@ Rectangle {
         for (var edgeId in edgesMap) {
             if (edgesMap.hasOwnProperty(edgeId)) {
                 edgesMap[edgeId].enableSpeeds(enabled);
-            }
-        }
-    }
-
-    function setSpeedUnit(unit) {
-        nodeDetailViewId.currentSpeedUnit = unit;
-        if (!edgesMap) return;
-        for (var edgeId in edgesMap) {
-            if (edgesMap.hasOwnProperty(edgeId)) {
-                edgesMap[edgeId].setCurrentUnit(unit);
             }
         }
     }
@@ -345,6 +344,30 @@ Rectangle {
         graphContent.x = centerX - (centerX - graphContent.x) * ratio;
         graphContent.y = centerY - (centerY - graphContent.y) * ratio;
         zoomScale = nextScale;
+        changingZoom = false;
+        expandLayoutBounds();
+    }
+
+    function zoomToFit() {
+        var left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+        for (var key in nodesMap) {
+            var node = nodesMap[key];
+            if (node.hiddenByUser) continue;
+            var center = node.x + node.width / 2;
+            left = Math.min(left, center - node.layoutWidth / 2);
+            right = Math.max(right, center + node.layoutWidth / 2);
+            top = Math.min(top, node.y + node.height - node.layoutHeight);
+            bottom = Math.max(bottom, node.y + node.height);
+        }
+        if (left > right) return;
+        // Leaves room for the frames and names of the hosts.
+        var margin = 48;
+        var scale = Math.min(root.width / (right - left + 2 * margin),
+                             root.height / (bottom - top + 2 * margin), 1);
+        changingZoom = true;
+        zoomScale = Math.max(0.1, scale);
+        graphContent.x = root.width / 2 - (left + right) / 2 * zoomScale;
+        graphContent.y = root.height / 2 - (top + bottom) / 2 * zoomScale;
         changingZoom = false;
         expandLayoutBounds();
     }
@@ -650,7 +673,7 @@ Rectangle {
     // Physics Timer
     Timer {
         interval: 16
-        running: true
+        running: nodeDetailViewId.visible
         repeat: true
         onTriggered: calculatePhysics()
     }
@@ -658,7 +681,7 @@ Rectangle {
     // Timer for repainting host background
     Timer {
         interval: 33
-        running: true
+        running: nodeDetailViewId.visible
         repeat: true
         onTriggered: hostBackground.requestPaint()
     }
@@ -788,6 +811,37 @@ Rectangle {
             onYChanged: { nodeDetailViewId.expandLayoutBounds(); hostBackground.requestPaint(); }
             onScaleChanged: { nodeDetailViewId.expandLayoutBounds(); hostBackground.requestPaint(); }
 
+        }
+    }
+
+    Row {
+        anchors.right: root.right
+        anchors.bottom: root.bottom
+        anchors.margins: 12
+        spacing: 4
+        z: 12
+
+        HeaderButton {
+            objectName: "nodeZoomOutButton"
+            text: "−"
+            enabled: nodeDetailViewId.zoomScale > 0.1
+            onClicked: nodeDetailViewId.setNodeScale(nodeDetailViewId.zoomScale - 0.1)
+        }
+        HeaderButton {
+            objectName: "nodeZoomResetButton"
+            text: Math.round(nodeDetailViewId.zoomScale * 100) + "%"
+            onClicked: nodeDetailViewId.setNodeScale(1)
+        }
+        HeaderButton {
+            objectName: "nodeZoomInButton"
+            text: "+"
+            enabled: nodeDetailViewId.zoomScale < 8
+            onClicked: nodeDetailViewId.setNodeScale(nodeDetailViewId.zoomScale + 0.1)
+        }
+        HeaderButton {
+            objectName: "nodeZoomFitButton"
+            text: qsTrId("node.zoom.fit")
+            onClicked: nodeDetailViewId.zoomToFit()
         }
     }
 

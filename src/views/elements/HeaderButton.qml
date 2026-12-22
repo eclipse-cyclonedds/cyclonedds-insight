@@ -24,6 +24,8 @@ Basic.Button {
     // Leaves only the icon where space is short.
     property bool iconOnly: false
     property bool dropDown: false
+    // Marks an option that is switched on.
+    property bool active: false
     readonly property color iconColor: Constants.mutedForegroundColor(rootWindow.isDarkMode)
 
     implicitHeight: 28
@@ -64,9 +66,9 @@ Basic.Button {
         radius: Constants.controlRadius
         color: headerButton.down || headerButton.hovered
                ? Constants.controlHoverColor
-               : Constants.controlColor
+               : headerButton.active ? Constants.accentTintColor : Constants.controlColor
         border.width: 1
-        border.color: headerButton.visualFocus ? Constants.accentColor
+        border.color: headerButton.visualFocus || headerButton.active ? Constants.accentColor
                                                : Constants.designBorderColor(rootWindow.isDarkMode)
     }
     HoverHandler {

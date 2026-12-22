@@ -17,6 +17,7 @@ import QtQuick.Layouts
 import QtQuick.Dialogs
 
 import org.eclipse.cyclonedds.insight
+import "qrc:/src/views/nodes"
 import "qrc:/src/views/statistics"
 import "qrc:/src/views/elements"
 import "qrc:/src/views/icons"
@@ -31,16 +32,18 @@ SplitView {
 
     property var childView
     property bool splitDetails: false
+    property bool splitNodes: false
     property bool splitStatistics: false
     property bool splitTester: false
     property bool splitListener: false
     property var splitReplays: []
     property bool splitModeActive: false
     property bool sidebarCollapsed: false
-    // Details, Statistics, Tester and Listener precede the dynamic replay tabs.
-    readonly property int replayTabOffset: 4
+    // Details, Nodes, Statistics, Tester and Listener precede the dynamic replay tabs.
+    readonly property int replayTabOffset: 5
     readonly property int splitViewCount:
         (splitDetails ? 1 : 0)
+        + (splitNodes ? 1 : 0)
         + (splitStatistics ? 1 : 0)
         + (splitTester ? 1 : 0)
         + (splitListener ? 1 : 0)
@@ -216,67 +219,87 @@ SplitView {
                             onClicked: overviewRoot.activateView(0)
                             onActiveFocusChanged: if (activeFocus) tabFlickable.revealTab(0)
                             height: parent.height
-                            width: Math.max(150, minimumTabWidth)
+                            width: Math.max(130, minimumTabWidth)
+                        }
+                        InsightTabButton {
+                            tabText: qsTrId("tab.nodes")
+                            tabIcon: "nodes"
+                            checked: overviewRoot.multiViewEnabled
+                                     ? overviewRoot.splitNodes
+                                     : bar.currentIndex === 1
+                            paneToggleMode: overviewRoot.multiViewEnabled
+                            paneIncluded: overviewRoot.splitNodes
+                            paneToggleToolTip:
+                                overviewRoot.tabToggleToolTip(1)
+                            showLeftSeparator: overviewRoot.multiViewEnabled
+                                               ? !overviewRoot.splitDetails
+                                                 && !overviewRoot.splitNodes
+                                               : bar.currentIndex !== 0
+                                                 && bar.currentIndex !== 1
+                            onClicked: overviewRoot.activateView(1)
+                            onActiveFocusChanged: if (activeFocus) tabFlickable.revealTab(1)
+                            height: parent.height
+                            width: Math.max(130, minimumTabWidth)
                         }
                         InsightTabButton {
                             tabText: qsTrId("tab.statistics")
                             tabIcon: "statistics"
                             checked: overviewRoot.multiViewEnabled
                                      ? overviewRoot.splitStatistics
-                                     : bar.currentIndex === 1
+                                     : bar.currentIndex === 2
                             paneToggleMode: overviewRoot.multiViewEnabled
                             paneIncluded: overviewRoot.splitStatistics
                             paneToggleToolTip:
-                                overviewRoot.tabToggleToolTip(1)
+                                overviewRoot.tabToggleToolTip(2)
                             showLeftSeparator: overviewRoot.multiViewEnabled
-                                               ? !overviewRoot.splitDetails
+                                               ? !overviewRoot.splitNodes
                                                  && !overviewRoot.splitStatistics
-                                               : bar.currentIndex !== 0
-                                                 && bar.currentIndex !== 1
-                            onClicked: overviewRoot.activateView(1)
-                            onActiveFocusChanged: if (activeFocus) tabFlickable.revealTab(1)
+                                               : bar.currentIndex !== 1
+                                                 && bar.currentIndex !== 2
+                            onClicked: overviewRoot.activateView(2)
+                            onActiveFocusChanged: if (activeFocus) tabFlickable.revealTab(2)
                             height: parent.height
-                            width: Math.max(150, minimumTabWidth)
+                            width: Math.max(130, minimumTabWidth)
                         }
                         InsightTabButton {
                             tabText: qsTrId("tab.tester")
                             tabIcon: "tester"
                             checked: overviewRoot.multiViewEnabled
                                      ? overviewRoot.splitTester
-                                     : bar.currentIndex === 2
+                                     : bar.currentIndex === 3
                             paneToggleMode: overviewRoot.multiViewEnabled
                             paneIncluded: overviewRoot.splitTester
                             paneToggleToolTip:
-                                overviewRoot.tabToggleToolTip(2)
+                                overviewRoot.tabToggleToolTip(3)
                             showLeftSeparator: overviewRoot.multiViewEnabled
                                                ? !overviewRoot.splitStatistics
                                                  && !overviewRoot.splitTester
-                                               : bar.currentIndex !== 1
-                                                 && bar.currentIndex !== 2
-                            onClicked: overviewRoot.activateView(2)
-                            onActiveFocusChanged: if (activeFocus) tabFlickable.revealTab(2)
+                                               : bar.currentIndex !== 2
+                                                 && bar.currentIndex !== 3
+                            onClicked: overviewRoot.activateView(3)
+                            onActiveFocusChanged: if (activeFocus) tabFlickable.revealTab(3)
                             height: parent.height
-                            width: Math.max(150, minimumTabWidth)
+                            width: Math.max(130, minimumTabWidth)
                         }
                         InsightTabButton {
                             tabText: qsTrId("tab.listener")
                             tabIcon: "listener"
                             checked: overviewRoot.multiViewEnabled
                                      ? overviewRoot.splitListener
-                                     : bar.currentIndex === 3
+                                     : bar.currentIndex === 4
                             paneToggleMode: overviewRoot.multiViewEnabled
                             paneIncluded: overviewRoot.splitListener
                             paneToggleToolTip:
-                                overviewRoot.tabToggleToolTip(3)
+                                overviewRoot.tabToggleToolTip(4)
                             showLeftSeparator: overviewRoot.multiViewEnabled
                                                ? !overviewRoot.splitTester
                                                  && !overviewRoot.splitListener
-                                               : bar.currentIndex !== 2
-                                                 && bar.currentIndex !== 3
-                            onClicked: overviewRoot.activateView(3)
-                            onActiveFocusChanged: if (activeFocus) tabFlickable.revealTab(3)
+                                               : bar.currentIndex !== 3
+                                                 && bar.currentIndex !== 4
+                            onClicked: overviewRoot.activateView(4)
+                            onActiveFocusChanged: if (activeFocus) tabFlickable.revealTab(4)
                             height: parent.height
-                            width: Math.max(150, minimumTabWidth)
+                            width: Math.max(130, minimumTabWidth)
                         }
                         Repeater {
                             id: replayTabButtons
@@ -309,7 +332,7 @@ SplitView {
                 Rectangle {
                     id: splitViewStatus
                     visible: overviewRoot.multiViewEnabled
-                             && bar.width >= 600 + width + sideBySideButton.width + 24
+                             && bar.width >= tabRow.width + width + sideBySideButton.width + 24
                     anchors.right: sideBySideButton.left
                     anchors.rightMargin: 6
                     anchors.verticalCenter: parent.verticalCenter
@@ -449,8 +472,20 @@ SplitView {
                     }
                 }
                 Item {
-                    id: statisticsTab
+                    id: nodesTab
                     visible: overviewRoot.isViewVisible(1)
+                    SplitView.minimumWidth: 160
+                    SplitView.preferredWidth:
+                        mainLayoutId.width / overviewRoot.visibleViewCount()
+
+                    NodeView {
+                        id: nodeView
+                        anchors.fill: parent
+                    }
+                }
+                Item {
+                    id: statisticsTab
+                    visible: overviewRoot.isViewVisible(2)
                     SplitView.minimumWidth: 160
                     SplitView.preferredWidth:
                         mainLayoutId.width / overviewRoot.visibleViewCount()
@@ -461,7 +496,7 @@ SplitView {
                 }
                 Item {
                     id: testerTab
-                    visible: overviewRoot.isViewVisible(2)
+                    visible: overviewRoot.isViewVisible(3)
                     SplitView.minimumWidth: 160
                     SplitView.preferredWidth:
                         mainLayoutId.width / overviewRoot.visibleViewCount()
@@ -472,7 +507,7 @@ SplitView {
                 }
                 Item {
                     id: listenerTab
-                    visible: overviewRoot.isViewVisible(3)
+                    visible: overviewRoot.isViewVisible(4)
                     SplitView.minimumWidth: 160
                     SplitView.preferredWidth:
                         mainLayoutId.width / overviewRoot.visibleViewCount()
@@ -593,6 +628,7 @@ SplitView {
 
     function aboutToClose() {
         statisticsWindow.aboutToClose()
+        nodeView.aboutToClose()
         if (childView && typeof childView.aboutToClose === "function") {
             childView.aboutToClose()
         }
@@ -636,14 +672,23 @@ SplitView {
     }
 
     Shortcut {
+        sequences: [ StandardKey.New ]
+        sequence: "Ctrl+5"
+        onActivated: {
+            console.debug("Ctrl+5 pressed!")
+            switchToTab(4)
+        }
+    }
+
+    Shortcut {
         sequence: "Ctrl+B"
         onActivated: overviewRoot.toggleSidebar()
     }
 
     Shortcut {
-        sequence: "Ctrl+5"
+        sequence: "Ctrl+6"
         onActivated: {
-            console.debug("Ctrl+5 pressed!")
+            console.debug("Ctrl+6 pressed!")
             overviewRoot.toggleSplitMode()
         }
     }
@@ -652,10 +697,12 @@ SplitView {
         if (index === 0)
             return splitDetails
         if (index === 1)
-            return splitStatistics
+            return splitNodes
         if (index === 2)
-            return splitTester
+            return splitStatistics
         if (index === 3)
+            return splitTester
+        if (index === 4)
             return splitListener
         if (index >= replayTabOffset)
             return splitReplays.includes(index - replayTabOffset)
@@ -666,10 +713,12 @@ SplitView {
         if (index === 0)
             splitDetails = selected
         else if (index === 1)
-            splitStatistics = selected
+            splitNodes = selected
         else if (index === 2)
-            splitTester = selected
+            splitStatistics = selected
         else if (index === 3)
+            splitTester = selected
+        else if (index === 4)
             splitListener = selected
         else if (index >= replayTabOffset) {
             const rows = splitReplays.filter(row => row !== index - replayTabOffset)
@@ -714,6 +763,7 @@ SplitView {
 
     function clearSplitViews() {
         splitDetails = false
+        splitNodes = false
         splitStatistics = false
         splitTester = false
         splitListener = false
@@ -735,6 +785,7 @@ SplitView {
         Qt.callLater(function() {
             const paneWidth = mainLayoutId.width / visibleViewCount()
             inspectTab.SplitView.preferredWidth = paneWidth
+            nodesTab.SplitView.preferredWidth = paneWidth
             statisticsTab.SplitView.preferredWidth = paneWidth
             testerTab.SplitView.preferredWidth = paneWidth
             listenerTab.SplitView.preferredWidth = paneWidth
@@ -747,12 +798,7 @@ SplitView {
     }
 
     function showReplay(index) {
-        bar.currentIndex = replayTabOffset + index
-        if (multiViewEnabled) {
-            setSplitViewSelected(4 + index, true)
-            resetSplitViewWidths()
-        }
-        Qt.callLater(function() { tabFlickable.revealTab(overviewRoot.replayTabOffset + index) })
+        showTab(replayTabOffset + index)
     }
 
     Connections {
@@ -771,23 +817,22 @@ SplitView {
         }
     }
 
-    function showTester(selectedIndex) {
-        bar.currentIndex = 2
+    function showTab(index) {
+        bar.currentIndex = index
         if (multiViewEnabled) {
-            setSplitViewSelected(2, true)
+            setSplitViewSelected(index, true)
             resetSplitViewWidths()
         }
+        Qt.callLater(function() { tabFlickable.revealTab(index) })
+    }
+
+    function showTester(selectedIndex) {
+        showTab(3)
         testerView.selectPreset(selectedIndex)
-        Qt.callLater(function() { tabFlickable.revealTab(2) })
     }
 
     function showListener() {
-        bar.currentIndex = 3
-        if (multiViewEnabled) {
-            setSplitViewSelected(3, true)
-            resetSplitViewWidths()
-        }
-        Qt.callLater(function() { tabFlickable.revealTab(3) })
+        showTab(4)
     }
 
     function activateView(index) {
