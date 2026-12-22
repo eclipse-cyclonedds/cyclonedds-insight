@@ -50,7 +50,7 @@ Managing readers
 ----------------
 
 Click the strip on the right of the listener to open the reader panel, and the
-arrows at its top to collapse it again. The application remembers this choice.
+arrows at its top to collapse it again.
 Readers are grouped by domain; the arrow next to a domain expands or collapses
 its group. A reader is listed under the name of its topic, with the topic type
 below. The arrow next to a reader shows its details. Point at QoS there

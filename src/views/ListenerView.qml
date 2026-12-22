@@ -33,15 +33,10 @@ Rectangle {
     // does not move away before a click on it completes.
     readonly property bool followingMessages: autoScrollEnabled && (!messagesHover.hovered || resumedByButton)
     property bool resumedByButton: false
+    property bool readersExpanded: false
     onFollowingMessagesChanged: scrollToNewest()
     readonly property color surfaceColor: Constants.cardBackgroundColor(rootWindow.isDarkMode)
     readonly property color borderColor: Constants.designBorderColor(rootWindow.isDarkMode)
-
-    Settings {
-        id: listenerSettings
-        category: "listener"
-        property bool readersExpanded: false
-    }
 
     component DetailValue: TextEdit {
         readOnly: true
@@ -591,11 +586,11 @@ Rectangle {
 
                 ListenerReaderPanel {
                     id: readerPanel
-                    visible: listenerSettings.readersExpanded
+                    visible: listenerTabId.readersExpanded
                     SplitView.preferredWidth: 300
                     SplitView.minimumWidth: 220
                     SplitView.maximumWidth: Math.max(220, listenerTabId.width - 240)
-                    onCollapseRequested: listenerSettings.readersExpanded = false
+                    onCollapseRequested: listenerTabId.readersExpanded = false
                 }
             }
 
@@ -603,12 +598,12 @@ Rectangle {
             SidebarActionButton {
                 id: readerStrip
                 objectName: "listenerReaderStrip"
-                visible: !listenerSettings.readersExpanded
+                visible: !listenerTabId.readersExpanded
                 Layout.preferredWidth: 30
                 Layout.fillHeight: true
                 isDarkMode: rootWindow.isDarkMode
                 Accessible.name: qsTrId("listener.readers.panel.show")
-                onClicked: listenerSettings.readersExpanded = true
+                onClicked: listenerTabId.readersExpanded = true
 
                 Rectangle {
                     anchors.fill: parent

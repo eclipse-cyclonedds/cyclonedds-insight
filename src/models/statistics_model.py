@@ -351,21 +351,7 @@ class StatisticsModel(QAbstractTableModel):
 
     chartsChanged = Signal()
 
-    # Comma-separated names, so that they can be stored in the settings.
-    chartOrder = Property(str, lambda self: ",".join(self.order), notify=chartsChanged)
-    hiddenChartNames = Property(str, lambda self: ",".join(name for name in self.order if name in self.hiddenCharts),
-                                notify=chartsChanged)
     visibleChartCount = Property(int, lambda self: len(self.order) - len(self.hiddenCharts), notify=chartsChanged)
-
-    @Slot(str, str)
-    def restoreCharts(self, order: str, hidden: str):
-        """Restores the stored charts. Unknown ones are ignored, new ones are added at the end."""
-        known = [name for name in dict.fromkeys(order.split(",")) if name in VALUE_UNITS]
-        self.beginResetModel()
-        self.order = known + [name for name in VALUE_UNITS if name not in known]
-        self.hiddenCharts = set(hidden.split(",")) & set(VALUE_UNITS)
-        self.endResetModel()
-        self.chartsChanged.emit()
 
     @Slot(str, str)
     def moveChart(self, name: str, target: str):
