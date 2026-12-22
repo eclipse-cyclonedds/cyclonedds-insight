@@ -11,10 +11,12 @@
 """
 
 import gc
+from pathlib import Path
 
 from PySide6.QtTest import QAbstractItemModelTester
 
-from models.statistics_model import PollingThread, StatisticsUnitModel
+from models import statistics_model
+from models.statistics_model import VALUE_UNITS, PollingThread, StatisticsUnitModel
 
 
 RED, BLUE = (255, 0, 0), (0, 0, 255)
@@ -88,3 +90,90 @@ def test_items_are_hidden_in_one_chart_only():
     assert received.allVisible
     sent.setAllVisible(True)
     assert sent.allVisible
+
+
+def response(seq):
+    return {
+        "participants": [{
+            "guid": "1:1:1:1c1",
+            "writers": [{"guid": "1:1:1:103", "topic": "A", "seq": seq, "sent_bytes": 10, "rexmit_bytes": 1,
+                         "throttle_count": 2, "time_throttled": 1500000,
+                         "heartbeat": {"n_reliable_readers": 1},
+                         "ack": {"n_acks_received": 3, "n_nacks_received": 4, "rexmit_count": 5, "rexmit_lost_count": 6}},
+                        {"guid": "1:1:1:203", "topic": "B", "seq": 7, "sent_bytes": 0, "rexmit_bytes": 0}],
+            "readers": [{"guid": "1:1:1:304", "topic": "B", "received_bytes": 70,
+                         "rhc": {"present": True, "n_vsamples": 9, "n_vread": 2}},
+                        {"guid": "1:1:1:404", "topic": "C", "received_bytes": 0, "rhc": {"present": False}}]}],
+        "proxy_participants": [{
+            "guid": "2:2:2:1c1",
+            "proxy_writers": [{"guid": "2:2:2:103", "topic": "B", "local_readers": [{"guid": "1:1:1:304"}],
+                               "discarded_sample_bytes": 30, "discarded_fragment_bytes": 12}]}]
+    }
+
+
+def poll(monkeypatch, aggregateBy):
+    """Polls one process twice within two seconds, in which it writes 50 samples."""
+    responses = iter([response(100), response(150)])
+    times = iter([10.0, 12.0])
+
+    class Response:
+        status_code = 200
+
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return next(responses)
+
+    monkeypatch.setattr(statistics_model.requests, "get", lambda *args, **kwargs: Response())
+    monkeypatch.setattr(statistics_model.time, "monotonic", lambda: next(times))
+    thread = PollingThread()
+    thread.aggregateBy = aggregateBy
+    thread.dgbPorts = {guid("1:1:1:1c1"): ("127.0.0.1", "1", "app", "host", 0)}
+    result = {}
+    thread.onData.connect(lambda name, values, colors: result.setdefault(name, []).append(values))
+    thread.poll()
+    thread.poll()
+    assert list(result) == list(VALUE_UNITS)
+    return result
+
+
+def guid(text):
+    return statistics_model.dds_utils.normalizeGuid(text)
+
+
+def test_values_of_a_process(monkeypatch):
+    result = poll(monkeypatch, "process")
+    # The first sequence number is a total and not a rate.
+    assert result.pop("samples_per_second") == [{}, {"app": 25.0}]
+    assert {name: values[-1] for name, values in result.items()} == {
+        "sent_bytes": {"app": 10}, "received_bytes": {"app": 70}, "unread_samples": {"app": 7},
+        "time_throttled": {"app": 1.5}, "throttle_count": {"app": 2}, "discarded_bytes": {"app": 42},
+        "rexmit_bytes": {"app": 1}, "rexmit_count": {"app": 5}, "rexmit_lost_count": {"app": 6},
+        "n_acks_received": {"app": 3}, "n_nacks_received": {"app": 4}, "n_reliable_readers": {"app": 1}}
+
+
+def test_values_by_topic_participant_and_writer(monkeypatch):
+    result = poll(monkeypatch, "topic")
+    assert result["samples_per_second"][-1] == {"A": 25.0, "B": 0.0}
+    assert result["discarded_bytes"][-1] == {"B": 42}
+
+    result = poll(monkeypatch, "participant")
+    assert result["discarded_bytes"][-1] == {guid("1:1:1:1c1"): 42}
+
+    result = poll(monkeypatch, "writer")
+    # The values of readers are not added to any writer.
+    assert result["received_bytes"][-1] == {guid("1:1:1:304"): 70, guid("1:1:1:404"): 0}
+    assert result["unread_samples"][-1] == {guid("1:1:1:304"): 7}
+    assert result["discarded_bytes"][-1] == {guid("2:2:2:103"): 42}
+
+
+def test_every_chart_has_a_description_and_a_tip():
+    root = Path(__file__).parent.parent / "src"
+    view = (root / "views/statistics/StatisticsView.qml").read_text(encoding="utf-8")
+    catalogs = [path.read_text(encoding="utf-8") for path in (root / "translations").glob("*.ts")]
+    assert len(catalogs) == 6
+    for name in VALUE_UNITS:
+        for text in (f"statistics.description.{name}", f"statistics.tip.{name}"):
+            assert f'"{name}": qsTrId("{text}")' in view
+            assert all(f'<message id="{text}">' in catalog for catalog in catalogs)

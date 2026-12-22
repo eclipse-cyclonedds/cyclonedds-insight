@@ -1703,5 +1703,86 @@
     <message id="statistics.unit">
         <translation>单位：%1</translation>
     </message>
+    <message id="statistics.description.sent_bytes">
+        <translation>writer 发送的总字节数（不含重传）。</translation>
+    </message>
+    <message id="statistics.description.received_bytes">
+        <translation>reader 接收的总字节数（不含重传）。</translation>
+    </message>
+    <message id="statistics.description.samples_per_second">
+        <translation>writer 每秒写入的样本数。</translation>
+    </message>
+    <message id="statistics.description.unread_samples">
+        <translation>reader 中应用程序尚未读取的样本数。</translation>
+    </message>
+    <message id="statistics.description.time_throttled">
+        <translation>因可靠 reader 跟不上而导致 writer 被阻塞的总时间。</translation>
+    </message>
+    <message id="statistics.description.throttle_count">
+        <translation>因可靠 reader 跟不上而导致 writer 被阻塞的次数。</translation>
+    </message>
+    <message id="statistics.description.discarded_bytes">
+        <translation>已到达但被丢弃的字节数，例如重复或无法使用的数据。</translation>
+    </message>
+    <message id="statistics.description.rexmit_bytes">
+        <translation>为 writer 重传的总字节数。</translation>
+    </message>
+    <message id="statistics.description.rexmit_count">
+        <translation>重传的样本数（按事件计数，同一样本可能被多次计数）。</translation>
+    </message>
+    <message id="statistics.description.rexmit_lost_count">
+        <translation>reader 再次请求但 writer 已不再保留的样本数。</translation>
+    </message>
+    <message id="statistics.description.n_acks_received">
+        <translation>未请求重传的 ACKNACK 消息总数。</translation>
+    </message>
+    <message id="statistics.description.n_nacks_received">
+        <translation>请求重传的 ACKNACK 消息总数。</translation>
+    </message>
+    <message id="statistics.description.n_reliable_readers">
+        <translation>当前匹配的可靠 reader 数量。</translation>
+    </message>
+    <message id="statistics.tip">
+        <translation>提示：%1</translation>
+    </message>
+    <message id="statistics.tip.sent_bytes">
+        <translation>线条越陡，发送的数据越多。水平线表示没有发送数据。</translation>
+    </message>
+    <message id="statistics.tip.received_bytes">
+        <translation>可能高于 sent_bytes：每个 reader 都会计数，已满的 reader 可能重复计算同一样本。</translation>
+    </message>
+    <message id="statistics.tip.samples_per_second">
+        <translation>请与应用程序预期的写入频率比较。如果下降，请检查 time_throttled。</translation>
+    </message>
+    <message id="statistics.tip.unread_samples">
+        <translation>如果持续增长，说明应用程序读取太慢。较小且稳定的数值是正常的。</translation>
+    </message>
+    <message id="statistics.tip.time_throttled">
+        <translation>如果增长，说明有较慢的 reader 拖慢了 writer。较高的 unread_samples 可提示是哪一个。</translation>
+    </message>
+    <message id="statistics.tip.throttle_count">
+        <translation>少量事件通常无碍。如果持续增长，说明 reader 跟不上数据量。</translation>
+    </message>
+    <message id="statistics.tip.discarded_bytes">
+        <translation>少量重复是正常的。如果持续增长，请检查网络和接收方的负载。</translation>
+    </message>
+    <message id="statistics.tip.rexmit_bytes">
+        <translation>如果相对 sent_bytes 增长很快，可能存在丢包或接收方过载。</translation>
+    </message>
+    <message id="statistics.tip.rexmit_count">
+        <translation>少量重传是正常的，例如 reader 较晚加入时。持续上升说明可能丢包。</translation>
+    </message>
+    <message id="statistics.tip.rexmit_lost_count">
+        <translation>reader 通常无法再收到这些样本。增大 writer 的 history depth 可能有帮助。</translation>
+    </message>
+    <message id="statistics.tip.n_acks_received">
+        <translation>稳定上升是正常的：reader 以此确认已收到的数据。</translation>
+    </message>
+    <message id="statistics.tip.n_nacks_received">
+        <translation>reader 缺少数据并再次请求。持续上升说明可能丢包。</translation>
+    </message>
+    <message id="statistics.tip.n_reliable_readers">
+        <translation>如果缺少 reader，请检查其 QoS、partition 和网络。best-effort reader 不计入。</translation>
+    </message>
 </context>
 </TS>

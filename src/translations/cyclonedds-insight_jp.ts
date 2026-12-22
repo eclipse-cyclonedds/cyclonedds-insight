@@ -1703,5 +1703,86 @@
     <message id="statistics.unit">
         <translation>単位: %1</translation>
     </message>
+    <message id="statistics.description.sent_bytes">
+        <translation>writer が送信した総バイト数（再送を除く）。</translation>
+    </message>
+    <message id="statistics.description.received_bytes">
+        <translation>reader が受信した総バイト数（再送を除く）。</translation>
+    </message>
+    <message id="statistics.description.samples_per_second">
+        <translation>writer が 1 秒間に書き込むサンプル数。</translation>
+    </message>
+    <message id="statistics.description.unread_samples">
+        <translation>reader 内でアプリケーションがまだ読み取っていないサンプル数。</translation>
+    </message>
+    <message id="statistics.description.time_throttled">
+        <translation>reliable な reader が追いつかず writer がブロックされた合計時間。</translation>
+    </message>
+    <message id="statistics.description.throttle_count">
+        <translation>reliable な reader が追いつかず writer がブロックされた回数。</translation>
+    </message>
+    <message id="statistics.description.discarded_bytes">
+        <translation>届いたが破棄されたバイト数（重複や使用できないデータなど）。</translation>
+    </message>
+    <message id="statistics.description.rexmit_bytes">
+        <translation>writer について再送された総バイト数。</translation>
+    </message>
+    <message id="statistics.description.rexmit_count">
+        <translation>再送されたサンプル数（イベント数のため、同じサンプルが複数回数えられることがあります）。</translation>
+    </message>
+    <message id="statistics.description.rexmit_lost_count">
+        <translation>reader が再要求したが、writer が既に保持していなかったサンプル数。</translation>
+    </message>
+    <message id="statistics.description.n_acks_received">
+        <translation>再送を要求しない ACKNACK メッセージの総数。</translation>
+    </message>
+    <message id="statistics.description.n_nacks_received">
+        <translation>再送を要求する ACKNACK メッセージの総数。</translation>
+    </message>
+    <message id="statistics.description.n_reliable_readers">
+        <translation>現在マッチしている reliable な reader の数。</translation>
+    </message>
+    <message id="statistics.tip">
+        <translation>ヒント：%1</translation>
+    </message>
+    <message id="statistics.tip.sent_bytes">
+        <translation>線が急なほど送信量が多く、平らな線は何も送信されていないことを示します。</translation>
+    </message>
+    <message id="statistics.tip.received_bytes">
+        <translation>sent_bytes より大きくなることがあります。各 reader が数えられ、満杯の reader は同じサンプルを複数回数えることがあります。</translation>
+    </message>
+    <message id="statistics.tip.samples_per_second">
+        <translation>アプリケーションの想定書き込み頻度と比べてください。低下した場合は time_throttled を確認してください。</translation>
+    </message>
+    <message id="statistics.tip.unread_samples">
+        <translation>増え続ける場合、アプリケーションの読み取りが遅すぎます。小さく安定した値は正常です。</translation>
+    </message>
+    <message id="statistics.tip.time_throttled">
+        <translation>増えている場合、遅い reader が writer を待たせています。unread_samples の高い値が原因の手がかりになります。</translation>
+    </message>
+    <message id="statistics.tip.throttle_count">
+        <translation>数回程度なら通常は問題ありません。増え続ける場合、データ量に対して reader が遅すぎます。</translation>
+    </message>
+    <message id="statistics.tip.discarded_bytes">
+        <translation>多少の重複は正常です。増え続ける場合は、ネットワークと受信側の負荷を確認してください。</translation>
+    </message>
+    <message id="statistics.tip.rexmit_bytes">
+        <translation>sent_bytes に比べて急に増える場合、パケット損失か受信側の過負荷が考えられます。</translation>
+    </message>
+    <message id="statistics.tip.rexmit_count">
+        <translation>reader が後から参加した場合など、多少の再送は正常です。増え続ける場合はパケット損失が疑われます。</translation>
+    </message>
+    <message id="statistics.tip.rexmit_lost_count">
+        <translation>reader は通常これらのサンプルを受け取れません。writer の history depth を大きくすると改善することがあります。</translation>
+    </message>
+    <message id="statistics.tip.n_acks_received">
+        <translation>一定の増加は正常です。reader はこのメッセージで受信を確認します。</translation>
+    </message>
+    <message id="statistics.tip.n_nacks_received">
+        <translation>reader に不足データがあり再要求しています。増え続ける場合はパケット損失が疑われます。</translation>
+    </message>
+    <message id="statistics.tip.n_reliable_readers">
+        <translation>reader が足りない場合は QoS、partition、ネットワークを確認してください。best-effort の reader は数えません。</translation>
+    </message>
 </context>
 </TS>
