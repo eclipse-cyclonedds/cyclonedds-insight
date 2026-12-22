@@ -1799,5 +1799,8 @@
     <message id="statistics.charts.none">
         <translation>Kein Diagramm ist ausgewählt. Wähle unter „Diagramme“, welche angezeigt werden.</translation>
     </message>
+    <message id="statistics.chart.hide">
+        <translation>Diagramm ausblenden</translation>
+    </message>
 </context>
 </TS>
