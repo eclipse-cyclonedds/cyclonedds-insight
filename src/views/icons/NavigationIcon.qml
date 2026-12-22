@@ -18,7 +18,7 @@ Canvas {
     // Supported symbols: home, shapes, configuration, log, import, more, plus,
     // search, close, expand, collapse, chevron-down, chevron-up, chevron-right, play, pause,
     // eye, eye-off, delete, tree, text, flag,
-    // maximize, restore.
+    // maximize, restore, compare.
     property string symbol: "home"
     property color iconColor: "grey"
     property real lineWidth: 1.5
@@ -200,6 +200,22 @@ Canvas {
             ctx.lineTo(11.5, 6.2)
             ctx.lineTo(14.5, 10)
             ctx.lineTo(4, 10)
+        } else if (root.symbol === "compare") {
+            // A pair of scales.
+            ctx.moveTo(9, 2)
+            ctx.lineTo(9, 15.5)
+            ctx.moveTo(5.5, 15.5)
+            ctx.lineTo(12.5, 15.5)
+            ctx.moveTo(3.5, 4.5)
+            ctx.lineTo(14.5, 4.5)
+            for (const x of [4, 14]) {
+                ctx.moveTo(x, 4.5)
+                ctx.lineTo(x - 2.8, 10.5)
+                ctx.lineTo(x + 2.8, 10.5)
+                ctx.lineTo(x, 4.5)
+                ctx.moveTo(x + 2.8, 10.5)
+                ctx.arc(x, 10.5, 2.8, 0, Math.PI)
+            }
         } else if (root.symbol === "maximize" || root.symbol === "restore") {
             // Two corners that point outwards or inwards.
             const inwards = root.symbol === "restore"

@@ -50,6 +50,7 @@ from models.overview_model.tree_filter_proxy_model import TreeFilterProxyModel
 from models.overview_model.tree_model import TreeModel
 from models.overview_model.tree_node import TreeNode
 from models.endpoint_model import EndpointModel
+from models.endpoint_compare_model import EndpointCompareModel
 from models.datamodel_model.datamodel_model import DatamodelModel
 from models.datamodel_model.datamodel_proxy_model import DatamodelProxyModel
 from models.tester_model import TesterModel
@@ -173,6 +174,7 @@ if __name__ == "__main__":
     participantModelProxy = ParticipantProxyModel()
     participantModelProxy.setSourceModel(participantModel)
     shapesDemoModel = ShapesDemoModel()
+    endpointCompareModel = EndpointCompareModel()
 
     updaterModel = UpdaterModel(CYCLONEDDS_INSIGHT_VERSION, build_info_helper.isReleaseBuild())
 
@@ -202,6 +204,7 @@ if __name__ == "__main__":
     engine.rootContext().setContextProperty("receiverProxyModel", receiverProxyModel)
     engine.rootContext().setContextProperty("updaterModel", updaterModel)
     engine.rootContext().setContextProperty("shapesDemoModel", shapesDemoModel)
+    engine.rootContext().setContextProperty("endpointCompareModel", endpointCompareModel)
     engine.rootContext().setContextProperty("langModel", langModel)
     engine.rootContext().setContextProperty("qmlUtils", qmlUtils)
     engine.rootContext().setContextProperty("loggerConfig", loggerConfig)
