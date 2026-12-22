@@ -767,7 +767,7 @@ Rectangle {
                     // original view, with stronger contrast and larger type.
                     ctx.globalAlpha = 1;
                     ctx.font = "bold " + (14 * nodeDetailViewId.nodeScale) + "px sans-serif";
-                    ctx.fillStyle = rootWindow.isDarkMode ? "#ffffff" : "#202020";
+                    ctx.fillStyle = Constants.graphTextColor;
                     ctx.fillText(h, x + 5 * nodeDetailViewId.nodeScale, y - 5 * nodeDetailViewId.nodeScale);
                     ctx.globalAlpha = 1;
                 }

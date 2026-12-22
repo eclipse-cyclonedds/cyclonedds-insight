@@ -29,7 +29,7 @@ Item {
     property int hatchSpacing: 7
     property int lineWidth: 2
     property real borderWidth: 1
-    property color borderColor: rootWindow.isDarkMode ? "darkgray" : "black"
+    property color borderColor: Constants.shapeOutlineColor
     property bool isForeground: true
 
     z: isForeground ? 1 : 0

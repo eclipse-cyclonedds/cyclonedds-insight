@@ -150,7 +150,7 @@ SecondaryWindow {
                         width: 38
                         height: 38
                         radius: 19
-                        color: rootWindow.isDarkMode ? "#4b2528" : "#ffe6e8"
+                        color: Constants.errorTintColor
                         border.width: 1
                         border.color: Constants.errorColor
 

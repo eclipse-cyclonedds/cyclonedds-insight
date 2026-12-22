@@ -58,9 +58,9 @@ ColumnLayout {
             Layout.leftMargin: 10
             Layout.rightMargin: 4
             radius: 5
-            color: rootWindow.isDarkMode ? "#292929" : "#e9e9e9"
+            color: Constants.segmentTrackColor
             border.width: 1
-            border.color: rootWindow.isDarkMode ? "#484848" : "#d0d0d0"
+            border.color: Constants.segmentBorderColor
 
             Rectangle {
                 id: selectedSegment
@@ -69,9 +69,9 @@ ColumnLayout {
                 width: (viewSelector.width - 6) / 2
                 height: viewSelector.height - 4
                 radius: 3
-                color: rootWindow.isDarkMode ? "#414141" : "#fafafa"
+                color: Constants.segmentSelectedColor
                 border.width: 1
-                border.color: rootWindow.isDarkMode ? "#535353" : "#d5d5d5"
+                border.color: Constants.segmentSelectedBorderColor
 
                 Behavior on x {
                     NumberAnimation {
@@ -101,7 +101,7 @@ ColumnLayout {
                         height: parent.height
                         radius: 3
                         color: !selected && optionMouseArea.containsMouse
-                               ? rootWindow.isDarkMode ? "#333333" : "#e0e0e0"
+                               ? Constants.segmentHoverColor
                                : "transparent"
 
                         EntityIcon {
@@ -124,8 +124,7 @@ ColumnLayout {
                             horizontalAlignment: Text.AlignLeft
                             verticalAlignment: Text.AlignVCenter
                             elide: Text.ElideRight
-                            color: rootWindow.isDarkMode
-                                   ? Constants.darkMutedForeground : "#262626"
+                            color: Constants.segmentTextColor
                         }
 
                         MouseArea {
@@ -147,8 +146,7 @@ ColumnLayout {
                             contentItem: Label {
                                 text: viewOptionTooltip.text
                                 padding: 4
-                                color: rootWindow.isDarkMode
-                                       ? "#eeeeee" : "#262626"
+                                color: Constants.strongTextColor
                             }
                             background: Rectangle {
                                 radius: 5

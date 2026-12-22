@@ -1051,9 +1051,6 @@
     <message id="settings.appearance">
         <translation>外観</translation>
     </message>
-    <message id="settings.appearance.description">
-        <translation>アプリケーションがシステムのカラースキームに従う方法を選択します。</translation>
-    </message>
     <message id="settings.config.use.environment">
         <translation>システム環境変数を使用</translation>
     </message>
@@ -1087,14 +1084,38 @@
     <message id="settings.proxy.use">
         <translation>HTTP プロキシを使用</translation>
     </message>
+    <message id="settings.theme.contrast">
+        <translation>コントラスト</translation>
+    </message>
     <message id="settings.theme.dark">
         <translation>ダーク</translation>
     </message>
     <message id="settings.theme.light">
         <translation>ライト</translation>
     </message>
+    <message id="settings.theme.forest">
+        <translation>フォレスト</translation>
+    </message>
+    <message id="settings.theme.more">
+        <translation>その他のテーマ</translation>
+    </message>
+    <message id="settings.theme.sand">
+        <translation>サンド</translation>
+    </message>
+    <message id="settings.theme.standard">
+        <translation>標準</translation>
+    </message>
+    <message id="settings.theme.synthwave">
+        <translation>Synthwave</translation>
+    </message>
     <message id="settings.theme.system">
-        <translation>自動（システム）</translation>
+        <translation>自動</translation>
+    </message>
+    <message id="settings.theme.system.hint">
+        <translation>「自動」はシステムに合わせてライトとダークを切り替えます。</translation>
+    </message>
+    <message id="settings.theme.signal">
+        <translation>シグナル</translation>
     </message>
 
     <!-- shapes -->

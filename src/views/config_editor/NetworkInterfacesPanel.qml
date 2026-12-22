@@ -62,7 +62,7 @@ Rectangle {
                 width: interfacesList.width - (interfacesScrollBar.visible ? interfacesScrollBar.width + 6 : 0)
                 implicitHeight: adapterContent.implicitHeight + 20
                 radius: Constants.controlRadius
-                color: rootWindow.isDarkMode ? "#292929" : "#f5f6f8"
+                color: Constants.interfacesPanelColor
 
                 ColumnLayout {
                     id: adapterContent
@@ -76,7 +76,7 @@ Rectangle {
                         Layout.fillWidth: true
                         Layout.minimumWidth: 0
                         text: modelData.name
-                        color: rootWindow.isDarkMode ? "#eeeeee" : "#262626"
+                        color: Constants.strongTextColor
                         font.bold: true
                         readOnly: true
                         selectByMouse: true

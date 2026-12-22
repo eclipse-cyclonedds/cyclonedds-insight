@@ -24,7 +24,7 @@ Item {
     property string selectedNodeKey: ""
     readonly property int metric: metricComboBox.currentIndex
     readonly property bool showDomains: showDomainsCheckBox.checked
-    readonly property var metricColors: [Constants.accentColor, Constants.successColor, "#a566d4"]
+    readonly property var metricColors: [Constants.accentColor, Constants.successColor, Constants.graphThirdMetricColor]
     property string pendingNodeKey: ""
     readonly property int maximum: entries.length ? entries[0].value : 0
     signal nodeSelected(string key)
@@ -80,7 +80,7 @@ Item {
                 Label {
                     text: toggleButton.text
                     font.bold: true
-                    color: rootWindow.isDarkMode ? "#eeeeee" : "#262626"
+                    color: Constants.strongTextColor
                 }
                 Item { Layout.fillWidth: true }
             }
@@ -156,13 +156,13 @@ Item {
                             textFormat: Text.PlainText
                             elide: Text.ElideMiddle
                             font.pixelSize: 12
-                            color: rootWindow.isDarkMode ? "#eeeeee" : "#262626"
+                            color: Constants.strongTextColor
                         }
                         Label {
                             visible: panel.metric !== 3
                             text: row.modelData.value
                             font.bold: true
-                            color: rootWindow.isDarkMode ? "#eeeeee" : "#262626"
+                            color: Constants.strongTextColor
                         }
                     }
                     Row {
@@ -182,7 +182,7 @@ Item {
                                 Label {
                                     text: parent.modelData
                                     font.bold: true
-                                    color: rootWindow.isDarkMode ? "#eeeeee" : "#262626"
+                                    color: Constants.strongTextColor
                                 }
                             }
                         }

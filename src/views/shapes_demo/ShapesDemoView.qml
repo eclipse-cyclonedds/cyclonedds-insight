@@ -245,9 +245,7 @@ Item {
                                     radius: Constants.controlRadius
                                     color: selected
                                            ? shapeDemoViewId.surfaceColor
-                                           : rootWindow.isDarkMode
-                                             ? "#383838"
-                                             : "#e2e2e2"
+                                           : Constants.shapesTabColor
                                     border.width: 1
                                     border.color: selected
                                                   ? shapeDemoViewId.borderColor
@@ -330,9 +328,7 @@ Item {
                                                     publishShapeLayout.implicitHeight
                                                     + 16
                                                 radius: Constants.controlRadius
-                                                color: rootWindow.isDarkMode
-                                                       ? "#292929"
-                                                       : "#f8f8f8"
+                                                color: Constants.shapeRowColor
 
                                     ColumnLayout {
                                         id: publishShapeLayout
@@ -549,9 +545,7 @@ Item {
                                     implicitHeight:
                                         subscribeShapeLayout.implicitHeight + 16
                                     radius: Constants.controlRadius
-                                    color: rootWindow.isDarkMode
-                                           ? "#292929"
-                                           : "#f8f8f8"
+                                    color: Constants.shapeRowColor
 
                                     ColumnLayout {
                                         id: subscribeShapeLayout
@@ -624,28 +618,20 @@ Item {
                                             required property string name
                                             required property string qos
                                             readonly property color textColor:
-                                                rootWindow.isDarkMode
-                                                ? "#eeeeee" : "#262626"
+                                                Constants.strongTextColor
                                             readonly property color detailsColor:
-                                                rootWindow.isDarkMode
-                                                ? Constants.darkMutedForeground : "#555555"
+                                                Constants.rowDetailsColor
 
                                             width: ListView.view.width
                                             height: 44
                                             radius: Constants.controlRadius
                                             color: rowMouseArea.containsMouse
-                                                   ? rootWindow.isDarkMode
-                                                     ? "#3b3f49"
-                                                     : "#e9edf7"
-                                                   : rootWindow.isDarkMode
-                                                     ? "#292929"
-                                                     : "#f8f8f8"
+                                                   ? Constants.shapeRowHoverColor
+                                                   : Constants.shapeRowColor
                                             border.width: 1
                                             border.color:
                                                 rowMouseArea.containsMouse
-                                                ? rootWindow.isDarkMode
-                                                  ? "#626a7b"
-                                                  : "#c7cee0"
+                                                ? Constants.shapeRowHoverBorderColor
                                                 : shapeDemoViewId.borderColor
 
                                             Label {
@@ -675,20 +661,12 @@ Item {
                                                 anchors.right: removeButton.left
                                                 anchors.rightMargin: 5
                                                 color: detailsMouseArea.pressed
-                                                       ? rootWindow.isDarkMode
-                                                         ? "#4a4a4a"
-                                                         : "#d7d7d7"
+                                                       ? Constants.neutralButtonPressedColor
                                                        : detailsMouseArea.containsMouse
-                                                         ? rootWindow.isDarkMode
-                                                           ? "#3e3e3e"
-                                                           : "#e8e8e8"
-                                                         : rootWindow.isDarkMode
-                                                           ? "#303030"
-                                                           : "#f1f1f1"
+                                                         ? Constants.neutralButtonHoverColor
+                                                         : Constants.neutralButtonColor
                                                 border.width: 1
-                                                border.color: rootWindow.isDarkMode
-                                                              ? "#666666"
-                                                              : "#b5b5b5"
+                                                border.color: Constants.controlOutlineColor
 
                                                 Label {
                                                     id: detailsLabel
@@ -755,19 +733,13 @@ Item {
                                                 anchors.right: parent.right
                                                 anchors.rightMargin: 7
                                                 color: removeMouseArea.pressed
-                                                       ? rootWindow.isDarkMode
-                                                         ? "#5a292d"
-                                                         : "#ffd9dc"
+                                                       ? Constants.removeButtonPressedColor
                                                        : removeMouseArea
                                                          .containsMouse
-                                                         ? rootWindow.isDarkMode
-                                                           ? "#47272a"
-                                                           : "#ffeaec"
+                                                         ? Constants.removeButtonHoverColor
                                                          : "transparent"
                                                 border.width: 1
-                                                border.color: rootWindow.isDarkMode
-                                                              ? "#e56b73"
-                                                              : "#c83f49"
+                                                border.color: Constants.removeButtonBorderColor
 
                                                 Item {
                                                     anchors.centerIn: parent
@@ -781,9 +753,7 @@ Item {
                                                         radius: 1
                                                         rotation: 45
                                                         color:
-                                                            rootWindow.isDarkMode
-                                                            ? "#ff949b"
-                                                            : "#b72f39"
+                                                            Constants.removeButtonIconColor
                                                     }
 
                                                     Rectangle {
@@ -793,9 +763,7 @@ Item {
                                                         radius: 1
                                                         rotation: -45
                                                         color:
-                                                            rootWindow.isDarkMode
-                                                            ? "#ff949b"
-                                                            : "#b72f39"
+                                                            Constants.removeButtonIconColor
                                                     }
                                                 }
 
@@ -822,25 +790,15 @@ Item {
                                                         text: removeTooltip.text
                                                         padding: 4
                                                         color:
-                                                            rootWindow.isDarkMode
-                                                            ? "#eeeeee"
-                                                            : "#262626"
+                                                            Constants.strongTextColor
                                                     }
                                                     background: Rectangle {
                                                         radius: 4
                                                         border.width: 1
                                                         border.color:
-                                                            rootWindow.isDarkMode
-                                                            ? Constants
-                                                              .darkBorderColor
-                                                            : Constants
-                                                              .lightBorderColor
+                                                            Constants.borderColor(rootWindow.isDarkMode)
                                                         color:
-                                                            rootWindow.isDarkMode
-                                                            ? Constants
-                                                              .darkCardBackgroundColor
-                                                            : Constants
-                                                              .lightCardBackgroundColor
+                                                            Constants.cardBackgroundColor(rootWindow.isDarkMode)
                                                     }
                                                 }
                                             }
@@ -891,7 +849,7 @@ Item {
                                 width: Math.min(32, parent.width)
                                 height: 22
                                 radius: Constants.controlRadius
-                                color: rootWindow.isDarkMode ? "#383838" : "#e9e9e9"
+                                color: Constants.shapeLegendColor
                                 visible: controlsCollapseButton.hovered
                                          || controlsCollapseButton.activeFocus
                             }
@@ -905,7 +863,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: Constants.cardRadius
-                    color: rootWindow.isDarkMode ? "#111111" : "#ffffff"
+                    color: Constants.shapeCanvasColor
                     border.width: 1
                     border.color: shapeDemoViewId.borderColor
                     clip: true
@@ -918,16 +876,14 @@ Item {
                         width: pausedLabel.implicitWidth + 18
                         height: 26
                         radius: 13
-                        color: rootWindow.isDarkMode ? "#512727" : "#ffe3e3"
+                        color: Constants.shapeWarningColor
 
                         Label {
                             id: pausedLabel
                             anchors.centerIn: parent
                             text: qsTrId("shapes.paused")
                             font.bold: true
-                            color: rootWindow.isDarkMode
-                                   ? "#ffaaaa"
-                                   : "#9b2525"
+                            color: Constants.shapeWarningTextColor
                         }
                     }
 

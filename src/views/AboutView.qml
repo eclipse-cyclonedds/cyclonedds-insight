@@ -137,7 +137,7 @@ Rectangle {
                             Layout.fillWidth: true
                             border.color: Constants.designBorderColor(rootWindow.isDarkMode)
                             border.width: 1
-                            color: rootWindow.isDarkMode ? "#292929" : "#f3f3f3"
+                            color: Constants.aboutBoxColor
                             implicitHeight: branchLayout.implicitHeight + 8
                             radius: Constants.controlRadius
 

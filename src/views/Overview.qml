@@ -316,7 +316,7 @@ SplitView {
                     width: splitViewStatusLabel.implicitWidth + 16
                     height: 22
                     radius: 11
-                    color: rootWindow.isDarkMode ? "#26345f" : "#e7ebff"
+                    color: Constants.accentTintColor
                     border.width: 1
                     border.color: Constants.accentColor
 
@@ -325,7 +325,7 @@ SplitView {
                         anchors.centerIn: parent
                         text: qsTrId("tab.side-by-side.status").arg(
                                   overviewRoot.splitViewCount)
-                        color: rootWindow.isDarkMode ? "#dce3ff" : "#17338f"
+                        color: Constants.accentTintTextColor
                         font.pixelSize: Constants.captionFontSize
                         font.bold: true
                     }
@@ -343,7 +343,7 @@ SplitView {
                     color: overviewRoot.splitModeActive
                            ? Constants.mainContentColor(rootWindow.isDarkMode)
                            : sideBySideMouseArea.containsMouse
-                             ? rootWindow.isDarkMode ? "#454545" : "#c9c7c7"
+                             ? Constants.flatButtonHoverColor
                              : "transparent"
                     border.width: 1
                     border.color: overviewRoot.splitModeActive
@@ -439,8 +439,7 @@ SplitView {
                             text: qsTrId("details.selection.hint")
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.Wrap
-                            color: rootWindow.isDarkMode
-                                   ? "#b8b8b8" : "#5c5c5c"
+                            color: Constants.hintTextColor
                         }
                     }
 

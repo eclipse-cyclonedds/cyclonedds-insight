@@ -127,7 +127,7 @@ Rectangle {
                 required property string qos
 
                 readonly property color nameColor: isChecked
-                                                   ? (rootWindow.isDarkMode ? "#eeeeee" : "#262626")
+                                                   ? Constants.strongTextColor
                                                    : Constants.mutedForegroundColor(rootWindow.isDarkMode)
 
                 function toggle() {
@@ -144,7 +144,7 @@ Rectangle {
                     anchors.fill: parent
                     radius: Constants.controlRadius
                     visible: rowHover.hovered
-                    color: rootWindow.isDarkMode ? "#363636" : "#ececec"
+                    color: Constants.readerRowHoverColor
                 }
                 HoverHandler {
                     id: rowHover
@@ -290,10 +290,10 @@ Rectangle {
                         implicitHeight: 18
                         radius: 4
                         color: qosMouseArea.containsMouse
-                               ? (rootWindow.isDarkMode ? "#444444" : "#d9d9d9")
-                               : (rootWindow.isDarkMode ? "#292929" : "#eeeeee")
+                               ? Constants.chipHoverColor
+                               : Constants.chipColor
                         border.width: 1
-                        border.color: rootWindow.isDarkMode ? "#666666" : "#b5b5b5"
+                        border.color: Constants.controlOutlineColor
 
                         Label {
                             id: qosLabel

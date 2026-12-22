@@ -35,9 +35,9 @@ Basic.ToolButton {
     background: Rectangle {
         radius: Constants.controlRadius
         color: control.down
-               ? (control.isDarkMode ? "#555555" : "#b9b7b7")
+               ? Constants.flatButtonPressedColor
              : control.hovered || control.highlighted
-               ? (control.isDarkMode ? "#454545" : "#c9c7c7")
+               ? Constants.flatButtonHoverColor
                : "transparent"
         border.width: control.visualFocus || control.hovered ? 1 : 0
         border.color: control.visualFocus ? Constants.accentColor

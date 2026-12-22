@@ -21,7 +21,7 @@ Rectangle {
     property int domainId
     property var summary: ({})
     property bool process: false
-    readonly property color textColor: rootWindow.isDarkMode ? "#eeeeee" : "#262626"
+    readonly property color textColor: Constants.strongTextColor
     readonly property color mutedColor: Constants.secondaryTextColor(rootWindow.isDarkMode)
     color: Constants.mainContentColor(rootWindow.isDarkMode)
     clip: true

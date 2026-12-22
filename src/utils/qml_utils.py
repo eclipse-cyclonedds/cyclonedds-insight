@@ -13,7 +13,7 @@
 from PySide6 import QtCore
 from PySide6.QtCore import QStandardPaths, QDir, QObject, Slot, Signal, QFile, QFileInfo, QUrl, QTemporaryDir
 from PySide6.QtWidgets import QApplication
-from PySide6.QtGui import Qt
+from PySide6.QtGui import QColor, QPalette, Qt
 from loguru import logger as logging
 import os
 import uuid
@@ -32,6 +32,7 @@ class QmlUtils(QObject):
     def __init__(self, parent=None):
         super().__init__(parent)
 
+        self._hasThemeColors = False
         self.ddsDataJsonRequests = {}
         self.dds_data = dds_data.DdsData()
         self.requestDdsDataJsonSignal.connect(self.dds_data.requestDdsDataToJson, Qt.ConnectionType.QueuedConnection)
@@ -40,6 +41,35 @@ class QmlUtils(QObject):
     @Slot(int)
     def setColorScheme(self, scheme):
         QApplication.styleHints().setColorScheme(Qt.ColorScheme(scheme))
+
+    @Slot("QVariantMap")
+    def setThemeColors(self, colors):
+        """Colors the standard controls and windows like the theme.
+
+        Without colors they get the ones of the system again.
+        """
+        if not colors and not self._hasThemeColors:
+            return
+        self._hasThemeColors = bool(colors)
+
+        palette = QPalette()
+        if colors:
+            Role = QPalette.ColorRole
+            for role, name in {
+                Role.Window: "background", Role.WindowText: "text",
+                Role.Base: "background", Role.AlternateBase: "surface", Role.Text: "text",
+                Role.Button: "control", Role.ButtonText: "controlText",
+                Role.ToolTipBase: "surface", Role.ToolTipText: "text",
+                Role.PlaceholderText: "secondaryText",
+                Role.Highlight: "accent", Role.HighlightedText: "onAccent",
+                Role.Accent: "accent", Role.Link: "info",
+            }.items():
+                palette.setColor(role, QColor(colors[name]))
+            for role in (Role.WindowText, Role.Text, Role.ButtonText):
+                disabled = QColor(colors["text"])
+                disabled.setAlphaF(0.4)
+                palette.setColor(QPalette.ColorGroup.Disabled, role, disabled)
+        QApplication.setPalette(palette)
 
     @Slot(str, result=str)
     def loadFileContent(self, file_path: str) -> str:

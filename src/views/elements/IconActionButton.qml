@@ -26,10 +26,10 @@ Rectangle {
     property bool active: false
     readonly property color iconColor:
         active
-        ? "white"
+        ? Constants.textOnAccentColor
         : destructive && mouseArea.containsMouse
         ? Constants.errorColor
-        : rootWindow.isDarkMode ? "#e0e0e0" : "#404040"
+        : Constants.actionIconColor
     signal clicked()
 
     implicitWidth: 28
@@ -39,9 +39,9 @@ Rectangle {
            ? Constants.accentColor
            : mouseArea.containsMouse
            ? destructive
-             ? rootWindow.isDarkMode ? "#4b2528" : "#ffe6e8"
-             : rootWindow.isDarkMode ? "#383838" : "#e9e9e9"
-           : rootWindow.isDarkMode ? "#292929" : "#f5f5f5"
+             ? Constants.errorTintColor
+             : Constants.controlHoverColor
+           : Constants.controlColor
     border.width: 1
     border.color: active
                   ? Constants.accentColor

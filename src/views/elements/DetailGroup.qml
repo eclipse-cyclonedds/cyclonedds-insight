@@ -26,7 +26,7 @@ Basic.GroupBox {
         width: control.availableWidth
         text: control.title
         font.bold: true
-        color: rootWindow.isDarkMode ? "#eeeeee" : "#262626"
+        color: Constants.strongTextColor
         elide: Text.ElideRight
     }
 

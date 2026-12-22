@@ -62,7 +62,7 @@ Rectangle {
         Accessible.name: label
         onActiveFocusChanged: if (visualFocus) railScroll.reveal(railButton)
         iconColor: selected
-                   ? (rootWindow.isDarkMode ? "#ffffff" : Constants.accentColor)
+                   ? Constants.selectedNavigationColor
                    : Constants.mutedForegroundColor(rootWindow.isDarkMode)
 
         Rectangle {
@@ -71,7 +71,7 @@ Rectangle {
             visible: railButton.selected
             radius: Constants.controlRadius
             color: Constants.accentColor
-            opacity: rootWindow.isDarkMode ? 0.45 : 0.12
+            opacity: Constants.navigationSelectionOpacity
         }
         Rectangle {
             x: -6

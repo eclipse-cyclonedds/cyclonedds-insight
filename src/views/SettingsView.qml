@@ -17,6 +17,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import org.eclipse.cyclonedds.insight
+import "qrc:/src/views"
+import "qrc:/src/views/elements"
 import "qrc:/src/views/selection_details"
 
 
@@ -32,8 +34,28 @@ Rectangle {
         id: appearanceSettings
         category: "appearance"
         property int colorScheme: Qt.ColorScheme.Unknown
-        onColorSchemeChanged: qmlUtils.setColorScheme(colorScheme)
-        Component.onCompleted: qmlUtils.setColorScheme(colorScheme)
+        // One of the additional themes, or empty to use the color scheme.
+        property string theme: ""
+        Component.onCompleted: settingsViewId.applyAppearance()
+    }
+
+    function applyAppearance() {
+        const theme = Themes.find(appearanceSettings.theme)
+        qmlUtils.setColorScheme(!theme ? appearanceSettings.colorScheme
+                                : theme.dark ? Qt.ColorScheme.Dark : Qt.ColorScheme.Light)
+        qmlUtils.setThemeColors(theme ?? {})
+        Constants.themeId = theme ? theme.id : ""
+    }
+
+    function selectColorScheme(colorScheme) {
+        appearanceSettings.colorScheme = colorScheme
+        appearanceSettings.theme = ""
+        applyAppearance()
+    }
+
+    function selectTheme(id) {
+        appearanceSettings.theme = id
+        applyAppearance()
     }
 
     Settings {
@@ -185,37 +207,69 @@ Rectangle {
                     }
 
                     Label {
-                        text: qsTrId("settings.appearance.description")
+                        text: qsTrId("settings.theme.standard")
                         color: settingsViewId.secondaryTextColor
                     }
 
-                    RowLayout {
+                    Flow {
                         Layout.fillWidth: true
-                        spacing: 14
+                        spacing: 10
 
-                        RadioButton {
-                            objectName: "themeSystemButton"
-                            text: qsTrId("settings.theme.system")
-                            checked: appearanceSettings.colorScheme === Qt.ColorScheme.Unknown
-                            onClicked: if (checked) appearanceSettings.colorScheme = Qt.ColorScheme.Unknown
+                        Repeater {
+                            model: [
+                                { name: "System", text: qsTrId("settings.theme.system"), scheme: Qt.ColorScheme.Unknown,
+                                  colors: Constants.lightPreview, secondColors: Constants.darkPreview },
+                                { name: "Light", text: qsTrId("settings.theme.light"), scheme: Qt.ColorScheme.Light,
+                                  colors: Constants.lightPreview, secondColors: null },
+                                { name: "Dark", text: qsTrId("settings.theme.dark"), scheme: Qt.ColorScheme.Dark,
+                                  colors: Constants.darkPreview, secondColors: null }
+                            ]
+
+                            ThemeTile {
+                                required property var modelData
+
+                                objectName: "theme" + modelData.name + "Button"
+                                text: modelData.text
+                                colors: modelData.colors
+                                secondColors: modelData.secondColors
+                                selected: Constants.themeId === ""
+                                          && appearanceSettings.colorScheme === modelData.scheme
+                                onClicked: settingsViewId.selectColorScheme(modelData.scheme)
+                            }
                         }
+                    }
 
-                        RadioButton {
-                            objectName: "themeLightButton"
-                            text: qsTrId("settings.theme.light")
-                            checked: appearanceSettings.colorScheme === Qt.ColorScheme.Light
-                            onClicked: if (checked) appearanceSettings.colorScheme = Qt.ColorScheme.Light
-                        }
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTrId("settings.theme.system.hint")
+                        wrapMode: Text.Wrap
+                        color: settingsViewId.secondaryTextColor
+                        font.pixelSize: Constants.bodyFontSize
+                    }
 
-                        RadioButton {
-                            objectName: "themeDarkButton"
-                            text: qsTrId("settings.theme.dark")
-                            checked: appearanceSettings.colorScheme === Qt.ColorScheme.Dark
-                            onClicked: if (checked) appearanceSettings.colorScheme = Qt.ColorScheme.Dark
-                        }
+                    Label {
+                        Layout.topMargin: 8
+                        text: qsTrId("settings.theme.more")
+                        color: settingsViewId.secondaryTextColor
+                    }
 
-                        Item {
-                            Layout.fillWidth: true
+                    Flow {
+                        Layout.fillWidth: true
+                        Layout.bottomMargin: 8
+                        spacing: 10
+
+                        Repeater {
+                            model: Themes.all
+
+                            ThemeTile {
+                                required property var modelData
+
+                                objectName: "theme-" + modelData.id
+                                text: qsTrId("settings.theme." + modelData.id)
+                                colors: modelData
+                                selected: Constants.themeId === modelData.id
+                                onClicked: settingsViewId.selectTheme(modelData.id)
+                            }
                         }
                     }
 

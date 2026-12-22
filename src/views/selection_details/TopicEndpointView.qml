@@ -228,14 +228,14 @@ Rectangle {
                             Layout.preferredWidth: writerCountLabel.implicitWidth + 12
                             Layout.preferredHeight: 20
                             radius: 10
-                            color: rootWindow.isDarkMode ? "#173d63" : "#dceeff"
+                            color: Constants.infoBadgeColor
 
                             Label {
                                 id: writerCountLabel
                                 anchors.centerIn: parent
                                 text: writerCount
                                 font.bold: true
-                                color: rootWindow.isDarkMode ? "#8cc8ff" : "#145c9e"
+                                color: Constants.infoBadgeTextColor
                             }
                         }
 
@@ -283,7 +283,7 @@ Rectangle {
                             Layout.preferredWidth: readerCountLabel.implicitWidth + 12
                             Layout.preferredHeight: 20
                             radius: 10
-                            color: rootWindow.isDarkMode ? "#17254f" : "#e6ebff"
+                            color: Constants.accentBadgeColor
 
                             Label {
                                 id: readerCountLabel

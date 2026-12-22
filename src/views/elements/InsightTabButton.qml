@@ -50,12 +50,12 @@ TabButton {
         color: control.checked
                ? Constants.mainContentColor(rootWindow.isDarkMode)
                : control.hovered
-                 ? rootWindow.isDarkMode ? "#454545" : "#c9c7c7"
-                 : rootWindow.isDarkMode ? "#383838" : "#dcdcdc"
+                 ? Constants.flatButtonHoverColor
+                 : Constants.tabColor
         border.width: 1
         border.color: control.checked
-                      ? rootWindow.isDarkMode ? "#555555" : "#d2d2d2"
-                      : rootWindow.isDarkMode ? "#424242" : "#d8d8d8"
+                      ? Constants.tabSelectedBorderColor
+                      : Constants.tabBorderColor
 
         Rectangle {
             anchors.left: parent.left
@@ -73,7 +73,7 @@ TabButton {
             anchors.topMargin: 8
             anchors.bottomMargin: 8
             width: 1
-            color: rootWindow.isDarkMode ? "#171717" : "#707070"
+            color: Constants.tabSeparatorColor
             z: 3
         }
 
@@ -179,8 +179,8 @@ TabButton {
             Layout.preferredHeight: 18
             radius: Constants.controlRadius
             color: control.paneIncluded
-                   ? rootWindow.isDarkMode ? "#26345f" : "#e7ebff"
-                   : rootWindow.isDarkMode ? "#424242" : "#eeeeee"
+                   ? Constants.accentTintColor
+                   : Constants.tabToggleColor
             border.width: 1
             border.color: control.paneIncluded
                           ? Constants.accentColor

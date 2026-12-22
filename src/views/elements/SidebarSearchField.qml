@@ -45,8 +45,8 @@ Basic.TextField {
     bottomPadding: 0
     verticalAlignment: TextInput.AlignVCenter
     selectByMouse: true
-    color: rootWindow.isDarkMode ? "#eeeeee" : "#262626"
-    placeholderTextColor: rootWindow.isDarkMode ? "#9a9a9a" : "#737373"
+    color: Constants.strongTextColor
+    placeholderTextColor: Constants.placeholderTextColor
     Accessible.name: placeholderText
 
     onAccepted: searchChanged(text)

@@ -25,8 +25,7 @@ Item {
     property bool enableTooltip: false
     property string tooltipText: ""
     property color warningColor: Constants.warningColor
-    readonly property color symbolColor: rootWindow.isDarkMode
-                                                 ? "#352709" : "#4a3506"
+    readonly property color symbolColor: Constants.warningSymbolColor
 
     Rectangle {
         anchors.centerIn: parent
@@ -34,7 +33,7 @@ Item {
         height: parent.height + 6
         radius: Math.min(width, height) / 2
         visible: warningHover.containsMouse
-        color: rootWindow.isDarkMode ? "#4a3b1d" : "#fff0c8"
+        color: Constants.warningHaloColor
         opacity: 0.75
     }
 
@@ -58,12 +57,15 @@ Item {
             context.lineWidth = Math.max(1, Math.min(width, height) * 0.08)
             context.fillStyle = warningTriangle.warningColor
             context.fill()
-            context.strokeStyle = rootWindow.isDarkMode
-                                  ? "#f8cc72" : "#c88a12"
+            context.strokeStyle = Constants.warningOutlineColor
             context.stroke()
         }
 
         onWidthChanged: requestPaint()
+        readonly property color outlineColor: Constants.warningOutlineColor
+        readonly property color fillColor: warningTriangle.warningColor
+        onOutlineColorChanged: requestPaint()
+        onFillColorChanged: requestPaint()
         onHeightChanged: requestPaint()
     }
 
@@ -112,7 +114,7 @@ Item {
         contentItem: Label {
             text: warningTriangleTooltip.text
             padding: 5
-            color: rootWindow.isDarkMode ? "#eeeeee" : "#262626"
+            color: Constants.strongTextColor
         }
 
         background: Rectangle {
