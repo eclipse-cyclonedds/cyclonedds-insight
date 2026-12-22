@@ -1802,5 +1802,23 @@
     <message id="statistics.chart.hide">
         <translation>隐藏图表</translation>
     </message>
+    <message id="statistics.endpoints">
+        <translation>端点：%1/%2</translation>
+    </message>
+    <message id="statistics.endpoints.ok">
+        <translation>所有端点均有响应。</translation>
+    </message>
+    <message id="statistics.endpoints.failed">
+        <translation>以下端点没有响应。在恢复之前，图表中缺少它们的数值。</translation>
+    </message>
+    <message id="statistics.endpoint.unreachable">
+        <translation>无法访问</translation>
+    </message>
+    <message id="statistics.endpoint.timeout">
+        <translation>未及时响应</translation>
+    </message>
+    <message id="statistics.endpoint.invalid">
+        <translation>意外的响应</translation>
+    </message>
 </context>
 </TS>

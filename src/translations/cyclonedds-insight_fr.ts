@@ -1802,5 +1802,23 @@
     <message id="statistics.chart.hide">
         <translation>Masquer le graphique</translation>
     </message>
+    <message id="statistics.endpoints">
+        <translation>Endpoints : %1/%2</translation>
+    </message>
+    <message id="statistics.endpoints.ok">
+        <translation>Tous les endpoints répondent.</translation>
+    </message>
+    <message id="statistics.endpoints.failed">
+        <translation>Ces endpoints ne répondent pas. Leurs valeurs manquent dans les graphiques jusqu’à ce qu’ils soient de nouveau joignables.</translation>
+    </message>
+    <message id="statistics.endpoint.unreachable">
+        <translation>Injoignable</translation>
+    </message>
+    <message id="statistics.endpoint.timeout">
+        <translation>Pas de réponse dans le délai</translation>
+    </message>
+    <message id="statistics.endpoint.invalid">
+        <translation>Réponse inattendue</translation>
+    </message>
 </context>
 </TS>

@@ -1802,5 +1802,23 @@
     <message id="statistics.chart.hide">
         <translation>Diagramm ausblenden</translation>
     </message>
+    <message id="statistics.endpoints">
+        <translation>Endpunkte: %1/%2</translation>
+    </message>
+    <message id="statistics.endpoints.ok">
+        <translation>Alle Endpunkte antworten.</translation>
+    </message>
+    <message id="statistics.endpoints.failed">
+        <translation>Diese Endpunkte antworten nicht. Ihre Werte fehlen in den Diagrammen, bis sie wieder erreichbar sind.</translation>
+    </message>
+    <message id="statistics.endpoint.unreachable">
+        <translation>Nicht erreichbar</translation>
+    </message>
+    <message id="statistics.endpoint.timeout">
+        <translation>Keine Antwort in der erwarteten Zeit</translation>
+    </message>
+    <message id="statistics.endpoint.invalid">
+        <translation>Unerwartete Antwort</translation>
+    </message>
 </context>
 </TS>

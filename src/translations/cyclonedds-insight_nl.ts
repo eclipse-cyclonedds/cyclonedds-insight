@@ -1802,5 +1802,23 @@
     <message id="statistics.chart.hide">
         <translation>Grafiek verbergen</translation>
     </message>
+    <message id="statistics.endpoints">
+        <translation>Endpoints: %1/%2</translation>
+    </message>
+    <message id="statistics.endpoints.ok">
+        <translation>Alle endpoints antwoorden.</translation>
+    </message>
+    <message id="statistics.endpoints.failed">
+        <translation>Deze endpoints antwoorden niet. Hun waarden ontbreken in de grafieken tot ze weer bereikbaar zijn.</translation>
+    </message>
+    <message id="statistics.endpoint.unreachable">
+        <translation>Niet bereikbaar</translation>
+    </message>
+    <message id="statistics.endpoint.timeout">
+        <translation>Geen antwoord binnen de tijd</translation>
+    </message>
+    <message id="statistics.endpoint.invalid">
+        <translation>Onverwacht antwoord</translation>
+    </message>
 </context>
 </TS>
