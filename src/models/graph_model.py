@@ -39,6 +39,7 @@ class GraphStatisticThread(QThread):
     def __init__(self, parent=None):
         super().__init__()
         self.running = False
+        self.paused = False
         self.mutex = Lock()
         self.pollIntervalSeconds = 3
         self.dgbPorts = {}
@@ -144,7 +145,7 @@ class GraphStatisticThread(QThread):
 
         start_time = time.monotonic()
         while self.running:
-            if time.monotonic() - start_time >= self.pollIntervalSeconds:
+            if not self.paused and time.monotonic() - start_time >= self.pollIntervalSeconds:
                 with self.mutex:
                     self.pollData()
                     if self.dgbPortChangeRequest:
@@ -480,6 +481,15 @@ class GraphModel(QAbstractItemModel):
             self.graphStatistics.start()
         else:
             logging.warning("GraphStatistics thread is already running.")
+
+    @Slot(int)
+    def setUpdateInterval(self, seconds: int):
+        self.graphStatistics.pollIntervalSeconds = seconds
+
+    @Slot(bool)
+    def setPaused(self, paused: bool):
+        # Unlike stop(), this does not wait for a running request.
+        self.graphStatistics.paused = paused
 
     @Slot()
     def stop(self):

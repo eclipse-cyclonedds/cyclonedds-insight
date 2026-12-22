@@ -50,31 +50,30 @@ Item {
     onEntriesChanged: if (pendingNodeKey) Qt.callLater(revealPendingNode)
     onSelectedNodeKeyChanged: if (!selectedNodeKey) pendingNodeKey = ""
 
-    width: expanded ? Math.min(320, parent.width * 0.4) : toggleButton.implicitWidth
+    visible: expanded
+    width: Math.min(320, parent.width * 0.4)
 
     Rectangle {
         anchors.fill: parent
-        visible: panel.expanded
         color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
         border.color: Constants.designBorderColor(rootWindow.isDarkMode)
         radius: Constants.cardRadius
     }
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: panel.expanded ? 12 : 0
+        anchors.margins: 12
         spacing: 12
         Basic.Button {
             id: toggleButton
-            objectName: "toggleNodeStatisticsButton"
+            objectName: "closeNodeStatisticsButton"
             Layout.fillWidth: true
             flat: true
             text: qsTrId("statistics")
-            onClicked: panel.expanded = !panel.expanded
+            onClicked: panel.expanded = false
             contentItem: RowLayout {
                 spacing: 8
                 ChevronIcon {
                     direction: "right"
-                    rotation: panel.expanded ? 0 : 180
                     iconColor: Constants.mutedForegroundColor(rootWindow.isDarkMode)
                 }
                 Label {
@@ -88,7 +87,6 @@ Item {
         ComboBox {
             id: metricComboBox
             objectName: "nodeStatisticsMetricComboBox"
-            visible: panel.expanded
             Layout.fillWidth: true
             model: [qsTrId("entity.participants"), qsTrId("entity.endpoints"), qsTrId("entity.topics"), qsTrId("node.statistics.combined")]
             currentIndex: 3
@@ -96,12 +94,11 @@ Item {
         CheckBox {
             id: showDomainsCheckBox
             objectName: "nodeStatisticsShowDomainsCheckBox"
-            visible: panel.expanded
             text: qsTrId("node.statistics.show.domains")
             checked: true
         }
         Flow {
-            visible: panel.expanded && panel.metric === 3
+            visible: panel.metric === 3
             Layout.fillWidth: true
             spacing: 8
             Repeater {
@@ -126,7 +123,6 @@ Item {
         ListView {
             id: rankingList
             objectName: "nodeStatisticsRanking"
-            visible: panel.expanded
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
@@ -236,6 +232,5 @@ Item {
                 color: Constants.mutedForegroundColor(rootWindow.isDarkMode)
             }
         }
-        Item { visible: !panel.expanded; Layout.fillHeight: true }
     }
 }

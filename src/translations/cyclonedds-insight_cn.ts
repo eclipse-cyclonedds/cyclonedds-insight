@@ -334,9 +334,6 @@
     <message id="domain.remove.contextmenu">
         <translation>移除 Domain</translation>
     </message>
-    <message id="domain.show.all">
-        <translation>显示所有 Domain</translation>
-    </message>
 
     <!-- endpoint -->
     <message id="compare.start">
@@ -764,29 +761,8 @@
     <message id="node.hide.self">
         <translation>隐藏自身</translation>
     </message>
-    <message id="node.show.speeds">
-        <translation>显示速率</translation>
-    </message>
     <message id="node.spacing">
         <translation>节点间距</translation>
-    </message>
-    <message id="node.view">
-        <translation>节点视图</translation>
-    </message>
-    <message id="node.view.panel.hide">
-        <translation>隐藏控制项</translation>
-    </message>
-    <message id="node.view.panel.show">
-        <translation>显示控制项</translation>
-    </message>
-    <message id="node.view.size">
-        <translation>节点大小</translation>
-    </message>
-    <message id="node.view.start">
-        <translation>启动</translation>
-    </message>
-    <message id="node.view.stop">
-        <translation>停止</translation>
     </message>
 
     <!-- participant -->
@@ -1592,9 +1568,6 @@
     <message id="node.statistics.combined">
         <translation>综合</translation>
     </message>
-    <message id="node.view.zoom">
-        <translation>缩放</translation>
-    </message>
     <message id="tester.sequence.select.all">
         <translation>全选</translation>
     </message>
@@ -1690,6 +1663,42 @@
     </message>
     <message id="navigation.collapse">
         <translation>收起</translation>
+    </message>
+    <message id="tab.nodes">
+        <translation>节点</translation>
+    </message>
+    <message id="node.domains.all">
+        <translation>所有 Domain</translation>
+    </message>
+    <message id="node.options">
+        <translation>视图</translation>
+    </message>
+    <message id="node.zoom.fit">
+        <translation>适应窗口</translation>
+    </message>
+    <message id="node.speeds">
+        <translation>速率：%1</translation>
+    </message>
+    <message id="node.speeds.off">
+        <translation>关闭</translation>
+    </message>
+    <message id="node.speeds.automatic">
+        <translation>自动</translation>
+    </message>
+    <message id="node.stopped">
+        <translation>节点视图已停止。点击“启动”以显示节点。</translation>
+    </message>
+    <message id="node.show.speeds">
+        <translation>显示速率</translation>
+    </message>
+    <message id="node.speeds.unit">
+        <translation>单位</translation>
+    </message>
+    <message id="node.speeds.sent">
+        <translation>发送</translation>
+    </message>
+    <message id="node.speeds.received">
+        <translation>接收</translation>
     </message>
 </context>
 </TS>

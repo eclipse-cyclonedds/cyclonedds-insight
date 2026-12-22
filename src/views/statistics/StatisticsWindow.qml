@@ -218,28 +218,9 @@ Rectangle {
             }
         }
 
-        RowLayout {
+        MonitorHint {
+            objectName: "statisticsHint"
             Layout.fillWidth: true
-            spacing: 4
-
-            DetailBadge {
-                Layout.alignment: Qt.AlignTop
-                Layout.preferredWidth: 18
-                Layout.preferredHeight: 18
-                kind: "about"
-                color: "transparent"
-                iconScale: 0.95
-                iconColor: monitorHint.color
-            }
-            Label {
-                id: monitorHint
-                objectName: "statisticsHint"
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                text: qsTrId("statistic.monitor.usage.hint")
-                wrapMode: Text.Wrap
-                color: Constants.secondaryTextColor(rootWindow.isDarkMode)
-            }
         }
 
         Rectangle {

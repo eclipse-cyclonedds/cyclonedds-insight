@@ -334,9 +334,6 @@
     <message id="domain.remove.contextmenu">
         <translation>Domein verwijderen</translation>
     </message>
-    <message id="domain.show.all">
-        <translation>Alle domeinen tonen</translation>
-    </message>
 
     <!-- endpoint -->
     <message id="compare.start">
@@ -764,29 +761,8 @@
     <message id="node.hide.self">
         <translation>Eigen node verbergen</translation>
     </message>
-    <message id="node.show.speeds">
-        <translation>Snelheden tonen</translation>
-    </message>
     <message id="node.spacing">
         <translation>Afstand tussen nodes</translation>
-    </message>
-    <message id="node.view">
-        <translation>Nodeweergave</translation>
-    </message>
-    <message id="node.view.panel.hide">
-        <translation>Bediening verbergen</translation>
-    </message>
-    <message id="node.view.panel.show">
-        <translation>Bediening tonen</translation>
-    </message>
-    <message id="node.view.size">
-        <translation>Nodegrootte</translation>
-    </message>
-    <message id="node.view.start">
-        <translation>Starten</translation>
-    </message>
-    <message id="node.view.stop">
-        <translation>Stoppen</translation>
     </message>
 
     <!-- participant -->
@@ -1592,9 +1568,6 @@
     <message id="node.statistics.combined">
         <translation>Gecombineerd</translation>
     </message>
-    <message id="node.view.zoom">
-        <translation>Zoom</translation>
-    </message>
     <message id="tester.sequence.select.all">
         <translation>Alles selecteren</translation>
     </message>
@@ -1690,6 +1663,42 @@
     </message>
     <message id="navigation.collapse">
         <translation>Inklappen</translation>
+    </message>
+    <message id="tab.nodes">
+        <translation>Nodes</translation>
+    </message>
+    <message id="node.domains.all">
+        <translation>Alle domeinen</translation>
+    </message>
+    <message id="node.options">
+        <translation>Weergave</translation>
+    </message>
+    <message id="node.zoom.fit">
+        <translation>Passend</translation>
+    </message>
+    <message id="node.speeds">
+        <translation>Snelheden: %1</translation>
+    </message>
+    <message id="node.speeds.off">
+        <translation>Uit</translation>
+    </message>
+    <message id="node.speeds.automatic">
+        <translation>Automatisch</translation>
+    </message>
+    <message id="node.stopped">
+        <translation>De nodeweergave is gestopt. Klik op Starten om de nodes te tonen.</translation>
+    </message>
+    <message id="node.show.speeds">
+        <translation>Snelheden tonen</translation>
+    </message>
+    <message id="node.speeds.unit">
+        <translation>Eenheid</translation>
+    </message>
+    <message id="node.speeds.sent">
+        <translation>Verzonden</translation>
+    </message>
+    <message id="node.speeds.received">
+        <translation>Ontvangen</translation>
     </message>
 </context>
 </TS>
