@@ -63,8 +63,8 @@ Basic.Button {
     background: Rectangle {
         radius: Constants.controlRadius
         color: headerButton.down || headerButton.hovered
-               ? (rootWindow.isDarkMode ? "#383838" : "#e9e9e9")
-               : (rootWindow.isDarkMode ? "#292929" : "#f5f5f5")
+               ? Constants.controlHoverColor
+               : Constants.controlColor
         border.width: 1
         border.color: headerButton.visualFocus ? Constants.accentColor
                                                : Constants.designBorderColor(rootWindow.isDarkMode)

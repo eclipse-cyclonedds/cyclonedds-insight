@@ -35,6 +35,7 @@ ApplicationWindow {
     minimumHeight: height
 
     property bool isDarkMode: false
+    onIsDarkModeChanged: Constants.darkMode = isDarkMode
     property bool shutdownInitiated: false
 
     Component.onCompleted: {

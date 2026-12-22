@@ -1051,9 +1051,6 @@
     <message id="settings.appearance">
         <translation>外观</translation>
     </message>
-    <message id="settings.appearance.description">
-        <translation>选择应用程序如何跟随系统配色方案。</translation>
-    </message>
     <message id="settings.config.use.environment">
         <translation>使用系统环境变量</translation>
     </message>
@@ -1087,14 +1084,38 @@
     <message id="settings.proxy.use">
         <translation>使用 HTTP 代理</translation>
     </message>
+    <message id="settings.theme.contrast">
+        <translation>高对比度</translation>
+    </message>
     <message id="settings.theme.dark">
         <translation>深色</translation>
     </message>
     <message id="settings.theme.light">
         <translation>浅色</translation>
     </message>
+    <message id="settings.theme.forest">
+        <translation>森林</translation>
+    </message>
+    <message id="settings.theme.more">
+        <translation>更多主题</translation>
+    </message>
+    <message id="settings.theme.sand">
+        <translation>沙色</translation>
+    </message>
+    <message id="settings.theme.standard">
+        <translation>标准</translation>
+    </message>
+    <message id="settings.theme.synthwave">
+        <translation>Synthwave</translation>
+    </message>
     <message id="settings.theme.system">
-        <translation>自动（系统）</translation>
+        <translation>自动</translation>
+    </message>
+    <message id="settings.theme.system.hint">
+        <translation>“自动”会跟随系统在浅色和深色之间切换。</translation>
+    </message>
+    <message id="settings.theme.signal">
+        <translation>信号</translation>
     </message>
 
     <!-- shapes -->

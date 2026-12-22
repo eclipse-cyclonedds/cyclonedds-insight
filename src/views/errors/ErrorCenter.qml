@@ -161,7 +161,7 @@ Item {
                 implicitHeight: 28
                 radius: Constants.controlRadius
                 color: detailsMouse.containsMouse
-                       ? (rootWindow.isDarkMode ? "#3b3b3b" : "#e7e7e7")
+                       ? Constants.notificationButtonHoverColor
                        : "transparent"
                 border.width: 1
                 border.color: Constants.designBorderColor(rootWindow.isDarkMode)

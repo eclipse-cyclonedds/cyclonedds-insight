@@ -1051,9 +1051,6 @@
     <message id="settings.appearance">
         <translation>Apparence</translation>
     </message>
-    <message id="settings.appearance.description">
-        <translation>Choisissez comment l’application suit le thème de couleurs du système.</translation>
-    </message>
     <message id="settings.config.use.environment">
         <translation>Utiliser la variable d’environnement système</translation>
     </message>
@@ -1087,14 +1084,38 @@
     <message id="settings.proxy.use">
         <translation>Utiliser un proxy HTTP</translation>
     </message>
+    <message id="settings.theme.contrast">
+        <translation>Contraste</translation>
+    </message>
     <message id="settings.theme.dark">
         <translation>Sombre</translation>
     </message>
     <message id="settings.theme.light">
         <translation>Clair</translation>
     </message>
+    <message id="settings.theme.forest">
+        <translation>Forêt</translation>
+    </message>
+    <message id="settings.theme.more">
+        <translation>Autres thèmes</translation>
+    </message>
+    <message id="settings.theme.sand">
+        <translation>Sable</translation>
+    </message>
+    <message id="settings.theme.standard">
+        <translation>Standard</translation>
+    </message>
+    <message id="settings.theme.synthwave">
+        <translation>Synthwave</translation>
+    </message>
     <message id="settings.theme.system">
-        <translation>Automatique (système)</translation>
+        <translation>Automatique</translation>
+    </message>
+    <message id="settings.theme.system.hint">
+        <translation>Automatique suit le système et alterne entre clair et sombre.</translation>
+    </message>
+    <message id="settings.theme.signal">
+        <translation>Signal</translation>
     </message>
 
     <!-- shapes -->

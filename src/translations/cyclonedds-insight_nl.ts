@@ -1051,9 +1051,6 @@
     <message id="settings.appearance">
         <translation>Weergave</translation>
     </message>
-    <message id="settings.appearance.description">
-        <translation>Kies hoe de toepassing het kleurenschema van het systeem volgt.</translation>
-    </message>
     <message id="settings.config.use.environment">
         <translation>Systeemomgevingsvariabele gebruiken</translation>
     </message>
@@ -1087,14 +1084,38 @@
     <message id="settings.proxy.use">
         <translation>HTTP-proxy gebruiken</translation>
     </message>
+    <message id="settings.theme.contrast">
+        <translation>Contrast</translation>
+    </message>
     <message id="settings.theme.dark">
         <translation>Donker</translation>
     </message>
     <message id="settings.theme.light">
         <translation>Licht</translation>
     </message>
+    <message id="settings.theme.forest">
+        <translation>Bos</translation>
+    </message>
+    <message id="settings.theme.more">
+        <translation>Meer kleurthema's</translation>
+    </message>
+    <message id="settings.theme.sand">
+        <translation>Zand</translation>
+    </message>
+    <message id="settings.theme.standard">
+        <translation>Standaard</translation>
+    </message>
+    <message id="settings.theme.synthwave">
+        <translation>Synthwave</translation>
+    </message>
     <message id="settings.theme.system">
-        <translation>Automatisch (systeem)</translation>
+        <translation>Automatisch</translation>
+    </message>
+    <message id="settings.theme.system.hint">
+        <translation>Automatisch volgt het systeem en wisselt tussen licht en donker.</translation>
+    </message>
+    <message id="settings.theme.signal">
+        <translation>Signal</translation>
     </message>
 
     <!-- shapes -->

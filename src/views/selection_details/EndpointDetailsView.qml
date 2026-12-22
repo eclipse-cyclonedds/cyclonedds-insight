@@ -63,7 +63,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: contentHeight
             text: parent.value.length > 0 ? parent.value : "-"
-            color: rootWindow.isDarkMode ? "#eeeeee" : "#262626"
+            color: Constants.strongTextColor
             readOnly: true
             wrapMode: TextEdit.WrapAnywhere
             selectByMouse: true
@@ -118,7 +118,7 @@ Rectangle {
                 Layout.preferredWidth: mismatchLabel.implicitWidth + 16
                 Layout.preferredHeight: 24
                 radius: 12
-                color: rootWindow.isDarkMode ? "#55451f" : "#fff1cf"
+                color: Constants.warningTintColor
                 border.width: 1
                 border.color: Constants.warningColor
 
@@ -270,8 +270,7 @@ Rectangle {
                             readOnly: true
                             wrapMode: TextEdit.Wrap
                             selectByMouse: true
-                            color: rootWindow.isDarkMode
-                                   ? "#e5e5e5" : "#303030"
+                            color: Constants.endpointTextColor
                         }
                     }
                 }

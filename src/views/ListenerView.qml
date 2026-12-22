@@ -85,9 +85,9 @@ Rectangle {
                 Layout.preferredWidth: Math.min(160, listenerTabId.width * 0.34)
                 Layout.preferredHeight: 32
                 radius: 5
-                color: rootWindow.isDarkMode ? "#292929" : "#e9e9e9"
+                color: Constants.segmentTrackColor
                 border.width: 1
-                border.color: rootWindow.isDarkMode ? "#484848" : "#d0d0d0"
+                border.color: Constants.segmentBorderColor
 
                 Row {
                     anchors.fill: parent
@@ -123,13 +123,13 @@ Rectangle {
                             background: Rectangle {
                                 radius: 3
                                 color: modeOption.selected
-                                       ? (rootWindow.isDarkMode ? "#484848" : "#ffffff")
+                                       ? Constants.modeSelectedColor
                                        : modeOption.hovered
-                                         ? (rootWindow.isDarkMode ? "#363636" : Constants.lightDesignBorder)
+                                         ? Constants.modeHoverColor
                                          : "transparent"
                                 border.width: modeOption.selected || modeOption.visualFocus ? 1 : 0
                                 border.color: modeOption.visualFocus ? Constants.accentColor
-                                              : rootWindow.isDarkMode ? "#747474" : "#c6c6c6"
+                                              : Constants.modeSelectedBorderColor
                             }
                             HoverHandler {
                                 cursorShape: Qt.PointingHandCursor
@@ -336,7 +336,7 @@ Rectangle {
                                         visible: !sampleContent.showingTree
                                         text: visible ? model.receivedMsg || "" : ""
                                         readOnly: true
-                                        color: rootWindow.isDarkMode ? "white" : "black"
+                                        color: Constants.plainTextColor
                                         wrapMode: Text.Wrap
                                         selectByMouse: true
                                         padding: 2
@@ -378,7 +378,7 @@ Rectangle {
                                         id: invalidSampleLabel
                                         anchors.centerIn: parent
                                         text: qsTrId("listener.sample.invalid")
-                                        color: "white"
+                                        color: Constants.textOnStatusColor
                                         font.bold: true
                                         font.pixelSize: Constants.captionFontSize
                                     }
@@ -403,9 +403,7 @@ Rectangle {
                                     width: parent.width
                                     height: sampleInfoLayout.implicitHeight + 12
                                     radius: Constants.controlRadius
-                                    color: rootWindow.isDarkMode
-                                           ? Constants.mainContentBackgroundColor(true)
-                                           : "#eeeeee"
+                                    color: Constants.sampleInfoColor
                                     border.width: 1
                                     border.color: listenerTabId.borderColor
 
@@ -419,7 +417,7 @@ Rectangle {
                                             Layout.fillWidth: true
                                             implicitHeight: originLayout.implicitHeight + 12
                                             radius: Constants.controlRadius
-                                            color: rootWindow.isDarkMode ? "#292929" : "#fafafa"
+                                            color: Constants.messageRowColor
 
                                             ColumnLayout {
                                                 id: originLayout
@@ -478,7 +476,7 @@ Rectangle {
                                             Layout.fillWidth: true
                                             implicitHeight: timingLayout.implicitHeight + 12
                                             radius: Constants.controlRadius
-                                            color: rootWindow.isDarkMode ? "#292929" : "#fafafa"
+                                            color: Constants.messageRowColor
 
                                             ColumnLayout {
                                                 id: timingLayout
@@ -526,7 +524,7 @@ Rectangle {
                                             Layout.fillWidth: true
                                             implicitHeight: rawInfoLayout.implicitHeight + 12
                                             radius: Constants.controlRadius
-                                            color: rootWindow.isDarkMode ? "#292929" : "#fafafa"
+                                            color: Constants.messageRowColor
 
                                             ColumnLayout {
                                                 id: rawInfoLayout
@@ -582,8 +580,8 @@ Rectangle {
                         background: Rectangle {
                             radius: height / 2
                             color: autoScrollButton.hovered
-                                   ? (rootWindow.isDarkMode ? "#484848" : "#e9e9e9")
-                                   : (rootWindow.isDarkMode ? "#383838" : "#ffffff")
+                                   ? Constants.floatingButtonHoverColor
+                                   : Constants.floatingButtonColor
                             border.width: 1
                             border.color: autoScrollButton.visualFocus ? Constants.accentColor
                                                                        : listenerTabId.borderColor

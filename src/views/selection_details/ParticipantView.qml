@@ -122,7 +122,7 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 17
                     text: participantViewId.participantKey
-                    color: rootWindow.isDarkMode ? "#e0e0e0" : "#303030"
+                    color: Constants.detailTextColor
                     minimumPixelSize: 8
                     fontSizeMode: Text.HorizontalFit
                     verticalAlignment: Text.AlignVCenter
@@ -163,9 +163,7 @@ Rectangle {
                         selectByMouse: true
                         wrapMode: TextEdit.Wrap
                         padding: 0
-                        color: rootWindow.isDarkMode
-                               ? "#e0e0e0"
-                               : "#303030"
+                        color: Constants.detailTextColor
                     }
                 }
             }

@@ -29,7 +29,7 @@ Item {
     property bool isHatch: false
     property string orientation: ""
     property int spacing: 7
-    property color borderColor: rootWindow.isDarkMode ? "darkgray" : "black"
+    property color borderColor: Constants.shapeOutlineColor
     property bool isCircle: false
     property bool isForeground: true
 

@@ -26,7 +26,7 @@ Rectangle {
     implicitWidth: 24
     implicitHeight: 24
     radius: Constants.badgeRadius
-    color: rootWindow.isDarkMode ? "#17254f" : "#e6ebff"
+    color: Constants.accentBadgeColor
 
     Loader {
         anchors.centerIn: parent

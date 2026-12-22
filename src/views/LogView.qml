@@ -179,13 +179,13 @@ Rectangle {
                 TextEdit {
                     id: logTextArea
 
-                    color: rootWindow.isDarkMode ? "#e4e4e4" : "#262626"
+                    color: Constants.logTextColor
                     objectName: "logTextArea"
                     padding: 4
                     readOnly: true
                     selectByKeyboard: true
                     selectByMouse: true
-                    selectedTextColor: "#ffffff"
+                    selectedTextColor: Constants.textOnAccentColor
                     selectionColor: Constants.accentColor
                     tabStopDistance: 40
                     width: logScrollView.availableWidth

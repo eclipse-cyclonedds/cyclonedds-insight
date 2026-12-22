@@ -12,5 +12,15 @@
 
 import os
 
+import pytest
+
 # Tests must not need a display, also on headless CI agents.
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def application():
+    """One application for all tests, because colors need more than a QCoreApplication."""
+    from PySide6.QtWidgets import QApplication
+
+    yield QApplication.instance() or QApplication([])

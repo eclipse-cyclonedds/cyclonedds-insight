@@ -190,9 +190,9 @@ Item {
         height: rowLayout.implicitHeight + 11
         radius: Constants.controlRadius
         color: cardMouseArea.pressed
-               ? rootWindow.isDarkMode ? "#3d3d3d" : "#e3e3e3"
+               ? Constants.endpointCardPressedColor
                : cardMouseArea.containsMouse
-                 ? rootWindow.isDarkMode ? "#383838" : "#ededed"
+                 ? Constants.endpointCardHoverColor
                  : Constants.cardBackgroundColor(rootWindow.isDarkMode)
         border.width: card.pickedForComparison ? 2 : 1
         border.color: card.pickedForComparison
@@ -345,7 +345,7 @@ Item {
                             id: mismatchLabel
                             anchors.centerIn: parent
                             text: qsTrId("endpoint.qos.mismatch")
-                            color: "#3d2c00"
+                            color: Constants.textOnWarningColor
                             font.pixelSize: Constants.captionFontSize
                             font.bold: true
                         }
@@ -387,13 +387,13 @@ Item {
                             width: partitionLabel.implicitWidth + 12
                             radius: 4
                             color: partition_matched
-                                   ? "#258a4b"
-                                   : rootWindow.isDarkMode ? "#292929" : "#eeeeee"
+                                   ? Constants.partitionMatchColor
+                                   : Constants.chipColor
                             border.width: partition_selected ? 2 : 1
                             border.color: partition_selected
                                           ? Constants.warningColor
-                                          : partition_matched ? "#35b86b"
-                                                              : rootWindow.isDarkMode ? "#555555" : "#d0d0d0"
+                                          : partition_matched ? Constants.partitionMatchBorderColor
+                                                              : Constants.partitionBorderColor
 
                             Label {
                                 id: partitionLabel

@@ -133,7 +133,7 @@ SecondaryWindow {
                     Layout.preferredWidth: 38
                     Layout.preferredHeight: 38
                     radius: 19
-                    color: rootWindow.isDarkMode ? "#292929" : "#eeeeee"
+                    color: Constants.chipColor
                     border.width: 2
                     border.color: checkForUpdatesWindow.statusColor
 

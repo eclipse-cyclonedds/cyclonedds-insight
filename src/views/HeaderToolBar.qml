@@ -129,8 +129,8 @@ ToolBar {
             background: Rectangle {
                 radius: Constants.controlRadius
                 color: importReplayButton.hovered
-                       ? (rootWindow.isDarkMode ? "#383838" : "#e9e9e9")
-                       : (rootWindow.isDarkMode ? "#292929" : "#f5f5f5")
+                       ? Constants.controlHoverColor
+                       : Constants.controlColor
                 border.width: 1
                 border.color: importReplayButton.visualFocus
                               ? Constants.accentColor
@@ -164,11 +164,11 @@ ToolBar {
             radius: Constants.controlRadius
             color: rootWindow.problemCount > 0
                    ? problemsMouse.containsMouse
-                     ? (rootWindow.isDarkMode ? "#463033" : "#fbe9eb")
-                     : (rootWindow.isDarkMode ? "#35282a" : "#fff4f5")
+                     ? Constants.problemsHoverColor
+                     : Constants.problemsColor
                    : problemsMouse.containsMouse
-                     ? (rootWindow.isDarkMode ? "#383838" : "#e9e9e9")
-                     : (rootWindow.isDarkMode ? "#292929" : "#f5f5f5")
+                     ? Constants.controlHoverColor
+                     : Constants.controlColor
             border.width: 1
             border.color: rootWindow.problemCount > 0
                           ? Constants.errorColor
@@ -195,14 +195,14 @@ ToolBar {
                         anchors.fill: parent
                         visible: rootWindow.problemCount === 0
                         radius: width / 2
-                        color: rootWindow.isDarkMode ? "#3a3a3a" : "#e2e2e2"
+                        color: Constants.statusCircleColor
                         border.width: 1
                         border.color: Constants.designBorderColor(rootWindow.isDarkMode)
 
                         Label {
                             anchors.centerIn: parent
                             text: "✓"
-                            color: rootWindow.isDarkMode ? "#b8b8b8" : "#5a5a5a"
+                            color: Constants.checkmarkColor
                             font.bold: true
                             font.pixelSize: 10
                         }

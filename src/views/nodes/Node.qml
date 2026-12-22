@@ -86,7 +86,7 @@ Rectangle {
         textFormat: Text.PlainText
         font.pixelSize: 12 * node.nodeScale
         horizontalAlignment: Text.AlignHCenter
-        color: rootWindow.isDarkMode ? "white" : "black"
+        color: Constants.plainTextColor
         leftPadding: 4 * node.nodeScale
         rightPadding: 4 * node.nodeScale
         topPadding: 2 * node.nodeScale
@@ -135,7 +135,7 @@ Rectangle {
         width: Math.max(22 * node.nodeScale, vendorFallbackText.implicitWidth + 10 * node.nodeScale)
         height: 18 * node.nodeScale
         radius: 4 * node.nodeScale
-        color: rootWindow.isDarkMode ? "#444444" : "#e8e8e8"
+        color: Constants.vendorBadgeColor
         border.color: node.selected ? node.accentColor : Constants.designBorderColor(rootWindow.isDarkMode)
         border.width: 1
 
@@ -146,7 +146,7 @@ Rectangle {
             textFormat: Text.PlainText
             font.pixelSize: 8 * node.nodeScale
             font.weight: Font.DemiBold
-            color: rootWindow.isDarkMode ? "white" : "black"
+            color: Constants.plainTextColor
         }
     }
 

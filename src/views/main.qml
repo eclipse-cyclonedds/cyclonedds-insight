@@ -35,6 +35,7 @@ ApplicationWindow {
     title: "CycloneDDS Insight"
 
     property bool isDarkMode: false
+    onIsDarkModeChanged: Constants.darkMode = isDarkMode
     property bool shutdownInitiated: false
     readonly property int problemCount: errorCenter.count
     readonly property int totalProblemCount: errorCenter.totalCount

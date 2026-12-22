@@ -27,7 +27,7 @@ Item {
     property color centerColor: "black"
     property real rotation: 0
     property real borderWidth: 1
-    property color borderColor: rootWindow.isDarkMode ? "darkgray" : "black"
+    property color borderColor: Constants.shapeOutlineColor
     property bool isForeground: true
 
     z: isForeground ? 1 : 0

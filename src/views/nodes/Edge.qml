@@ -103,13 +103,13 @@ Shape {
             height: 14
             y: (parent.height - height) / 2
             direction: "up"
-            iconColor: "#419287"
+            iconColor: Constants.graphUploadColor
         }
 
         Label {
             text: (edgeShape.uploadSpeedBytes / edgeShape.currentCalc).toFixed(2) + " " + edgeShape.currentUnit
             font.bold: true
-            color: "#419287"
+            color: Constants.graphUploadColor
         }
 
         // midpoint + perpendicular offset up
@@ -140,13 +140,13 @@ Shape {
             height: 14
             y: (parent.height - height) / 2
             direction: "down"
-            iconColor: "#2f62b9"
+            iconColor: Constants.graphDownloadColor
         }
 
         Label {
             text: (edgeShape.downloadSpeedBytes / edgeShape.currentCalc).toFixed(2) + " " + edgeShape.currentUnit
             font.bold: true
-            color: "#2f62b9"
+            color: Constants.graphDownloadColor
         }
 
         x: {

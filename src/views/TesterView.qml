@@ -433,7 +433,7 @@ Rectangle {
                                 height: 16
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
-                                iconColor: rootWindow.isDarkMode ? "#b0b0b0" : "#606060"
+                                iconColor: Constants.expandIconColor
                                 rotation: isDescriptionExpanded ? 180 : 0
                                 opacity: 0.7
 
@@ -709,7 +709,7 @@ Rectangle {
                         radius: 1
                         color: "transparent"
                         border.width: 1.5
-                        border.color: rootWindow.isDarkMode ? "#a0a0a0" : "#707070"
+                        border.color: Constants.duplicateIconColor
                     }
 
                     Rectangle {
@@ -760,7 +760,7 @@ Rectangle {
                     z: 1
                     color: parent.enabled
                            ? (Constants.mutedForegroundColor(rootWindow.isDarkMode))
-                           : (rootWindow.isDarkMode ? "#606060" : "#a0a0a0")
+                           : Constants.disabledIconColor
                 }
             }
         }

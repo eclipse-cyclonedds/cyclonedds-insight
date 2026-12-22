@@ -22,6 +22,7 @@ User Manual
    user_manual/statistics
    user_manual/split_view
    user_manual/node_view
+   user_manual/appearance
    user_manual/proxy_settings
    user_manual/config_editor
    user_manual/shapes_demo

@@ -37,10 +37,8 @@ Popup {
     property int qosSourceIndex: 0
     property int qosPolicyIndex: 0
     readonly property color surfaceColor: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-    readonly property color borderColor: rootWindow.isDarkMode
-                                         ? "#505050" : "#d5d5d5"
-    readonly property color secondaryTextColor: rootWindow.isDarkMode
-                                                ? "#c8c8c8" : "#555555"
+    readonly property color borderColor: Constants.dialogBorderColor
+    readonly property color secondaryTextColor: Constants.dialogSecondaryTextColor
 
     background: Rectangle {
         radius: 10
@@ -223,7 +221,7 @@ Popup {
                 width: parent.width
                 height: 38
                 radius: 7
-                color: rootWindow.isDarkMode ? "#292929" : "#ededed"
+                color: Constants.qosSourceColor
                 border.width: 1
                 border.color: readerTesterDiaId.borderColor
 
@@ -251,8 +249,7 @@ Popup {
                             color: selected
                                    ? readerTesterDiaId.surfaceColor
                                    : sourceMouseArea.containsMouse
-                                     ? rootWindow.isDarkMode
-                                       ? "#3a3a3a" : "#dfdfdf"
+                                     ? Constants.sourceTabHoverColor
                                      : "transparent"
                             border.width: selected ? 1 : 0
                             border.color: readerTesterDiaId.borderColor
@@ -311,15 +308,12 @@ Popup {
                             color: selected
                                    ? readerTesterDiaId.surfaceColor
                                    : policyTabMouseArea.containsMouse
-                                     ? rootWindow.isDarkMode
-                                       ? "#3b3b3b" : "#e1e1e1"
-                                     : rootWindow.isDarkMode
-                                       ? "#303030" : "#ebebeb"
+                                     ? Constants.policyTabHoverColor
+                                     : Constants.policyTabColor
                             border.width: 1
                             border.color: selected
                                           ? readerTesterDiaId.borderColor
-                                          : rootWindow.isDarkMode
-                                            ? "#454545" : "#d3d3d3"
+                                          : Constants.policyTabBorderColor
 
                             Rectangle {
                                 visible: policyTab.selected
@@ -1588,8 +1582,7 @@ Popup {
         anchors.bottom: parent.bottom
         height: 44
         radius: 10
-        color: rootWindow.isDarkMode
-               ? "#292929" : "#f0f0f0"
+        color: Constants.qosFooterColor
 
         RowLayout {
             anchors.fill: parent

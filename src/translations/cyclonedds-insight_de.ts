@@ -1051,9 +1051,6 @@
     <message id="settings.appearance">
         <translation>Erscheinungsbild</translation>
     </message>
-    <message id="settings.appearance.description">
-        <translation>Legen Sie fest, wie die Anwendung dem Farbschema des Systems folgt.</translation>
-    </message>
     <message id="settings.config.use.environment">
         <translation>System-Umgebungsvariable verwenden</translation>
     </message>
@@ -1087,14 +1084,38 @@
     <message id="settings.proxy.use">
         <translation>HTTP-Proxy verwenden</translation>
     </message>
+    <message id="settings.theme.contrast">
+        <translation>Kontrast</translation>
+    </message>
     <message id="settings.theme.dark">
         <translation>Dunkel</translation>
     </message>
     <message id="settings.theme.light">
         <translation>Hell</translation>
     </message>
+    <message id="settings.theme.forest">
+        <translation>Wald</translation>
+    </message>
+    <message id="settings.theme.more">
+        <translation>Weitere Farbthemen</translation>
+    </message>
+    <message id="settings.theme.sand">
+        <translation>Sand</translation>
+    </message>
+    <message id="settings.theme.standard">
+        <translation>Standard</translation>
+    </message>
+    <message id="settings.theme.synthwave">
+        <translation>Synthwave</translation>
+    </message>
     <message id="settings.theme.system">
-        <translation>Automatisch (System)</translation>
+        <translation>Automatisch</translation>
+    </message>
+    <message id="settings.theme.system.hint">
+        <translation>Automatisch folgt dem System und wechselt zwischen Hell und Dunkel.</translation>
+    </message>
+    <message id="settings.theme.signal">
+        <translation>Signal</translation>
     </message>
 
     <!-- shapes -->

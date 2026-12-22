@@ -150,9 +150,9 @@ Rectangle {
                                                 configEditorView.width * 0.45)
                 Layout.preferredHeight: Qt.platform.os === "osx" ? 30 : 26
                 radius: 5
-                color: rootWindow.isDarkMode ? "#292929" : "#e9e9e9"
+                color: Constants.segmentTrackColor
                 border.width: 1
-                border.color: rootWindow.isDarkMode ? "#484848" : "#d0d0d0"
+                border.color: Constants.segmentBorderColor
 
                 Rectangle {
                     x: 2 + configEditorView.viewMode * (width + 2)
@@ -160,9 +160,9 @@ Rectangle {
                     width: (configurationViewSelector.width - 8) / 3
                     height: configurationViewSelector.height - 4
                     radius: 3
-                    color: rootWindow.isDarkMode ? "#414141" : "#fafafa"
+                    color: Constants.segmentSelectedColor
                     border.width: 1
-                    border.color: rootWindow.isDarkMode ? "#535353" : "#d5d5d5"
+                    border.color: Constants.segmentSelectedBorderColor
 
                     Behavior on x {
                         NumberAnimation {
@@ -195,7 +195,7 @@ Rectangle {
                             height: parent.height
                             radius: 3
                             color: !selected && configurationViewMouseArea.containsMouse
-                                   ? rootWindow.isDarkMode ? "#333333" : "#e0e0e0"
+                                   ? Constants.segmentHoverColor
                                    : "transparent"
 
                             ConfigurationViewIcon {
@@ -218,8 +218,7 @@ Rectangle {
                                 horizontalAlignment: Text.AlignLeft
                                 verticalAlignment: Text.AlignVCenter
                                 elide: Text.ElideRight
-                                color: rootWindow.isDarkMode
-                                       ? Constants.darkMutedForeground : "#262626"
+                                color: Constants.segmentTextColor
                             }
 
                             MouseArea {
@@ -336,7 +335,7 @@ Rectangle {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             radius: Constants.controlRadius
-                            color: rootWindow.isDarkMode ? "#191919" : "#ffffff"
+                            color: Constants.editorColor
                             border.width: 1
                             border.color: configEditorView.borderColor
                             clip: true
@@ -359,8 +358,7 @@ Rectangle {
                                        * configEditorFontMetrics.averageCharacterWidth
                                        + 16
                                 visible: configEditorView.configFileAvailable
-                                color: rootWindow.isDarkMode
-                                       ? "#242424" : "#f0f0f0"
+                                color: Constants.editorGutterColor
 
                                 Rectangle {
                                     anchors.right: parent.right
@@ -425,7 +423,7 @@ Rectangle {
                                                     + rightPadding)
                                     text: configEditorView.fileContent
                                     textFormat: TextEdit.PlainText
-                                    color: rootWindow.isDarkMode ? "#eeeeee" : "#262626"
+                                    color: Constants.strongTextColor
                                     wrapMode: TextEdit.NoWrap
                                     selectByMouse: true
                                     selectByKeyboard: true
@@ -552,9 +550,8 @@ Rectangle {
                                                 font.family: configTextArea.font.family
                                                 font.bold: true
                                                 color: completionDelegate.selected
-                                                       ? "white"
-                                                       : rootWindow.isDarkMode
-                                                         ? "white" : "black"
+                                                       ? Constants.textOnAccentColor
+                                                       : Constants.plainTextColor
                                                 elide: Text.ElideRight
                                             }
 
@@ -563,7 +560,7 @@ Rectangle {
                                                 visible: text.length > 0
                                                 text: modelData.detail
                                                 color: completionDelegate.selected
-                                                       ? "#e8ecff"
+                                                       ? Constants.textOnAccentSecondaryColor
                                                        : configEditorView.secondaryTextColor
                                                 font.pixelSize: Constants.captionFontSize
                                                 elide: Text.ElideRight
@@ -582,19 +579,17 @@ Rectangle {
                                                    ? 0.96 : 1
                                             color: completionDocumentationMouseArea.containsMouse
                                                    ? completionDelegate.selected
-                                                     ? "#e8ecff"
-                                                     : rootWindow.isDarkMode
-                                                       ? "#505050" : "#d7e0ff"
+                                                     ? Constants.accentRowButtonHoverColor
+                                                     : Constants.documentationButtonHoverColor
                                                    : completionDelegate.selected
-                                                     ? "#ffffff"
-                                                   : rootWindow.isDarkMode
-                                                     ? "#404040" : "#e1e1e1"
+                                                     ? Constants.accentRowButtonColor
+                                                   : Constants.documentationButtonColor
                                             border.width: 1
                                             border.color:
                                                 completionDocumentationMouseArea.containsMouse
                                                 ? Constants.accentColor
                                                 : completionDelegate.selected
-                                                  ? "#d5dcff"
+                                                  ? Constants.accentRowButtonBorderColor
                                                   : configEditorView.borderColor
 
                                             Behavior on scale {
@@ -610,8 +605,7 @@ Rectangle {
                                                     Constants.captionFontSize
                                                 color: completionDelegate.selected
                                                        ? Constants.accentColor
-                                                       : rootWindow.isDarkMode
-                                                         ? "white" : "#303030"
+                                                       : Constants.buttonTextColor
                                             }
 
                                             MouseArea {
@@ -685,9 +679,7 @@ Rectangle {
                                     wrapMode: Text.WordWrap
                                     selectByMouse: true
                                     horizontalAlignment: Text.AlignHCenter
-                                    color: rootWindow.isDarkMode
-                                           ? "#e0e0e0"
-                                           : "#303030"
+                                    color: Constants.detailTextColor
                                 }
                             }
                         }
@@ -764,7 +756,7 @@ Rectangle {
                             SplitView.minimumWidth: 180
                             SplitView.preferredHeight: 260
                             SplitView.minimumHeight: 120
-                            color: rootWindow.isDarkMode ? "#191919" : "#ffffff"
+                            color: Constants.editorColor
                             border.width: 1
                             border.color: configEditorView.borderColor
                             radius: Constants.controlRadius
@@ -857,7 +849,7 @@ Rectangle {
                             SplitView.minimumWidth: 240
                             SplitView.fillHeight: true
                             SplitView.minimumHeight: 120
-                            color: rootWindow.isDarkMode ? "#191919" : "#ffffff"
+                            color: Constants.editorColor
                             border.width: 1
                             border.color: configEditorView.borderColor
                             radius: Constants.controlRadius

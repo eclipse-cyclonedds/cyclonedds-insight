@@ -66,7 +66,7 @@ Popup {
                 visible: errorsDialog.totalCount === 0
                 border.color: Constants.designBorderColor(rootWindow.isDarkMode)
                 border.width: 1
-                color: rootWindow.isDarkMode ? "#303030" : "#eeeeee"
+                color: Constants.dialogBoxColor
                 radius: width / 2
 
                 Label {
@@ -108,7 +108,7 @@ Popup {
 
                 border.color: Constants.designBorderColor(rootWindow.isDarkMode)
                 border.width: 1
-                color: acknowledgeAllMouse.containsMouse && enabled ? (rootWindow.isDarkMode ? "#383838" : "#e9e9e9") : "transparent"
+                color: acknowledgeAllMouse.containsMouse && enabled ? Constants.controlHoverColor : "transparent"
                 enabled: errorsDialog.activeCount > 0
                 implicitHeight: 30
                 implicitWidth: acknowledgeAllContent.implicitWidth + 18
@@ -232,7 +232,7 @@ Popup {
 
                                 Label {
                                     anchors.centerIn: parent
-                                    color: "white"
+                                    color: Constants.textOnStatusColor
                                     font.bold: true
                                     font.pixelSize: 8
                                     text: "✓"
@@ -271,7 +271,7 @@ Popup {
                             Layout.alignment: Qt.AlignTop
                             border.color: errorDelegate.acknowledged ? Constants.successColor : Constants.designBorderColor(rootWindow.isDarkMode)
                             border.width: 1
-                            color: errorDelegate.acknowledged ? (rootWindow.isDarkMode ? "#254531" : "#def4e7") : acknowledgeMouse.containsMouse ? (rootWindow.isDarkMode ? "#383838" : "#e9e9e9") : "transparent"
+                            color: errorDelegate.acknowledged ? Constants.successTintColor : acknowledgeMouse.containsMouse ? Constants.controlHoverColor : "transparent"
                             implicitHeight: 28
                             implicitWidth: acknowledgeLabel.implicitWidth + 20
                             radius: Constants.controlRadius
@@ -316,7 +316,7 @@ Popup {
                     anchors.horizontalCenter: parent.horizontalCenter
                     border.color: Constants.designBorderColor(rootWindow.isDarkMode)
                     border.width: 1
-                    color: rootWindow.isDarkMode ? "#303030" : "#eeeeee"
+                    color: Constants.dialogBoxColor
                     height: 42
                     radius: 21
                     width: 42
