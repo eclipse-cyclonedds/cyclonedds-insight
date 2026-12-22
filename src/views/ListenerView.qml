@@ -43,46 +43,6 @@ Rectangle {
         property bool readersExpanded: false
     }
 
-    component HeaderButton: Basic.Button {
-        id: headerButton
-        property string symbol: ""
-
-        implicitHeight: 28
-        leftPadding: 10
-        rightPadding: 10
-        topPadding: 0
-        bottomPadding: 0
-        hoverEnabled: true
-        opacity: enabled ? 1 : 0.45
-
-        contentItem: Row {
-            spacing: 7
-
-            NavigationIcon {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 15
-                height: 15
-                symbol: headerButton.symbol
-                iconColor: Constants.mutedForegroundColor(rootWindow.isDarkMode)
-            }
-            Label {
-                anchors.verticalCenter: parent.verticalCenter
-                text: headerButton.text
-            }
-        }
-        background: Rectangle {
-            radius: Constants.controlRadius
-            color: headerButton.down || headerButton.hovered
-                   ? (rootWindow.isDarkMode ? "#383838" : "#e9e9e9")
-                   : (rootWindow.isDarkMode ? "#292929" : "#f5f5f5")
-            border.width: 1
-            border.color: headerButton.visualFocus ? Constants.accentColor : listenerTabId.borderColor
-        }
-        HoverHandler {
-            cursorShape: Qt.PointingHandCursor
-        }
-    }
-
     component DetailValue: TextEdit {
         readOnly: true
         selectByMouse: true
@@ -119,41 +79,6 @@ Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: 30
             spacing: 9
-
-            DetailBadge {
-                kind: "listener"
-            }
-
-            Label {
-                text: qsTrId("tab.listener")
-                font.pixelSize: Constants.pageTitleFontSize
-                font.bold: true
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
-
-            HeaderButton {
-                objectName: "listenerTreeToggle"
-                // Names the view that a click leads to.
-                symbol: listenerTabId.treeView ? "text" : "tree"
-                text: listenerTabId.treeView ? qsTrId("listener.show.text") : qsTrId("listener.show.tree")
-                onClicked: listenerTabId.treeView = !listenerTabId.treeView
-            }
-
-            HeaderButton {
-                objectName: "listenerClear"
-                symbol: "delete"
-                text: qsTrId("listener.clear")
-                enabled: receiverModel.messageCount > 0
-                onClicked: receiverModel.clear()
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
 
             Rectangle {
                 id: viewModeSelector
@@ -221,6 +146,24 @@ Rectangle {
                 showToolTips: false
                 placeholderText: qsTrId("sidebar.search.enter")
                 onSearchChanged: text => receiverProxyModel.searchText = text
+            }
+
+            HeaderButton {
+                objectName: "listenerTreeToggle"
+                iconOnly: listenerTabId.width < 580
+                // Names the view that a click leads to.
+                symbol: listenerTabId.treeView ? "text" : "tree"
+                text: listenerTabId.treeView ? qsTrId("listener.show.text") : qsTrId("listener.show.tree")
+                onClicked: listenerTabId.treeView = !listenerTabId.treeView
+            }
+
+            HeaderButton {
+                objectName: "listenerClear"
+                iconOnly: listenerTabId.width < 580
+                symbol: "delete"
+                text: qsTrId("listener.clear")
+                enabled: receiverModel.messageCount > 0
+                onClicked: receiverModel.clear()
             }
 
             SidebarIconButton {
@@ -620,8 +563,9 @@ Rectangle {
                         objectName: "listenerAutoScroll"
                         text: qsTrId("listener.auto.scroll")
                         visible: !listenerTabId.followingMessages && receiverModel.messageCount > 0
-                        // Centered, so it covers neither the arrows nor the info buttons.
-                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.right: parent.right
+                        // Next to the info buttons and the scroll bar, so it covers neither.
+                        anchors.rightMargin: 56
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: 10
                         height: 28

@@ -148,8 +148,8 @@ file intact.
 Tree view and watchlist
 -----------------------
 
-The listener displays messages as a tree by default. Use Show as text
-and Show as tree at the top right to change between plain text and structured
+The listener displays messages as a tree by default. Use As text
+and As tree at the top right to change between plain text and structured
 fields. Clear removes the received messages. Messages start
 collapsed, with the topic name as the single expandable heading and the timestamp
 on the right. The leftmost column shows a global reception number across all

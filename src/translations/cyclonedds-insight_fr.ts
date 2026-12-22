@@ -1446,10 +1446,10 @@
         <translation>Importer un enregistrement/une relecture…</translation>
     </message>
     <message id="listener.show.tree">
-        <translation>Afficher en arbre</translation>
+        <translation>En arbre</translation>
     </message>
     <message id="listener.show.text">
-        <translation>Afficher en texte</translation>
+        <translation>En texte</translation>
     </message>
     <message id="listener.clear">
         <translation>Effacer</translation>
