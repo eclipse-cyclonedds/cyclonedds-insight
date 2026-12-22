@@ -53,10 +53,12 @@ Rectangle {
             return
         const statisticsExpanded = graph.statisticsExpanded
         const zoom = graph.zoomScale
+        const metric = graph.statisticsMetric
         stopGraph()
         startGraph()
         if (graph) {
             graph.setNodeScale(zoom)
+            graph.statisticsMetric = metric
             graph.statisticsExpanded = statisticsExpanded
         }
     }
@@ -82,6 +84,9 @@ Rectangle {
             sizeMode: sizeModeComboBox.currentIndex,
             idealLength: spacingSlider.value
         })
+        if (graph)
+            // After the menu that requested it has closed and returned the focus.
+            graph.speedsRequested.connect(() => Qt.callLater(speedsPopup.open))
     }
 
     function aboutToClose() {

@@ -19,6 +19,7 @@ import QtQuick.Shapes
 import org.eclipse.cyclonedds.insight
 import "qrc:/src/views"
 import "qrc:/src/views/icons"
+import "qrc:/src/views/nodes/SpeedFormat.js" as SpeedFormat
 
 Shape {
     id: edgeShape
@@ -94,7 +95,7 @@ Shape {
         }
 
         Label {
-            text: edgeShape.formatSpeed(edgeShape.uploadSpeedBytes)
+            text: SpeedFormat.format(edgeShape.uploadSpeedBytes, edgeShape.speedUnit)
             font.bold: true
             color: Constants.graphUploadColor
         }
@@ -131,7 +132,7 @@ Shape {
         }
 
         Label {
-            text: edgeShape.formatSpeed(edgeShape.downloadSpeedBytes)
+            text: SpeedFormat.format(edgeShape.downloadSpeedBytes, edgeShape.speedUnit)
             font.bold: true
             color: Constants.graphDownloadColor
         }
@@ -159,15 +160,6 @@ Shape {
 
     function updateUpBps(bps) {
         edgeShape.uploadSpeedBytes = bps;
-    }
-
-    function formatSpeed(bytesPerSecond) {
-        const units = ["B/s", "KB/s", "MB/s", "GB/s", "TB/s", "PB/s"]
-        let index = units.indexOf(speedUnit)
-        if (index < 0)
-            for (index = 0; index < units.length - 1 && bytesPerSecond >= Math.pow(1024, index + 1);)
-                ++index
-        return (bytesPerSecond / Math.pow(1024, index)).toFixed(2) + " " + units[index]
     }
 
     function enableSpeeds(enabled) {
