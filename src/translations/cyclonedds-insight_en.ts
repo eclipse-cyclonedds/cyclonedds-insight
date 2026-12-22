@@ -1799,5 +1799,8 @@
     <message id="statistics.charts.none">
         <translation>No chart is selected. Choose the charts to show under "Charts".</translation>
     </message>
+    <message id="statistics.chart.hide">
+        <translation>Hide chart</translation>
+    </message>
 </context>
 </TS>

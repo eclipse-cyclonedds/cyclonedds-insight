@@ -1799,5 +1799,8 @@
     <message id="statistics.charts.none">
         <translation>未选择图表。请在“图表”中选择要显示的图表。</translation>
     </message>
+    <message id="statistics.chart.hide">
+        <translation>隐藏图表</translation>
+    </message>
 </context>
 </TS>

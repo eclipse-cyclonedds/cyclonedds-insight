@@ -473,6 +473,14 @@ Rectangle {
                                 font.pixelSize: Constants.bodyFontSize
                             }
                             SidebarIconButton {
+                                objectName: "statisticsHide-" + name_role
+                                visible: !currentStatUnitId.maximized
+                                symbol: "eye"
+                                showToolTip: false
+                                toolTipText: qsTrId("statistics.chart.hide")
+                                onClicked: rootStatViewId.statisticModel.setChartVisible(name_role, false)
+                            }
+                            SidebarIconButton {
                                 objectName: "statisticsMaximize-" + name_role
                                 symbol: currentStatUnitId.maximized ? "restore" : "maximize"
                                 showToolTip: false

@@ -1799,5 +1799,8 @@
     <message id="statistics.charts.none">
         <translation>Aucun graphique n’est sélectionné. Choisissez-les sous « Graphiques ».</translation>
     </message>
+    <message id="statistics.chart.hide">
+        <translation>Masquer le graphique</translation>
+    </message>
 </context>
 </TS>

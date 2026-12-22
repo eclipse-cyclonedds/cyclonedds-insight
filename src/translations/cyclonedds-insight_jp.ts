@@ -1799,5 +1799,8 @@
     <message id="statistics.charts.none">
         <translation>グラフが選択されていません。「グラフ」で表示するものを選んでください。</translation>
     </message>
+    <message id="statistics.chart.hide">
+        <translation>グラフを非表示</translation>
+    </message>
 </context>
 </TS>

@@ -53,7 +53,8 @@ line in this chart only, the eye in the heading does so for all of its lines, an
 the dot changes the color in all charts. "Export CSV" saves the data of
 that chart, always in bytes.
 
-To compare charts, drag them next to each other by their title. "Charts" selects which charts are shown;
+To compare charts, drag them next to each other by their title. The eye at the top right of a chart
+hides it, "Charts" selects which charts are shown;
 the fewer there are, the more width each of them gets. Hidden charts continue to collect data. The order and
 the selection are kept after a restart, "Reset order" restores the original order.
 
