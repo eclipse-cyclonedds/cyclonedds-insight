@@ -1709,6 +1709,12 @@
     <message id="statistics.description.received_bytes">
         <translation>Nombre total d’octets reçus par un reader (hors retransmissions).</translation>
     </message>
+    <message id="statistics.description.sent_bytes_per_second">
+        <translation>Octets envoyés par seconde par un writer (hors retransmissions).</translation>
+    </message>
+    <message id="statistics.description.received_bytes_per_second">
+        <translation>Octets reçus par seconde par un reader (hors retransmissions).</translation>
+    </message>
     <message id="statistics.description.samples_per_second">
         <translation>Nombre d’échantillons écrits par seconde par un writer.</translation>
     </message>
@@ -1750,6 +1756,12 @@
     </message>
     <message id="statistics.tip.received_bytes">
         <translation>Peut dépasser sent_bytes : chaque reader compte, et un reader plein peut compter un échantillon plusieurs fois.</translation>
+    </message>
+    <message id="statistics.tip.sent_bytes_per_second">
+        <translation>Montre la charge actuelle et ses pics. La somme de tous les writers correspond à ce que produisent vos applications.</translation>
+    </message>
+    <message id="statistics.tip.received_bytes_per_second">
+        <translation>Si la valeur baisse alors que sent_bytes_per_second reste stable, des données n’arrivent plus aux readers.</translation>
     </message>
     <message id="statistics.tip.samples_per_second">
         <translation>À comparer avec la fréquence d’écriture prévue de votre application. En cas de baisse, vérifiez time_throttled.</translation>

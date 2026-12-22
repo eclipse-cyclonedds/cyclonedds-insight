@@ -160,6 +160,8 @@ Rectangle {
     readonly property var descriptions: ({
         "sent_bytes": qsTrId("statistics.description.sent_bytes"),
         "received_bytes": qsTrId("statistics.description.received_bytes"),
+        "sent_bytes_per_second": qsTrId("statistics.description.sent_bytes_per_second"),
+        "received_bytes_per_second": qsTrId("statistics.description.received_bytes_per_second"),
         "samples_per_second": qsTrId("statistics.description.samples_per_second"),
         "unread_samples": qsTrId("statistics.description.unread_samples"),
         "time_throttled": qsTrId("statistics.description.time_throttled"),
@@ -177,6 +179,8 @@ Rectangle {
     readonly property var tips: ({
         "sent_bytes": qsTrId("statistics.tip.sent_bytes"),
         "received_bytes": qsTrId("statistics.tip.received_bytes"),
+        "sent_bytes_per_second": qsTrId("statistics.tip.sent_bytes_per_second"),
+        "received_bytes_per_second": qsTrId("statistics.tip.received_bytes_per_second"),
         "samples_per_second": qsTrId("statistics.tip.samples_per_second"),
         "unread_samples": qsTrId("statistics.tip.unread_samples"),
         "time_throttled": qsTrId("statistics.tip.time_throttled"),
@@ -331,7 +335,8 @@ Rectangle {
 
                     property var lineSeriesDict: ({})
                     property bool valuesVisible: false
-                    readonly property bool inBytes: unit_name_role === "bytes"
+                    readonly property bool inBytes: unit_name_role.startsWith("bytes")
+                    readonly property string perSecond: unit_name_role === "bytes/s" ? "/s" : ""
                     property double highestValue: 0
                     readonly property int unitIndex: inBytes ? rootStatViewId.byteUnitFor(highestValue) : 0
                     readonly property double unitSize: Math.pow(1024, unitIndex)
@@ -490,7 +495,7 @@ Rectangle {
                             Label {
                                 Layout.fillWidth: true
                                 objectName: "statisticsUnit-" + name_role
-                                text: currentStatUnitId.inBytes ? rootStatViewId.byteUnits[currentStatUnitId.unitIndex]
+                                text: currentStatUnitId.inBytes ? rootStatViewId.byteUnits[currentStatUnitId.unitIndex] + currentStatUnitId.perSecond
                                                                 : unit_name_role
                                 elide: Text.ElideRight
                                 color: Constants.mutedForegroundColor(rootWindow.isDarkMode)
@@ -708,7 +713,7 @@ Rectangle {
                                 }
                                 Label {
                                     objectName: "statisticsValue-" + name_role
-                                    text: currentStatUnitId.inBytes ? rootStatViewId.formatBytes(valueRow.value)
+                                    text: currentStatUnitId.inBytes ? rootStatViewId.formatBytes(valueRow.value) + currentStatUnitId.perSecond
                                                                     : valueRow.value.toLocaleString(Qt.locale(), "f",
                                                                           Number.isInteger(valueRow.value) ? 0 : 2)
                                     opacity: valueRow.is_visible ? 1 : 0.45

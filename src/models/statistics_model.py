@@ -31,6 +31,8 @@ import time
 VALUE_UNITS = {
     "sent_bytes": "bytes",
     "received_bytes": "bytes",
+    "sent_bytes_per_second": "bytes/s",
+    "received_bytes_per_second": "bytes/s",
     "samples_per_second": "Samples/s",
     "unread_samples": "Samples",
     "time_throttled": "ms",

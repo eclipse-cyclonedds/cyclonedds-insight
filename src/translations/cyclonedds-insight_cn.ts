@@ -1709,6 +1709,12 @@
     <message id="statistics.description.received_bytes">
         <translation>reader 接收的总字节数（不含重传）。</translation>
     </message>
+    <message id="statistics.description.sent_bytes_per_second">
+        <translation>writer 每秒发送的字节数（不含重传）。</translation>
+    </message>
+    <message id="statistics.description.received_bytes_per_second">
+        <translation>reader 每秒接收的字节数（不含重传）。</translation>
+    </message>
     <message id="statistics.description.samples_per_second">
         <translation>writer 每秒写入的样本数。</translation>
     </message>
@@ -1750,6 +1756,12 @@
     </message>
     <message id="statistics.tip.received_bytes">
         <translation>可能高于 sent_bytes：每个 reader 都会计数，已满的 reader 可能重复计算同一样本。</translation>
+    </message>
+    <message id="statistics.tip.sent_bytes_per_second">
+        <translation>显示当前负载及其峰值。所有 writer 的总和就是应用程序产生的数据量。</translation>
+    </message>
+    <message id="statistics.tip.received_bytes_per_second">
+        <translation>如果该值下降而 sent_bytes_per_second 保持不变，说明数据不再到达 reader。</translation>
     </message>
     <message id="statistics.tip.samples_per_second">
         <translation>请与应用程序预期的写入频率比较。如果下降，请检查 time_throttled。</translation>

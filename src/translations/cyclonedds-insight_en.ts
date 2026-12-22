@@ -1709,6 +1709,12 @@
     <message id="statistics.description.received_bytes">
         <translation>Total number of bytes received by a reader (excluding retransmits).</translation>
     </message>
+    <message id="statistics.description.sent_bytes_per_second">
+        <translation>Bytes a writer sends per second (excluding retransmits).</translation>
+    </message>
+    <message id="statistics.description.received_bytes_per_second">
+        <translation>Bytes a reader receives per second (excluding retransmits).</translation>
+    </message>
     <message id="statistics.description.samples_per_second">
         <translation>Number of samples a writer writes per second.</translation>
     </message>
@@ -1750,6 +1756,12 @@
     </message>
     <message id="statistics.tip.received_bytes">
         <translation>Can be higher than sent_bytes: every reader counts, and a full reader can count a sample several times.</translation>
+    </message>
+    <message id="statistics.tip.sent_bytes_per_second">
+        <translation>Shows the current load and its peaks. The sum of all writers is what your applications produce.</translation>
+    </message>
+    <message id="statistics.tip.received_bytes_per_second">
+        <translation>If it drops while sent_bytes_per_second stays the same, data no longer reaches the readers.</translation>
     </message>
     <message id="statistics.tip.samples_per_second">
         <translation>Compare it with the rate your application should write at. If it drops, check time_throttled.</translation>

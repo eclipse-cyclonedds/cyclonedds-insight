@@ -80,7 +80,7 @@ def parseResponse(data, now, previous=None, previousTime=0.0):
             if "time_throttled" in writer:
                 values["time_throttled"] = writer["time_throttled"] / 1e6 # ns -> ms
             addRate("samples_per_second", key, guid, values, "seq")
-            addRate("sent_per_second", key, guid, values, "sent_bytes")
+            addRate("sent_bytes_per_second", key, guid, values, "sent_bytes")
             entries.append(MonitorEntry(key, guid, writer.get("topic", "undefined"), values))
         for reader in participant.get("readers", []):
             guid = dds_utils.normalizeGuid(reader["guid"])
@@ -89,7 +89,7 @@ def parseResponse(data, now, previous=None, previousTime=0.0):
             history = reader.get("rhc", {})
             if "n_vsamples" in history and "n_vread" in history:
                 values["unread_samples"] = history["n_vsamples"] - history["n_vread"]
-            addRate("received_per_second", key, guid, values, "received_bytes")
+            addRate("received_bytes_per_second", key, guid, values, "received_bytes")
             entries.append(MonitorEntry(key, guid, reader.get("topic", "undefined"), values))
 
     # What this process has discarded, listed by the remote writers that sent it. Every
