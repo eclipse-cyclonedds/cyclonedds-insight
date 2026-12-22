@@ -144,6 +144,72 @@ Rectangle {
                 }
 
                 HeaderButton {
+                    id: chartsButton
+                    objectName: "statisticsCharts"
+                    dropDown: true
+                    text: qsTrId("statistics.charts").arg(statisticModelId.visibleChartCount).arg(chartList.count)
+                    onClicked: chartsPopup.open()
+
+                    Popup {
+                        id: chartsPopup
+                        y: chartsButton.height + 4
+                        margins: 8
+                        padding: 10
+                        focus: true
+                        background: Rectangle {
+                            radius: Constants.cardRadius
+                            color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
+                            border.width: 1
+                            border.color: Constants.designBorderColor(rootWindow.isDarkMode)
+                        }
+                        contentItem: ColumnLayout {
+                            spacing: 8
+
+                            ListView {
+                                id: chartList
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.preferredHeight: count * 26
+                                clip: true
+                                boundsBehavior: Flickable.StopAtBounds
+                                model: statisticModelId
+                                ScrollBar.vertical: ScrollBar {}
+
+                                delegate: CheckBox {
+                                    required property string name_role
+                                    required property bool chart_visible_role
+                                    objectName: "statisticsChartVisible-" + name_role
+                                    width: ListView.view.width
+                                    height: 26
+                                    text: name_role
+                                    checked: chart_visible_role
+                                    onToggled: {
+                                        statisticModelId.setChartVisible(name_role, checked)
+                                        // The click has replaced the binding.
+                                        checked = Qt.binding(() => chart_visible_role)
+                                    }
+                                }
+                            }
+                            RowLayout {
+                                spacing: 8
+
+                                HeaderButton {
+                                    readonly property bool allVisible: statisticModelId.visibleChartCount === chartList.count
+                                    objectName: "statisticsChartsAll"
+                                    text: allVisible ? qsTrId("statistics.charts.hide.all") : qsTrId("statistics.charts.show.all")
+                                    onClicked: statisticModelId.setAllChartsVisible(!allVisible)
+                                }
+                                HeaderButton {
+                                    objectName: "statisticsChartsReset"
+                                    text: qsTrId("statistics.charts.reset")
+                                    onClicked: statisticModelId.resetChartOrder()
+                                }
+                            }
+                        }
+                    }
+                }
+
+                HeaderButton {
                     id: markerButton
                     objectName: "statisticsMarker"
                     symbol: "flag"
@@ -316,7 +382,7 @@ Rectangle {
             }
 
             ColumnLayout {
-                visible: !statisticsMainViewId.hasData
+                visible: !statisticsMainViewId.hasData || statisticModelId.visibleChartCount === 0
                 anchors.centerIn: parent
                 width: Math.min(380, Math.max(0, parent.width - 32))
                 spacing: 12
@@ -332,7 +398,8 @@ Rectangle {
                 Label {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
-                    text: statisticsMainViewId.statsRunning ? qsTrId("statistics.waiting") : qsTrId("statistics.empty")
+                    text: statisticModelId.visibleChartCount === 0 ? qsTrId("statistics.charts.none")
+                          : statisticsMainViewId.statsRunning ? qsTrId("statistics.waiting") : qsTrId("statistics.empty")
                     horizontalAlignment: Text.AlignHCenter
                     wrapMode: Text.Wrap
                     color: Constants.secondaryTextColor(rootWindow.isDarkMode)

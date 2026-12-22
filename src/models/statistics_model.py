@@ -262,12 +262,14 @@ class StatisticsModel(QAbstractTableModel):
     NameRole = Qt.UserRole + 1
     TableModelRole = Qt.UserRole + 2
     UnitNameRole = Qt.UserRole + 4
+    ChartVisibleRole = Qt.UserRole + 5
 
     def roleNames(self):
         roles = {
             self.NameRole: b'name_role',
             self.TableModelRole: b'table_model_role',
-            self.UnitNameRole: b'unit_name_role'
+            self.UnitNameRole: b'unit_name_role',
+            self.ChartVisibleRole: b'chart_visible_role'
         }
         return roles
 
@@ -291,6 +293,8 @@ class StatisticsModel(QAbstractTableModel):
         self.request_ids = []
 
         self.unitModels = {name: StatisticsUnitModel(self.pollingThread, name) for name in VALUE_UNITS}
+        self.order = list(VALUE_UNITS)
+        self.hiddenCharts = set()
 
     hasDataChanged = Signal()
 
@@ -331,7 +335,7 @@ class StatisticsModel(QAbstractTableModel):
         if row >= len(self.unitModels):
             return None
 
-        key = (list(self.unitModels.keys()))[row]
+        key = self.order[row]
         item = self.unitModels[key]
     
         if role == self.NameRole:
@@ -340,8 +344,64 @@ class StatisticsModel(QAbstractTableModel):
             return item
         elif role == self.UnitNameRole:
             return VALUE_UNITS[key]
+        elif role == self.ChartVisibleRole:
+            return key not in self.hiddenCharts
 
         return None
+
+    chartsChanged = Signal()
+
+    # Comma-separated names, so that they can be stored in the settings.
+    chartOrder = Property(str, lambda self: ",".join(self.order), notify=chartsChanged)
+    hiddenChartNames = Property(str, lambda self: ",".join(name for name in self.order if name in self.hiddenCharts),
+                                notify=chartsChanged)
+    visibleChartCount = Property(int, lambda self: len(self.order) - len(self.hiddenCharts), notify=chartsChanged)
+
+    @Slot(str, str)
+    def restoreCharts(self, order: str, hidden: str):
+        """Restores the stored charts. Unknown ones are ignored, new ones are added at the end."""
+        known = [name for name in dict.fromkeys(order.split(",")) if name in VALUE_UNITS]
+        self.beginResetModel()
+        self.order = known + [name for name in VALUE_UNITS if name not in known]
+        self.hiddenCharts = set(hidden.split(",")) & set(VALUE_UNITS)
+        self.endResetModel()
+        self.chartsChanged.emit()
+
+    @Slot(str, str)
+    def moveChart(self, name: str, target: str):
+        """Moves a chart to the place of another one."""
+        if name not in self.order or target not in self.order or name == target:
+            return
+        source_row = self.order.index(name)
+        row = self.order.index(target)
+        self.beginMoveRows(QModelIndex(), source_row, source_row, QModelIndex(), row + 1 if row > source_row else row)
+        self.order.insert(row, self.order.pop(source_row))
+        self.endMoveRows()
+        self.chartsChanged.emit()
+
+    @Slot()
+    def resetChartOrder(self):
+        for row, name in enumerate(VALUE_UNITS):
+            self.moveChart(name, self.order[row])
+
+    @Slot(str, bool)
+    def setChartVisible(self, name: str, is_visible: bool):
+        if name not in self.order:
+            return
+        if is_visible:
+            self.hiddenCharts.discard(name)
+        else:
+            self.hiddenCharts.add(name)
+        self._emitChartVisibility()
+
+    @Slot(bool)
+    def setAllChartsVisible(self, is_visible: bool):
+        self.hiddenCharts = set() if is_visible else set(self.order)
+        self._emitChartVisibility()
+
+    def _emitChartVisibility(self):
+        self.dataChanged.emit(self.index(0, 0), self.index(len(self.order) - 1, 0), [self.ChartVisibleRole])
+        self.chartsChanged.emit()
 
     def headerData(self, section, orientation, role=Qt.DisplayRole):
         if role != Qt.DisplayRole:

@@ -1784,5 +1784,20 @@
     <message id="statistics.tip.n_reliable_readers">
         <translation>如果缺少 reader，请检查其 QoS、partition 和网络。best-effort reader 不计入。</translation>
     </message>
+    <message id="statistics.charts">
+        <translation>图表：%1/%2</translation>
+    </message>
+    <message id="statistics.charts.show.all">
+        <translation>全部显示</translation>
+    </message>
+    <message id="statistics.charts.hide.all">
+        <translation>全部隐藏</translation>
+    </message>
+    <message id="statistics.charts.reset">
+        <translation>重置顺序</translation>
+    </message>
+    <message id="statistics.charts.none">
+        <translation>未选择图表。请在“图表”中选择要显示的图表。</translation>
+    </message>
 </context>
 </TS>

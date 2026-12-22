@@ -1784,5 +1784,20 @@
     <message id="statistics.tip.n_reliable_readers">
         <translation>Ontbreekt een reader, controleer dan QoS, partitie en netwerk. Best-effort-readers tellen niet mee.</translation>
     </message>
+    <message id="statistics.charts">
+        <translation>Grafieken: %1/%2</translation>
+    </message>
+    <message id="statistics.charts.show.all">
+        <translation>Alles tonen</translation>
+    </message>
+    <message id="statistics.charts.hide.all">
+        <translation>Alles verbergen</translation>
+    </message>
+    <message id="statistics.charts.reset">
+        <translation>Volgorde herstellen</translation>
+    </message>
+    <message id="statistics.charts.none">
+        <translation>Er is geen grafiek geselecteerd. Kies onder "Grafieken" welke worden getoond.</translation>
+    </message>
 </context>
 </TS>
