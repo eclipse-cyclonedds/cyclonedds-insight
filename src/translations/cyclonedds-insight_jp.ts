@@ -46,6 +46,12 @@
     <message id="tester.preset.hide">
         <translation>プリセットを非表示</translation>
     </message>
+    <message id="tester.preset.search">
+        <translation>プリセットを検索</translation>
+    </message>
+    <message id="tester.preset.search.empty">
+        <translation>一致するプリセットがありません</translation>
+    </message>
     <message id="tester.preset.unhide">
         <translation>プリセットを再表示</translation>
     </message>
@@ -557,9 +563,6 @@
     </message>
     <message id="general.resume">
         <translation>再開</translation>
-    </message>
-    <message id="general.search.placeholder">
-        <translation>検索語を入力して Enter キーを押してください...</translation>
     </message>
     <message id="general.settings">
         <translation>設定</translation>

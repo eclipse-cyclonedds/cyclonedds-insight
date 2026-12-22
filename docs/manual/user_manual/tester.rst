@@ -37,6 +37,11 @@ button to edit their messages, writers and sequences. The file format is shared
 with the Replay tab. Recording writers are hidden by default, leaving the imported
 sequence visible. Hidden writers remain available for sequence playback and editing.
 
+Opening the preset selector shows a search field above the list. The list is filtered while
+typing and shows the presets whose name contains all entered words, in any order. Select an
+entry with a click, or with the arrow keys and Enter. Escape closes the list without changing
+the selection.
+
 Use Preset actions > Hide preset to remove a preset from the selector. Enable
 Show hidden presets to include hidden entries (shown in italics), then select an
 entry and use Unhide preset to make it visible permanently. This also works if

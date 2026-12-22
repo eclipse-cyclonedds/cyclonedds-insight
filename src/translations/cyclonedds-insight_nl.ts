@@ -46,6 +46,12 @@
     <message id="tester.preset.hide">
         <translation>Preset verbergen</translation>
     </message>
+    <message id="tester.preset.search">
+        <translation>Presets zoeken</translation>
+    </message>
+    <message id="tester.preset.search.empty">
+        <translation>Geen overeenkomende presets</translation>
+    </message>
     <message id="tester.preset.unhide">
         <translation>Preset zichtbaar maken</translation>
     </message>
@@ -557,9 +563,6 @@
     </message>
     <message id="general.resume">
         <translation>Hervatten</translation>
-    </message>
-    <message id="general.search.placeholder">
-        <translation>Voer een zoekterm in en druk op "Enter" ...</translation>
     </message>
     <message id="general.settings">
         <translation>Instellingen</translation>

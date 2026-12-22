@@ -10,7 +10,7 @@
  * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
 """
 
-from PySide6.QtCore import Qt, QModelIndex, QAbstractListModel, Qt, QByteArray, QStandardPaths, QFile, QDir, QThread, Property, QSortFilterProxyModel
+from PySide6.QtCore import Qt, QModelIndex, QAbstractListModel, Qt, QByteArray, QStandardPaths, QFile, QDir, QThread, Property
 from PySide6.QtCore import QObject, Signal, Slot, qtTrId
 from loguru import logger as logging
 import os
@@ -28,6 +28,7 @@ from cyclonedds.util import duration
 import types
 from PySide6.QtQml import qmlRegisterType
 from models.data_tree_model import DataTreeModel, DataTreeNode
+from models.preset_filter_model import PresetSearchModel, PresetVisibilityModel
 from models.sequence_playback import SequencePlayback
 from utils.sequence_utils import sequence_steps
 from utils.preset_io import PresetIo, load_presets, export_presets
@@ -429,37 +430,38 @@ class WriterItem:
     def getIsStarted(self):
         return self.isStarted
 
-class PresetVisibilityModel(QSortFilterProxyModel):
-    showHiddenChanged = Signal()
 
-    def __init__(self, source):
-        super().__init__(source)
-        self._showHidden = False
-        self.setSourceModel(source)
-        self.setFilterRole(source.HiddenRole)
+class PresetItems(dict):
+    """The presets by their ID, which can also be read by row without copying all of them."""
 
-    @Property(bool, notify=showHiddenChanged)
-    def showHidden(self):
-        return self._showHidden
+    def __init__(self):
+        super().__init__()
+        self._rows = None
 
-    @showHidden.setter
-    def showHidden(self, value):
-        if self._showHidden != value:
-            self._showHidden = value
-            self.invalidateFilter()
-            self.showHiddenChanged.emit()
+    def atRow(self, row):
+        if self._rows is None:
+            self._rows = list(self.values())
+        return self._rows[row]
 
-    def filterAcceptsRow(self, row, parent):
-        return self._showHidden or not self.sourceModel().data(
-            self.sourceModel().index(row, 0, parent), self.sourceModel().HiddenRole)
+    def __setitem__(self, key, value):
+        self._rows = None
+        super().__setitem__(key, value)
 
-    @Slot(int, result=int)
-    def sourceRow(self, row):
-        return self.mapToSource(self.index(row, 0)).row()
+    def __delitem__(self, key):
+        self._rows = None
+        super().__delitem__(key)
 
-    @Slot(int, result=int)
-    def visibleRow(self, row):
-        return self.mapFromSource(self.sourceModel().index(row, 0)).row()
+    def pop(self, *args):
+        self._rows = None
+        return super().pop(*args)
+
+    def update(self, *args, **kwargs):
+        self._rows = None
+        super().update(*args, **kwargs)
+
+    def clear(self):
+        self._rows = None
+        super().clear()
 
 
 class TesterModel(QAbstractListModel):
@@ -502,9 +504,10 @@ class TesterModel(QAbstractListModel):
         self.dataModelHandler = dataModelHandler
         self.datamodelRepoModel = datamodelRepoModel
         self.createEndpointFromTesterSignal.connect(self.datamodelRepoModel.createEndpointFromTester, Qt.ConnectionType.QueuedConnection)
-        self.items = {}
+        self.items = PresetItems()
         self._excludedWriterIds = excludedWriterIds if excludedWriterIds is not None else set()
         self._visiblePresets = PresetVisibilityModel(self)
+        self._presetSearch = PresetSearchModel(self._visiblePresets, self.NameRole)
         self.threads = threads
         self.alreadyConnectedDomains = []
         self.pendingQosRequests = {}
@@ -521,6 +524,11 @@ class TesterModel(QAbstractListModel):
     @Property(QObject, constant=True)
     def visiblePresets(self):
         return self._visiblePresets
+
+    @Property(QObject, constant=True)
+    def presetSearch(self):
+        """The visible presets that match the search in the preset selection."""
+        return self._presetSearch
 
     @Slot(int, result=bool)
     def isPresetHidden(self, row):
@@ -626,8 +634,7 @@ class TesterModel(QAbstractListModel):
             return None
         row = index.row()
 
-        itemId = list(self.items.keys())[row]
-        item = self.items[itemId]
+        item = self.items.atRow(row)
 
         if role == self.HiddenRole:
             return item.hidden

@@ -46,6 +46,12 @@
     <message id="tester.preset.hide">
         <translation>Preset ausblenden</translation>
     </message>
+    <message id="tester.preset.search">
+        <translation>Presets suchen</translation>
+    </message>
+    <message id="tester.preset.search.empty">
+        <translation>Keine passenden Presets</translation>
+    </message>
     <message id="tester.preset.unhide">
         <translation>Preset einblenden</translation>
     </message>
@@ -557,9 +563,6 @@
     </message>
     <message id="general.resume">
         <translation>Fortsetzen</translation>
-    </message>
-    <message id="general.search.placeholder">
-        <translation>Suchbegriff eingeben und "Enter" drücken ...</translation>
     </message>
     <message id="general.settings">
         <translation>Einstellungen</translation>

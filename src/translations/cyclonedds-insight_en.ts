@@ -46,6 +46,12 @@
     <message id="tester.preset.hide">
         <translation>Hide preset</translation>
     </message>
+    <message id="tester.preset.search">
+        <translation>Search presets</translation>
+    </message>
+    <message id="tester.preset.search.empty">
+        <translation>No matching presets</translation>
+    </message>
     <message id="tester.preset.unhide">
         <translation>Unhide preset</translation>
     </message>
@@ -557,9 +563,6 @@
     </message>
     <message id="general.resume">
         <translation>Resume</translation>
-    </message>
-    <message id="general.search.placeholder">
-        <translation>Enter search term and press "Enter" ...</translation>
     </message>
     <message id="general.settings">
         <translation>Settings</translation>
