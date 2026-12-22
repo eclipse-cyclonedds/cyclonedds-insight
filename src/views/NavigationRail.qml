@@ -10,7 +10,6 @@
  * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
 */
 
-import QtCore
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Basic as Basic
@@ -28,7 +27,7 @@ Rectangle {
     // Index of the page shown in the main StackLayout.
     property int currentPage: 1
 
-    readonly property bool expanded: navigationSettings.expanded
+    property bool expanded: false
 
     implicitWidth: expanded ? 220 : 52
     color: Constants.headerBackgroundColor(rootWindow.isDarkMode)
@@ -38,12 +37,6 @@ Rectangle {
             duration: 140
             easing.type: Easing.OutCubic
         }
-    }
-
-    Settings {
-        id: navigationSettings
-        category: "navigation"
-        property bool expanded: false
     }
 
     // Shows only the icon, or the icon with its label while the rail is expanded.
@@ -216,7 +209,7 @@ Rectangle {
             RailButton {
                 objectName: "navigationExpand"
                 label: navigationRail.expanded ? qsTrId("navigation.collapse") : qsTrId("navigation.expand")
-                onClicked: navigationSettings.expanded = !navigationSettings.expanded
+                onClicked: navigationRail.expanded = !navigationRail.expanded
 
                 NavigationIcon {
                     x: 11

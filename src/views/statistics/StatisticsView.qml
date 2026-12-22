@@ -123,23 +123,6 @@ Rectangle {
         }
     }
 
-    Settings {
-        id: chartSettings
-        category: "statistics"
-        property string chartOrder: ""
-        property string hiddenCharts: ""
-    }
-
-    Component.onCompleted: statisticModel.restoreCharts(chartSettings.chartOrder, chartSettings.hiddenCharts)
-
-    Connections {
-        target: rootStatViewId.statisticModel
-        function onChartsChanged() {
-            chartSettings.chartOrder = rootStatViewId.statisticModel.chartOrder
-            chartSettings.hiddenCharts = rootStatViewId.statisticModel.hiddenChartNames
-        }
-    }
-
     Shortcut {
         sequence: "Escape"
         enabled: rootStatViewId.visible && rootStatViewId.maximizedChart.length > 0

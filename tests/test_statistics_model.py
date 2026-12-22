@@ -179,7 +179,7 @@ def test_every_chart_has_a_description_and_a_tip():
             assert all(f'<message id="{text}">' in catalog for catalog in catalogs)
 
 
-def test_charts_can_be_moved_hidden_and_restored():
+def test_charts_can_be_moved_and_hidden():
     model = StatisticsModel()
     tester = QAbstractItemModelTester(model)
     default = list(VALUE_UNITS)
@@ -194,14 +194,6 @@ def test_charts_can_be_moved_hidden_and_restored():
     model.setChartVisible(default[2], False)
     assert model.visibleChartCount == len(default) - 1
     assert model.data(model.index(charts().index(default[2]), 0), model.ChartVisibleRole) is False
-
-    other = StatisticsModel()
-    other.restoreCharts(model.chartOrder, model.hiddenChartNames)
-    assert (other.chartOrder, other.hiddenChartNames) == (model.chartOrder, default[2])
-    # Charts of another version are ignored, missing ones are added.
-    other.restoreCharts(f"unknown,{default[5]},{default[5]}", "unknown")
-    assert other.order == [default[5]] + default[:5] + default[6:]
-    assert other.visibleChartCount == len(default)
 
     model.resetChartOrder()
     assert charts() == default
