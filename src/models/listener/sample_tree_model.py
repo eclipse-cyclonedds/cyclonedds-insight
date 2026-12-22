@@ -62,8 +62,10 @@ class SampleTreeModel(QAbstractListModel):
 
     @payload.setter
     def payload(self, value):
+        # In the instance view new samples replace the payload of a row, which
+        # must not close the nodes the user has opened. Rows showing another
+        # message call collapseAll().
         self._payload = value
-        self._expanded.clear()
         self._rebuild()
 
     @Property(str, notify=changed)

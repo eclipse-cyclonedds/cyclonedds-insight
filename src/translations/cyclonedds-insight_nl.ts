@@ -68,9 +68,6 @@
     <message id="listener.view.instances.short">
         <translation>Instanties</translation>
     </message>
-    <message id="listener.actions">
-        <translation>Acties</translation>
-    </message>
     <message id="listener.view.log">
         <translation>Berichtenlogboek</translation>
     </message>
@@ -574,12 +571,6 @@
     <message id="listener.create.reader">
         <translation>Reader maken (Listener)</translation>
     </message>
-    <message id="listener.manage.close">
-        <translation>Readerbeheer sluiten</translation>
-    </message>
-    <message id="listener.manage.readers">
-        <translation>Readers beheren</translation>
-    </message>
     <message id="listener.preset.export">
         <translation>Listener-preset exporteren</translation>
     </message>
@@ -602,16 +593,61 @@
         <translation>Alle readers verwijderen</translation>
     </message>
     <message id="listener.readers.deselect.all">
-        <translation>Alle readers deselecteren</translation>
+        <translation>Berichten van alle readers verbergen</translation>
     </message>
     <message id="listener.readers.select.all">
-        <translation>Alle readers selecteren</translation>
+        <translation>Berichten van alle readers tonen</translation>
     </message>
     <message id="listener.readers.start.all">
         <translation>Alle readers starten</translation>
     </message>
     <message id="listener.readers.stop.all">
         <translation>Alle readers stoppen</translation>
+    </message>
+    <message id="listener.readers.title">
+        <translation>Readers</translation>
+    </message>
+    <message id="listener.readers.panel.show">
+        <translation>Readers tonen</translation>
+    </message>
+    <message id="listener.readers.panel.hide">
+        <translation>Readers verbergen</translation>
+    </message>
+    <message id="listener.readers.empty">
+        <translation>Voeg links via de datatypen een reader toe.</translation>
+    </message>
+    <message id="listener.reader.hide">
+        <translation>Berichten verbergen</translation>
+    </message>
+    <message id="listener.reader.show">
+        <translation>Berichten tonen</translation>
+    </message>
+    <message id="listener.reader.type">
+        <translation>Type</translation>
+    </message>
+    <message id="listener.reader.details.show">
+        <translation>Details tonen</translation>
+    </message>
+    <message id="listener.reader.details.hide">
+        <translation>Details verbergen</translation>
+    </message>
+    <message id="listener.domain.stop">
+        <translation>Readers in domein %1 stoppen</translation>
+    </message>
+    <message id="listener.domain.start">
+        <translation>Readers in domein %1 starten</translation>
+    </message>
+    <message id="listener.domain.hide">
+        <translation>Berichten uit domein %1 verbergen</translation>
+    </message>
+    <message id="listener.domain.show">
+        <translation>Berichten uit domein %1 tonen</translation>
+    </message>
+    <message id="listener.domain.expand">
+        <translation>Uitklappen</translation>
+    </message>
+    <message id="listener.domain.collapse">
+        <translation>Inklappen</translation>
     </message>
     <message id="listener.sample.export">
         <translation>Samplelog exporteren</translation>
@@ -1391,8 +1427,14 @@
     <message id="listener.replay.import">
         <translation>Record/Replay importeren…</translation>
     </message>
-    <message id="listener.tree">
-        <translation>Boomweergave</translation>
+    <message id="listener.show.tree">
+        <translation>Als boom tonen</translation>
+    </message>
+    <message id="listener.show.text">
+        <translation>Als tekst tonen</translation>
+    </message>
+    <message id="listener.clear">
+        <translation>Wissen</translation>
     </message>
     <message id="listener.watch.add">
         <translation>Toevoegen aan volglijst</translation>

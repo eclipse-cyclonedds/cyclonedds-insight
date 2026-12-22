@@ -68,9 +68,6 @@
     <message id="listener.view.instances.short">
         <translation>实例</translation>
     </message>
-    <message id="listener.actions">
-        <translation>操作</translation>
-    </message>
     <message id="listener.view.log">
         <translation>消息日志</translation>
     </message>
@@ -574,12 +571,6 @@
     <message id="listener.create.reader">
         <translation>创建 Reader（Listener）</translation>
     </message>
-    <message id="listener.manage.close">
-        <translation>关闭 Reader 管理</translation>
-    </message>
-    <message id="listener.manage.readers">
-        <translation>管理 Reader</translation>
-    </message>
     <message id="listener.preset.export">
         <translation>导出 Listener 预设</translation>
     </message>
@@ -602,16 +593,61 @@
         <translation>删除所有 Reader</translation>
     </message>
     <message id="listener.readers.deselect.all">
-        <translation>取消选择所有 Reader</translation>
+        <translation>隐藏所有 Reader 的消息</translation>
     </message>
     <message id="listener.readers.select.all">
-        <translation>选择所有 Reader</translation>
+        <translation>显示所有 Reader 的消息</translation>
     </message>
     <message id="listener.readers.start.all">
         <translation>启动所有 Reader</translation>
     </message>
     <message id="listener.readers.stop.all">
         <translation>停止所有 Reader</translation>
+    </message>
+    <message id="listener.readers.title">
+        <translation>Reader</translation>
+    </message>
+    <message id="listener.readers.panel.show">
+        <translation>显示 Reader</translation>
+    </message>
+    <message id="listener.readers.panel.hide">
+        <translation>隐藏 Reader</translation>
+    </message>
+    <message id="listener.readers.empty">
+        <translation>请从左侧的数据类型添加 Reader。</translation>
+    </message>
+    <message id="listener.reader.hide">
+        <translation>隐藏消息</translation>
+    </message>
+    <message id="listener.reader.show">
+        <translation>显示消息</translation>
+    </message>
+    <message id="listener.reader.type">
+        <translation>类型</translation>
+    </message>
+    <message id="listener.reader.details.show">
+        <translation>显示详情</translation>
+    </message>
+    <message id="listener.reader.details.hide">
+        <translation>隐藏详情</translation>
+    </message>
+    <message id="listener.domain.stop">
+        <translation>停止域 %1 中的 Reader</translation>
+    </message>
+    <message id="listener.domain.start">
+        <translation>启动域 %1 中的 Reader</translation>
+    </message>
+    <message id="listener.domain.hide">
+        <translation>隐藏域 %1 的消息</translation>
+    </message>
+    <message id="listener.domain.show">
+        <translation>显示域 %1 的消息</translation>
+    </message>
+    <message id="listener.domain.expand">
+        <translation>展开</translation>
+    </message>
+    <message id="listener.domain.collapse">
+        <translation>折叠</translation>
     </message>
     <message id="listener.sample.export">
         <translation>导出 Sample 日志</translation>
@@ -1391,8 +1427,14 @@
     <message id="listener.replay.import">
         <translation>导入录制/回放…</translation>
     </message>
-    <message id="listener.tree">
-        <translation>树状视图</translation>
+    <message id="listener.show.tree">
+        <translation>以树形显示</translation>
+    </message>
+    <message id="listener.show.text">
+        <translation>以文本显示</translation>
+    </message>
+    <message id="listener.clear">
+        <translation>清空</translation>
     </message>
     <message id="listener.watch.add">
         <translation>添加到监视列表</translation>

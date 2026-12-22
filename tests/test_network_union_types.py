@@ -111,6 +111,7 @@ class ReceiveDataTypeTest(unittest.TestCase):
             dataModelHandler=SimpleNamespace(addTypeFromNetwork=addTypeFromNetwork),
             operationError=SimpleNamespace(emit=errors.append),
             createEndpoint=lambda *args: created.append(args),
+            _requestedEndpoints={"m1"},
         )
         return model, errors, created
 

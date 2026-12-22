@@ -16,7 +16,8 @@ Canvas {
     id: root
 
     // Supported symbols: home, shapes, configuration, log, import, more, plus,
-    // search, close, expand, collapse.
+    // search, close, expand, collapse, chevron-down, chevron-right, play, pause,
+    // eye, eye-off, delete, tree, text.
     property string symbol: "home"
     property color iconColor: "grey"
     property real lineWidth: 1.5
@@ -123,6 +124,70 @@ Canvas {
             ctx.lineTo(13, 13)
             ctx.moveTo(13, 5)
             ctx.lineTo(5, 13)
+        } else if (root.symbol === "chevron-down") {
+            ctx.moveTo(5, 7)
+            ctx.lineTo(9, 11)
+            ctx.lineTo(13, 7)
+        } else if (root.symbol === "chevron-right") {
+            ctx.moveTo(7, 5)
+            ctx.lineTo(11, 9)
+            ctx.lineTo(7, 13)
+        } else if (root.symbol === "play") {
+            ctx.moveTo(5.5, 3.5)
+            ctx.lineTo(14, 9)
+            ctx.lineTo(5.5, 14.5)
+            ctx.closePath()
+        } else if (root.symbol === "pause") {
+            ctx.moveTo(6.2, 4)
+            ctx.lineTo(6.2, 14)
+            ctx.moveTo(11.8, 4)
+            ctx.lineTo(11.8, 14)
+        } else if (root.symbol === "eye" || root.symbol === "eye-off") {
+            ctx.moveTo(1.5, 9)
+            ctx.quadraticCurveTo(9, -0.5, 16.5, 9)
+            ctx.quadraticCurveTo(9, 18.5, 1.5, 9)
+            ctx.moveTo(11.3, 9)
+            ctx.arc(9, 9, 2.3, 0, Math.PI * 2)
+            if (root.symbol === "eye-off") {
+                ctx.moveTo(3, 15.5)
+                ctx.lineTo(15, 2.5)
+            }
+        } else if (root.symbol === "delete") {
+            ctx.moveTo(3, 4.8)
+            ctx.lineTo(15, 4.8)
+            ctx.moveTo(6.8, 4.8)
+            ctx.lineTo(6.8, 2.5)
+            ctx.lineTo(11.2, 2.5)
+            ctx.lineTo(11.2, 4.8)
+            ctx.moveTo(4.5, 4.8)
+            ctx.lineTo(5.2, 15.5)
+            ctx.lineTo(12.8, 15.5)
+            ctx.lineTo(13.5, 4.8)
+            ctx.moveTo(9, 7.8)
+            ctx.lineTo(9, 12.5)
+        } else if (root.symbol === "tree") {
+            // An expanded parent row with two indented child rows.
+            ctx.moveTo(2, 3.2)
+            ctx.lineTo(4, 5.2)
+            ctx.lineTo(6, 3.2)
+            ctx.moveTo(9, 4)
+            ctx.lineTo(16, 4)
+            ctx.moveTo(4, 8)
+            ctx.lineTo(4, 14.5)
+            ctx.lineTo(6.5, 14.5)
+            ctx.moveTo(4, 9.3)
+            ctx.lineTo(6.5, 9.3)
+            ctx.moveTo(9.5, 9.3)
+            ctx.lineTo(16, 9.3)
+            ctx.moveTo(9.5, 14.5)
+            ctx.lineTo(16, 14.5)
+        } else if (root.symbol === "text") {
+            ctx.moveTo(2.5, 4)
+            ctx.lineTo(15.5, 4)
+            ctx.moveTo(2.5, 9)
+            ctx.lineTo(15.5, 9)
+            ctx.moveTo(2.5, 14)
+            ctx.lineTo(10, 14)
         } else if (root.symbol === "expand" || root.symbol === "collapse") {
             const tip = root.symbol === "expand" ? 1 : -1
             for (const x of [6, 12]) {

@@ -68,9 +68,6 @@
     <message id="listener.view.instances.short">
         <translation>Instances</translation>
     </message>
-    <message id="listener.actions">
-        <translation>Actions</translation>
-    </message>
     <message id="listener.view.log">
         <translation>Journal des messages</translation>
     </message>
@@ -574,12 +571,6 @@
     <message id="listener.create.reader">
         <translation>Créer un Reader (Listener)</translation>
     </message>
-    <message id="listener.manage.close">
-        <translation>Fermer la gestion des Readers</translation>
-    </message>
-    <message id="listener.manage.readers">
-        <translation>Gérer les Readers</translation>
-    </message>
     <message id="listener.preset.export">
         <translation>Exporter le preset Listener</translation>
     </message>
@@ -602,16 +593,61 @@
         <translation>Supprimer tous les Readers</translation>
     </message>
     <message id="listener.readers.deselect.all">
-        <translation>Désélectionner tous les Readers</translation>
+        <translation>Masquer les messages de tous les Readers</translation>
     </message>
     <message id="listener.readers.select.all">
-        <translation>Sélectionner tous les Readers</translation>
+        <translation>Afficher les messages de tous les Readers</translation>
     </message>
     <message id="listener.readers.start.all">
         <translation>Démarrer tous les Readers</translation>
     </message>
     <message id="listener.readers.stop.all">
         <translation>Arrêter tous les Readers</translation>
+    </message>
+    <message id="listener.readers.title">
+        <translation>Readers</translation>
+    </message>
+    <message id="listener.readers.panel.show">
+        <translation>Afficher les Readers</translation>
+    </message>
+    <message id="listener.readers.panel.hide">
+        <translation>Masquer les Readers</translation>
+    </message>
+    <message id="listener.readers.empty">
+        <translation>Ajoutez un Reader depuis les types de données à gauche.</translation>
+    </message>
+    <message id="listener.reader.hide">
+        <translation>Masquer les messages</translation>
+    </message>
+    <message id="listener.reader.show">
+        <translation>Afficher les messages</translation>
+    </message>
+    <message id="listener.reader.type">
+        <translation>Type</translation>
+    </message>
+    <message id="listener.reader.details.show">
+        <translation>Afficher les détails</translation>
+    </message>
+    <message id="listener.reader.details.hide">
+        <translation>Masquer les détails</translation>
+    </message>
+    <message id="listener.domain.stop">
+        <translation>Arrêter les Readers du domaine %1</translation>
+    </message>
+    <message id="listener.domain.start">
+        <translation>Démarrer les Readers du domaine %1</translation>
+    </message>
+    <message id="listener.domain.hide">
+        <translation>Masquer les messages du domaine %1</translation>
+    </message>
+    <message id="listener.domain.show">
+        <translation>Afficher les messages du domaine %1</translation>
+    </message>
+    <message id="listener.domain.expand">
+        <translation>Développer</translation>
+    </message>
+    <message id="listener.domain.collapse">
+        <translation>Réduire</translation>
     </message>
     <message id="listener.sample.export">
         <translation>Exporter le journal des samples</translation>
@@ -1391,8 +1427,14 @@
     <message id="listener.replay.import">
         <translation>Importer un enregistrement/une relecture…</translation>
     </message>
-    <message id="listener.tree">
-        <translation>Vue arborescente</translation>
+    <message id="listener.show.tree">
+        <translation>Afficher en arbre</translation>
+    </message>
+    <message id="listener.show.text">
+        <translation>Afficher en texte</translation>
+    </message>
+    <message id="listener.clear">
+        <translation>Effacer</translation>
     </message>
     <message id="listener.watch.add">
         <translation>Ajouter à la liste de surveillance</translation>

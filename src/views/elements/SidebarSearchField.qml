@@ -20,6 +20,8 @@ import "qrc:/src/views/icons"
 Basic.TextField {
     id: control
 
+    property bool showToolTips: true
+
     signal searchChanged(string text)
 
     function reset() {
@@ -79,6 +81,7 @@ Basic.TextField {
         focusPolicy: Qt.NoFocus
         symbol: "close"
         iconSize: 14
+        showToolTip: control.showToolTips
         toolTipText: qsTrId("sidebar.search.clear")
         onClicked: control.reset()
     }

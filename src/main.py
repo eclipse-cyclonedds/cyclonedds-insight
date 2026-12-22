@@ -55,7 +55,7 @@ from models.datamodel_model.datamodel_proxy_model import DatamodelProxyModel
 from models.tester_model import TesterModel
 from models.replay_model import ReplayTabsModel
 from models.listener.listener_model import ListenerModel
-from models.listener.listener_proxy_model import ListenerProxyModel
+from models.listener.reader_group_model import ReaderGroupModel
 from models.listener.receiver_model import ReceiverModel
 from models.listener.sample_tree_model import SampleTreeModel
 from models.listener.receiver_proxy_model import ReceiverProxyModel
@@ -157,8 +157,8 @@ if __name__ == "__main__":
 
     datamodelRepoModel.newReaderSignal.connect(listenerModel.addReader)
     listenerModel.createEndpointSignal.connect(datamodelRepoModel.createEndpointFromTester)
-    listenerProxyModel = ListenerProxyModel()
-    listenerProxyModel.setSourceModel(listenerModel)
+    listenerModel.visibilityChanged.connect(receiverProxyModel.showReaderIds)
+    readerGroupModel = ReaderGroupModel(listenerModel)
 
     replayTabs = ReplayTabsModel(threads, dataModelHandler, datamodelRepoModel, presetIo=presetIo)
     testerModel = TesterModel(threads, dataModelHandler, datamodelRepoModel, presetIo=presetIo,
@@ -197,7 +197,7 @@ if __name__ == "__main__":
     engine.rootContext().setContextProperty("replayTabs", replayTabs)
     engine.rootContext().setContextProperty("presetIo", presetIo)
     engine.rootContext().setContextProperty("listenerModel", listenerModel)
-    engine.rootContext().setContextProperty("listenerProxyModel", listenerProxyModel)
+    engine.rootContext().setContextProperty("readerGroupModel", readerGroupModel)
     engine.rootContext().setContextProperty("receiverModel", receiverModel)
     engine.rootContext().setContextProperty("receiverProxyModel", receiverProxyModel)
     engine.rootContext().setContextProperty("updaterModel", updaterModel)
