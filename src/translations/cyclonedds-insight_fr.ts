@@ -345,8 +345,8 @@
     <message id="endpoint.no.partition">
         <translation>Aucune Partition</translation>
     </message>
-    <message id="endpoint.preview">
-        <translation>Aperçu</translation>
+    <message id="endpoint.own.process">
+        <translation>Ce processus</translation>
     </message>
     <message id="endpoint.qos.mismatch">
         <translation>Incompatibilité QoS</translation>
@@ -1274,12 +1274,6 @@
     </message>
 
     <!-- topic -->
-    <message id="topic.domain.id">
-        <translation>ID du domaine :</translation>
-    </message>
-    <message id="topic.name.label">
-        <translation>Nom du Topic :</translation>
-    </message>
     <message id="topic.readers">
         <translation>Readers</translation>
     </message>
