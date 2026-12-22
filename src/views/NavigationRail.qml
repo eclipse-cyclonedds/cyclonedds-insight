@@ -59,8 +59,6 @@ Rectangle {
         Layout.rightMargin: 6
         Layout.preferredHeight: 40
         symbol: ""
-        toolTipText: navigationRail.expanded ? "" : label
-        toolTipSide: "right"
         Accessible.name: label
         onActiveFocusChanged: if (visualFocus) railScroll.reveal(railButton)
         iconColor: selected
