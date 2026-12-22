@@ -333,6 +333,36 @@
     </message>
 
     <!-- endpoint -->
+    <message id="compare.start">
+        <translation>比較</translation>
+    </message>
+    <message id="compare.with">
+        <translation>比較対象を選択…</translation>
+    </message>
+    <message id="compare.title">
+        <translation>エンドポイントの比較</translation>
+    </message>
+    <message id="compare.pick.first">
+        <translation>1つ目のエンドポイントをクリック</translation>
+    </message>
+    <message id="compare.pick.second">
+        <translation>2つ目のエンドポイントをクリック</translation>
+    </message>
+    <message id="compare.only.differences">
+        <translation>差分のみ</translation>
+    </message>
+    <message id="compare.no.differences">
+        <translation>差分はありません</translation>
+    </message>
+    <message id="compare.vendor">
+        <translation>ベンダー</translation>
+    </message>
+    <message id="compare.verdict.match">
+        <translation>マッチします</translation>
+    </message>
+    <message id="compare.verdict.blocked">
+        <translation>マッチしません: %1</translation>
+    </message>
     <message id="endpoint.delete">
         <translation>エンドポイントを削除</translation>
     </message>

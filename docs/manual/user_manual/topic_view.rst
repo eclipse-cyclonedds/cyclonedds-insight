@@ -30,6 +30,18 @@ have a violet accent and a **This process** badge.
 These markers are also visible without hovering. QoS mismatch warnings remain
 visible independently of the ownership markers.
 
+Compare two endpoints
+---------------------
+
+If a reader receives no data, compare it with the writer. Select **Compare** at the top right and click the two
+endpoints, or right-click an endpoint, select **Compare with…** and click the second one. The second endpoint can
+be in another topic or domain; select it in the sidebar in between.
+
+The window tells whether the two match and, if not, which settings prevent it. The table shows the differences,
+with the causes in red on top; clear **Only differences** to see all values. Data also needs a working
+network, and a reader with durability Volatile only gets data written after the two have matched. The window shows
+the endpoints as they were when you selected them.
+
 .. image:: ../_static/images/cyclonedds-insight.png
 
 Automatic domain discovery

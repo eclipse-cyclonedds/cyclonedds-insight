@@ -553,6 +553,20 @@ SplitView {
                         })
     }
 
+    // Lives here, so it stays open when another topic is selected.
+    EndpointCompareWindow {
+        id: endpointCompareWindow
+    }
+
+    Connections {
+        target: endpointCompareModel
+        function onCompared() {
+            endpointCompareWindow.show()
+            endpointCompareWindow.raise()
+            endpointCompareWindow.requestActivate()
+        }
+    }
+
     function showTopicEndpointView(domainId, topicName) {
         showView("selection_details/TopicEndpointView.qml", {
                             domainId: domainId,

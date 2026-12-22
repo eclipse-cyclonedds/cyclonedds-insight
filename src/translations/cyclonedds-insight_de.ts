@@ -333,6 +333,36 @@
     </message>
 
     <!-- endpoint -->
+    <message id="compare.start">
+        <translation>Vergleichen</translation>
+    </message>
+    <message id="compare.with">
+        <translation>Vergleichen mit…</translation>
+    </message>
+    <message id="compare.title">
+        <translation>Endpunkte vergleichen</translation>
+    </message>
+    <message id="compare.pick.first">
+        <translation>Ersten Endpunkt anklicken</translation>
+    </message>
+    <message id="compare.pick.second">
+        <translation>Zweiten Endpunkt anklicken</translation>
+    </message>
+    <message id="compare.only.differences">
+        <translation>Nur Unterschiede</translation>
+    </message>
+    <message id="compare.no.differences">
+        <translation>Keine Unterschiede</translation>
+    </message>
+    <message id="compare.vendor">
+        <translation>Hersteller</translation>
+    </message>
+    <message id="compare.verdict.match">
+        <translation>Match</translation>
+    </message>
+    <message id="compare.verdict.blocked">
+        <translation>Kein Match: %1</translation>
+    </message>
     <message id="endpoint.delete">
         <translation>Endpunkt löschen</translation>
     </message>

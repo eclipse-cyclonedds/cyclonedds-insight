@@ -96,6 +96,13 @@ Item {
         detailWindow.visible = true
     }
 
+    readonly property bool pickedForComparison: endpointCompareModel.first.key === endpoint_key
+                                                && endpointCompareModel.first.domainId === domainId
+
+    function pickForComparison() {
+        endpointCompareModel.pick(isWriter ? writerModel : readerModel, endpoint_key)
+    }
+
     function openContextMenu() {
         refreshOwnership()
         const menu = isManagedEndpoint ? managedEndpointMenu : endpointMenu
@@ -114,6 +121,12 @@ Item {
         onTriggered: card.createEndpointRequested(4)
     }
 
+    Action {
+        id: compareAction
+        text: qsTrId("compare.with")
+        onTriggered: card.pickForComparison()
+    }
+
     Menu {
         id: endpointMenu
         objectName: "endpointContextMenu"
@@ -126,6 +139,11 @@ Item {
         MenuItem {
             objectName: "createWriterAction"
             action: createWriterAction
+        }
+
+        MenuItem {
+            objectName: "compareAction"
+            action: compareAction
         }
     }
 
@@ -142,6 +160,11 @@ Item {
         MenuItem {
             objectName: "createWriterAction"
             action: createWriterAction
+        }
+
+        MenuItem {
+            objectName: "compareAction"
+            action: compareAction
         }
 
         MenuSeparator {}
@@ -171,8 +194,10 @@ Item {
                : cardMouseArea.containsMouse
                  ? rootWindow.isDarkMode ? "#383838" : "#ededed"
                  : Constants.cardBackgroundColor(rootWindow.isDarkMode)
-        border.width: 1
-        border.color: card.endpoint_has_qos_mismatch
+        border.width: card.pickedForComparison ? 2 : 1
+        border.color: card.pickedForComparison
+                      ? Constants.accentColor
+                      : card.endpoint_has_qos_mismatch
                       ? Constants.warningColor
                       : Constants.designBorderColor(rootWindow.isDarkMode)
 
@@ -199,6 +224,8 @@ Item {
             onClicked: (mouse) => {
                 if (mouse.button === Qt.RightButton)
                     card.openContextMenu()
+                else if (endpointCompareModel.active)
+                    card.pickForComparison()
                 else
                     card.openDetails(mapToGlobal(mouse.x, mouse.y))
             }

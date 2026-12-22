@@ -333,6 +333,36 @@
     </message>
 
     <!-- endpoint -->
+    <message id="compare.start">
+        <translation>比较</translation>
+    </message>
+    <message id="compare.with">
+        <translation>与…比较</translation>
+    </message>
+    <message id="compare.title">
+        <translation>比较端点</translation>
+    </message>
+    <message id="compare.pick.first">
+        <translation>点击第一个端点</translation>
+    </message>
+    <message id="compare.pick.second">
+        <translation>点击第二个端点</translation>
+    </message>
+    <message id="compare.only.differences">
+        <translation>仅显示差异</translation>
+    </message>
+    <message id="compare.no.differences">
+        <translation>没有差异</translation>
+    </message>
+    <message id="compare.vendor">
+        <translation>供应商</translation>
+    </message>
+    <message id="compare.verdict.match">
+        <translation>匹配</translation>
+    </message>
+    <message id="compare.verdict.blocked">
+        <translation>不匹配：%1</translation>
+    </message>
     <message id="endpoint.delete">
         <translation>删除端点</translation>
     </message>

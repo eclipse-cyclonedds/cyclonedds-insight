@@ -147,6 +147,13 @@ Rectangle {
                     Layout.minimumWidth: 0
                 }
                 HeaderButton {
+                    objectName: "topicCompare"
+                    symbol: "compare"
+                    text: qsTrId("compare.start")
+                    enabled: !endpointCompareModel.active
+                    onClicked: endpointCompareModel.start()
+                }
+                HeaderButton {
                     objectName: "topicCreateReader"
                     symbol: "plus"
                     text: qsTrId("entity.reader")
@@ -159,6 +166,43 @@ Rectangle {
                     text: qsTrId("entity.writer")
                     Accessible.name: qsTrId("tester.create.writer")
                     onClicked: topicEndpointView.createEndpoint(4)
+                }
+            }
+
+            // Stays while another topic is selected, so endpoints of two topics can be compared.
+            Rectangle {
+                objectName: "compareBar"
+                visible: endpointCompareModel.active
+                Layout.fillWidth: true
+                Layout.bottomMargin: 12
+                implicitHeight: compareBarLayout.implicitHeight + 12
+                radius: Constants.controlRadius
+                color: Qt.alpha(Constants.accentColor, rootWindow.isDarkMode ? 0.3 : 0.1)
+                border.width: 1
+                border.color: Constants.accentColor
+
+                RowLayout {
+                    id: compareBarLayout
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 6
+                    spacing: 9
+
+                    Label {
+                        objectName: "compareHint"
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        wrapMode: Text.Wrap
+                        text: endpointCompareModel.first.key === undefined
+                              ? qsTrId("compare.pick.first") : qsTrId("compare.pick.second")
+                    }
+                    HeaderButton {
+                        objectName: "compareCancel"
+                        text: qsTrId("general.cancel")
+                        onClicked: endpointCompareModel.cancel()
+                    }
                 }
             }
 

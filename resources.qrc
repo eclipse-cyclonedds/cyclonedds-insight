@@ -57,6 +57,7 @@
         <file>src/views/TopicOverview.qml</file>
         <file>src/views/selection_details/TopicEndpointView.qml</file>
         <file>src/views/selection_details/EndpointCard.qml</file>
+        <file>src/views/selection_details/EndpointCompareWindow.qml</file>
         <file>src/views/selection_details/DetailBadge.qml</file>
         <file>src/views/icons/WarningTriangle.qml</file>
         <file>src/views/icons/ChevronIcon.qml</file>
