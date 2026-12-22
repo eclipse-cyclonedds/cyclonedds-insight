@@ -212,7 +212,8 @@ class MonitorPoller(QObject):
     def instance(cls):
         if cls._instance is None:
             cls._instance = MonitorPoller()
-            QCoreApplication.instance().aboutToQuit.connect(cls._instance.shutdown)
+            # Directly, because the poller belongs to its own thread, which cannot wait for itself.
+            QCoreApplication.instance().aboutToQuit.connect(cls._instance.shutdown, Qt.ConnectionType.DirectConnection)
         return cls._instance
 
     def __init__(self):

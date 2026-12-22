@@ -12,6 +12,8 @@
 
 import json
 import socket
+import subprocess
+import sys
 import threading
 import time
 
@@ -204,6 +206,28 @@ def test_a_restart_does_not_count_the_time_in_between(poller):
     waitFor(lambda: client.received)
     assert "samples_per_second" not in client.received[0]["a"]
     client.stop()
+
+
+def test_quitting_the_application_waits_for_the_running_poller():
+    # In a process of its own, because it ends the application.
+    monitor = Monitor("a", "hanging")
+    script = f"""
+import sys
+sys.path[:0] = {sys.path!r}
+from PySide6.QtCore import QCoreApplication, QTimer
+from models.monitor_poller import MonitorClient, MonitorPoller
+app = QCoreApplication([])
+client = MonitorClient(lambda entries, participants: entries)
+client.setParticipants({{"a": ({monitor.address!r},)}})
+client.start()
+QTimer.singleShot(500, app.quit)
+app.exec()
+print("finished", MonitorPoller.instance().pollingThread.isFinished())
+"""
+    result = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=20)
+    assert monitor.requests
+    assert "QThread" not in result.stderr
+    assert (result.returncode, result.stdout.strip()) == (0, "finished True"), result.stderr
 
 
 def test_retries_become_rarer():
