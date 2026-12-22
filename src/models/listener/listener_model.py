@@ -54,6 +54,9 @@ class ListenerModel(QAbstractListModel):
     createEndpointSignal = Signal(str, int, str, str, int, str, object, object)
     allCheckedChanged = Signal()
     countChanged = Signal()
+    allStoppedChanged = Signal()
+    # Reader IDs whose messages are to be shown or hidden.
+    visibilityChanged = Signal(list, bool)
 
     def __init__(self, threads, parent=None):
         super().__init__(parent)
@@ -63,6 +66,8 @@ class ListenerModel(QAbstractListModel):
         self.rowsInserted.connect(lambda *_: self.countChanged.emit())
         self.rowsRemoved.connect(lambda *_: self.countChanged.emit())
         self.modelReset.connect(self.countChanged.emit)
+        self.countChanged.connect(self.allStoppedChanged.emit)
+        self.dataChanged.connect(lambda *_: self.allStoppedChanged.emit())
 
     @Property(int, notify=countChanged)
     def count(self):
@@ -116,6 +121,16 @@ class ListenerModel(QAbstractListModel):
     @Property(bool, notify=allCheckedChanged)
     def allChecked(self):
         return bool(self.readers) and all(reader.isChecked for reader in self.readers.values())
+
+    @Property(bool, notify=allStoppedChanged)
+    def allStopped(self):
+        return bool(self.readers) and all(reader.stopped for reader in self.readers.values())
+
+    def isDomainStopped(self, domainId: int):
+        return all(reader.stopped for reader in self.readers.values() if reader.domainId == domainId)
+
+    def isDomainChecked(self, domainId: int):
+        return all(reader.isChecked for reader in self.readers.values() if reader.domainId == domainId)
 
     @Slot(int, str, result=str)
     def endpointIdForGuid(self, domainId: int, guid: str):
@@ -177,6 +192,13 @@ class ListenerModel(QAbstractListModel):
             if self.readers[key].stopped:
                 self.startReader(key)
 
+    @Slot(int, bool)
+    def setDomainStopped(self, domainId: int, stopped: bool):
+        logging.info(f"Set stopped state of readers in domain {domainId} to {stopped}")
+        for key, reader in list(self.readers.items()):
+            if reader.domainId == domainId and reader.stopped != stopped:
+                self.stopReader(key) if stopped else self.startReader(key)
+
     @Slot()
     def deleteAllReaders(self):
         logging.info(f"Delete all readers")
@@ -189,38 +211,38 @@ class ListenerModel(QAbstractListModel):
 
     @Slot(str, bool)
     def setChecked(self, _id: str, checked: bool):
-        if _id in self.readers:
-            logging.info(f"Set checked state of reader {_id} to {checked}")
-            self.readers[_id].isChecked = checked
-            row = self._row_for_id(_id)
-            index = self.index(row, 0)
-            self.dataChanged.emit(index, index, [self.IsCheckedRole])
-            self.allCheckedChanged.emit()
+        logging.info(f"Set checked state of reader {_id} to {checked}")
+        self._set_checked([_id], checked)
+
+    @Slot(int, bool)
+    def setDomainChecked(self, domainId: int, checked: bool):
+        logging.info(f"Set checked state of readers in domain {domainId} to {checked}")
+        self._set_checked([key for key, reader in self.readers.items()
+                           if reader.domainId == domainId], checked)
 
     @Slot(bool)
     def setAllChecked(self, checked: bool):
         logging.info(f"Set checked state of all readers to {checked}")
-        changed = False
-        for reader in self.readers.values():
-            if reader.isChecked != checked:
-                reader.isChecked = checked
-                changed = True
+        self._set_checked(list(self.readers), checked)
 
-        if changed:
-            first = self.index(0, 0)
-            last = self.index(self.rowCount() - 1, 0)
-            self.dataChanged.emit(first, last, [self.IsCheckedRole])
-            self.allCheckedChanged.emit()
-
-    @Slot(result=list)
-    def readerIds(self):
-        return list(self.readers.keys())
+    def _set_checked(self, ids, checked: bool):
+        changed = [key for key in ids
+                   if key in self.readers and self.readers[key].isChecked != checked]
+        if not changed:
+            return
+        for key in changed:
+            self.readers[key].isChecked = checked
+        self.dataChanged.emit(self.index(0, 0), self.index(self.rowCount() - 1, 0), [self.IsCheckedRole])
+        self.allCheckedChanged.emit()
+        self.visibilityChanged.emit(changed, checked)
 
     @Slot(str, int, str, str, object)
     def addReader(self, id: str, domainId, topic_name, topic_type: str, qos):
         logging.info("AddReader to ListenerModel")
         if id in self.readers:
-            self.readers[id] = ReaderData(id, domainId, topic_name, topic_type, qos, False, True)
+            # Restarting a reader keeps its messages hidden.
+            checked = self.readers[id].isChecked
+            self.readers[id] = ReaderData(id, domainId, topic_name, topic_type, qos, False, checked)
             row = self._row_for_id(id)
             index = self.index(row, 0)
             self.dataChanged.emit(index, index, [

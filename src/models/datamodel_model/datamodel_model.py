@@ -45,6 +45,8 @@ class DatamodelModel(QAbstractListModel):
     qosProviderError = Signal(str)
     operationError = Signal(str)
     endpointFailed = Signal(str, str)
+    # A reader or writer requested in the create dialog is ready.
+    requestedEndpointCreated = Signal(bool, arguments=["isWriter"])
 
     def __init__(self, threads, dataModelHandler, parent=typing.Optional[QObject]) -> None:
         super().__init__()
@@ -61,6 +63,7 @@ class DatamodelModel(QAbstractListModel):
         self.threads = threads
         self.readerRequests = {}
         self.pendingEndpoints = {}
+        self._requestedEndpoints = set()
 
     def data(self, index: QModelIndex, role: int = Qt.DisplayRole) -> typing.Any:
         if not index.isValid():
@@ -158,6 +161,7 @@ class DatamodelModel(QAbstractListModel):
         entityType = EntityType(entityTypeInteger)
 
         id = "m" + str(uuid.uuid4()).replace("-", "_")
+        self._requestedEndpoints.add(id)
         self.handleEndpointCreation(id, domain_id, topic_name, topic_type, qos, entityType)
 
     @Slot(int, str, str, int, str, str, result=bool)
@@ -170,6 +174,7 @@ class DatamodelModel(QAbstractListModel):
                 file_path, profile_key, entityType
             )
             endpointId = "m" + str(uuid.uuid4()).replace("-", "_")
+            self._requestedEndpoints.add(endpointId)
             self.handleEndpointCreation(
                 endpointId, domain_id, topic_name, topic_type, qos, entityType
             )
@@ -263,6 +268,7 @@ class DatamodelModel(QAbstractListModel):
 
         (_id, domain_id, topic_type, topic_name, qos, entityType) = request
         if dataType is None:
+            self._requestedEndpoints.discard(_id)
             message = f"Failed to retrieve datatype '{topic_type}' from the network."
             logging.error(message)
             self.operationError.emit(message)
@@ -272,6 +278,7 @@ class DatamodelModel(QAbstractListModel):
             self.dataModelHandler.addTypeFromNetwork(topic_type, dataType)
             self.createEndpoint(_id, domain_id, topic_name, dataType, qos, entityType, topic_type)
         except Exception as error:
+            self._requestedEndpoints.discard(_id)
             message = f"Failed to create endpoint '{topic_name}' for datatype '{topic_type}': {error}"
             logging.exception(message)
             self.operationError.emit(message)
@@ -312,11 +319,16 @@ class DatamodelModel(QAbstractListModel):
         if entityType == EntityType.READER:
             self.newReaderSignal.emit(id, domainId, topicName, topic_type, qosDict)
 
+        if id in self._requestedEndpoints:
+            self._requestedEndpoints.discard(id)
+            self.requestedEndpointCreated.emit(entityType == EntityType.WRITER)
+
         logging.debug("add endpoint ... DONE")
 
     @Slot(str, str)
     def endpointCreationFailed(self, id, message):
         self.pendingEndpoints.pop(id, None)
+        self._requestedEndpoints.discard(id)
         self.endpointFailed.emit(id, message)
         self.operationError.emit(message)
 

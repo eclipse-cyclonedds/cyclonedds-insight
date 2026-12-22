@@ -68,9 +68,6 @@
     <message id="listener.view.instances.short">
         <translation>Instanzen</translation>
     </message>
-    <message id="listener.actions">
-        <translation>Aktionen</translation>
-    </message>
     <message id="listener.view.log">
         <translation>Nachrichtenprotokoll</translation>
     </message>
@@ -574,12 +571,6 @@
     <message id="listener.create.reader">
         <translation>Reader erstellen (Listener)</translation>
     </message>
-    <message id="listener.manage.close">
-        <translation>Reader-Verwaltung schließen</translation>
-    </message>
-    <message id="listener.manage.readers">
-        <translation>Reader verwalten</translation>
-    </message>
     <message id="listener.preset.export">
         <translation>Listener-Voreinstellung exportieren</translation>
     </message>
@@ -602,16 +593,61 @@
         <translation>Alle Reader löschen</translation>
     </message>
     <message id="listener.readers.deselect.all">
-        <translation>Alle Reader abwählen</translation>
+        <translation>Nachrichten aller Reader ausblenden</translation>
     </message>
     <message id="listener.readers.select.all">
-        <translation>Alle Reader auswählen</translation>
+        <translation>Nachrichten aller Reader anzeigen</translation>
     </message>
     <message id="listener.readers.start.all">
         <translation>Alle Reader starten</translation>
     </message>
     <message id="listener.readers.stop.all">
         <translation>Alle Reader stoppen</translation>
+    </message>
+    <message id="listener.readers.title">
+        <translation>Reader</translation>
+    </message>
+    <message id="listener.readers.panel.show">
+        <translation>Reader anzeigen</translation>
+    </message>
+    <message id="listener.readers.panel.hide">
+        <translation>Reader ausblenden</translation>
+    </message>
+    <message id="listener.readers.empty">
+        <translation>Lege links über die Datentypen einen Reader an.</translation>
+    </message>
+    <message id="listener.reader.hide">
+        <translation>Nachrichten ausblenden</translation>
+    </message>
+    <message id="listener.reader.show">
+        <translation>Nachrichten anzeigen</translation>
+    </message>
+    <message id="listener.reader.type">
+        <translation>Typ</translation>
+    </message>
+    <message id="listener.reader.details.show">
+        <translation>Details anzeigen</translation>
+    </message>
+    <message id="listener.reader.details.hide">
+        <translation>Details ausblenden</translation>
+    </message>
+    <message id="listener.domain.stop">
+        <translation>Reader in Domain %1 stoppen</translation>
+    </message>
+    <message id="listener.domain.start">
+        <translation>Reader in Domain %1 starten</translation>
+    </message>
+    <message id="listener.domain.hide">
+        <translation>Nachrichten aus Domain %1 ausblenden</translation>
+    </message>
+    <message id="listener.domain.show">
+        <translation>Nachrichten aus Domain %1 anzeigen</translation>
+    </message>
+    <message id="listener.domain.expand">
+        <translation>Ausklappen</translation>
+    </message>
+    <message id="listener.domain.collapse">
+        <translation>Einklappen</translation>
     </message>
     <message id="listener.sample.export">
         <translation>Sample-Protokoll exportieren</translation>
@@ -1391,8 +1427,14 @@
     <message id="listener.replay.import">
         <translation>Record/Replay importieren…</translation>
     </message>
-    <message id="listener.tree">
-        <translation>Baumansicht</translation>
+    <message id="listener.show.tree">
+        <translation>Als Baum anzeigen</translation>
+    </message>
+    <message id="listener.show.text">
+        <translation>Als Text anzeigen</translation>
+    </message>
+    <message id="listener.clear">
+        <translation>Leeren</translation>
     </message>
     <message id="listener.watch.add">
         <translation>Zur Watchliste hinzufügen</translation>

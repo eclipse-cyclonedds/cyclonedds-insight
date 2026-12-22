@@ -19,10 +19,12 @@ SidebarActionButton {
     id: control
 
     property string symbol: "more"
+    // Also the name for assistive technologies, even without a tooltip.
     property string toolTipText: ""
+    property bool showToolTip: true
     property color iconColor: Constants.mutedForegroundColor(isDarkMode)
     property real iconSize: 16
-    // Where the tooltip appears: top, right or bottom.
+    // Where the tooltip appears: top or bottom.
     property string toolTipSide: "top"
 
     isDarkMode: rootWindow.isDarkMode
@@ -40,11 +42,10 @@ SidebarActionButton {
 
     ToolTip {
         id: buttonToolTip
-        x: control.toolTipSide === "right" ? control.width + 6 : (control.width - width) / 2
-        y: control.toolTipSide === "right" ? (control.height - height) / 2
-           : control.toolTipSide === "bottom" ? control.height + 4 : -height - 3
+        x: (control.width - width) / 2
+        y: control.toolTipSide === "bottom" ? control.height + 4 : -height - 3
         visible: control.hovered && !control.down && !control.highlighted
-                 && control.toolTipText.length > 0
+                 && control.showToolTip && control.toolTipText.length > 0
         delay: 500
         text: control.toolTipText
         contentItem: Label {

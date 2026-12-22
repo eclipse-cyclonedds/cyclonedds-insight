@@ -68,9 +68,6 @@
     <message id="listener.view.instances.short">
         <translation>Instances</translation>
     </message>
-    <message id="listener.actions">
-        <translation>Actions</translation>
-    </message>
     <message id="listener.view.log">
         <translation>Message log</translation>
     </message>
@@ -574,12 +571,6 @@
     <message id="listener.create.reader">
         <translation>Create Reader (Listener)</translation>
     </message>
-    <message id="listener.manage.close">
-        <translation>Close reader management</translation>
-    </message>
-    <message id="listener.manage.readers">
-        <translation>Manage Readers</translation>
-    </message>
     <message id="listener.preset.export">
         <translation>Export Listener Preset</translation>
     </message>
@@ -602,16 +593,61 @@
         <translation>Delete all readers</translation>
     </message>
     <message id="listener.readers.deselect.all">
-        <translation>Deselect all readers</translation>
+        <translation>Hide messages of all readers</translation>
     </message>
     <message id="listener.readers.select.all">
-        <translation>Select all readers</translation>
+        <translation>Show messages of all readers</translation>
     </message>
     <message id="listener.readers.start.all">
         <translation>Start all readers</translation>
     </message>
     <message id="listener.readers.stop.all">
         <translation>Stop all readers</translation>
+    </message>
+    <message id="listener.readers.title">
+        <translation>Readers</translation>
+    </message>
+    <message id="listener.readers.panel.show">
+        <translation>Show readers</translation>
+    </message>
+    <message id="listener.readers.panel.hide">
+        <translation>Hide readers</translation>
+    </message>
+    <message id="listener.readers.empty">
+        <translation>Add a reader from the data types on the left.</translation>
+    </message>
+    <message id="listener.reader.hide">
+        <translation>Hide messages</translation>
+    </message>
+    <message id="listener.reader.show">
+        <translation>Show messages</translation>
+    </message>
+    <message id="listener.reader.type">
+        <translation>Type</translation>
+    </message>
+    <message id="listener.reader.details.show">
+        <translation>Show details</translation>
+    </message>
+    <message id="listener.reader.details.hide">
+        <translation>Hide details</translation>
+    </message>
+    <message id="listener.domain.stop">
+        <translation>Stop readers in domain %1</translation>
+    </message>
+    <message id="listener.domain.start">
+        <translation>Start readers in domain %1</translation>
+    </message>
+    <message id="listener.domain.hide">
+        <translation>Hide messages from domain %1</translation>
+    </message>
+    <message id="listener.domain.show">
+        <translation>Show messages from domain %1</translation>
+    </message>
+    <message id="listener.domain.expand">
+        <translation>Expand</translation>
+    </message>
+    <message id="listener.domain.collapse">
+        <translation>Collapse</translation>
     </message>
     <message id="listener.sample.export">
         <translation>Export Sample Log</translation>
@@ -1391,8 +1427,14 @@
     <message id="listener.replay.import">
         <translation>Import Record/Replay…</translation>
     </message>
-    <message id="listener.tree">
-        <translation>Tree view</translation>
+    <message id="listener.show.tree">
+        <translation>Show as tree</translation>
+    </message>
+    <message id="listener.show.text">
+        <translation>Show as text</translation>
+    </message>
+    <message id="listener.clear">
+        <translation>Clear</translation>
     </message>
     <message id="listener.watch.add">
         <translation>Add to watchlist</translation>

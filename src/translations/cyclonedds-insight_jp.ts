@@ -68,9 +68,6 @@
     <message id="listener.view.instances.short">
         <translation>インスタンス</translation>
     </message>
-    <message id="listener.actions">
-        <translation>操作</translation>
-    </message>
     <message id="listener.view.log">
         <translation>メッセージログ</translation>
     </message>
@@ -574,12 +571,6 @@
     <message id="listener.create.reader">
         <translation>Reader を作成（Listener）</translation>
     </message>
-    <message id="listener.manage.close">
-        <translation>Reader 管理を閉じる</translation>
-    </message>
-    <message id="listener.manage.readers">
-        <translation>Reader を管理</translation>
-    </message>
     <message id="listener.preset.export">
         <translation>Listener プリセットをエクスポート</translation>
     </message>
@@ -602,16 +593,61 @@
         <translation>すべての Reader を削除</translation>
     </message>
     <message id="listener.readers.deselect.all">
-        <translation>すべての Reader の選択を解除</translation>
+        <translation>すべての Reader のメッセージを非表示</translation>
     </message>
     <message id="listener.readers.select.all">
-        <translation>すべての Reader を選択</translation>
+        <translation>すべての Reader のメッセージを表示</translation>
     </message>
     <message id="listener.readers.start.all">
         <translation>すべての Reader を開始</translation>
     </message>
     <message id="listener.readers.stop.all">
         <translation>すべての Reader を停止</translation>
+    </message>
+    <message id="listener.readers.title">
+        <translation>Reader</translation>
+    </message>
+    <message id="listener.readers.panel.show">
+        <translation>Reader を表示</translation>
+    </message>
+    <message id="listener.readers.panel.hide">
+        <translation>Reader を非表示</translation>
+    </message>
+    <message id="listener.readers.empty">
+        <translation>左側のデータ型から Reader を追加してください。</translation>
+    </message>
+    <message id="listener.reader.hide">
+        <translation>メッセージを非表示</translation>
+    </message>
+    <message id="listener.reader.show">
+        <translation>メッセージを表示</translation>
+    </message>
+    <message id="listener.reader.type">
+        <translation>型</translation>
+    </message>
+    <message id="listener.reader.details.show">
+        <translation>詳細を表示</translation>
+    </message>
+    <message id="listener.reader.details.hide">
+        <translation>詳細を非表示</translation>
+    </message>
+    <message id="listener.domain.stop">
+        <translation>ドメイン %1 の Reader を停止</translation>
+    </message>
+    <message id="listener.domain.start">
+        <translation>ドメイン %1 の Reader を開始</translation>
+    </message>
+    <message id="listener.domain.hide">
+        <translation>ドメイン %1 のメッセージを非表示</translation>
+    </message>
+    <message id="listener.domain.show">
+        <translation>ドメイン %1 のメッセージを表示</translation>
+    </message>
+    <message id="listener.domain.expand">
+        <translation>展開</translation>
+    </message>
+    <message id="listener.domain.collapse">
+        <translation>折りたたむ</translation>
     </message>
     <message id="listener.sample.export">
         <translation>Sample ログをエクスポート</translation>
@@ -1391,8 +1427,14 @@
     <message id="listener.replay.import">
         <translation>記録／リプレイをインポート…</translation>
     </message>
-    <message id="listener.tree">
-        <translation>ツリー表示</translation>
+    <message id="listener.show.tree">
+        <translation>ツリーで表示</translation>
+    </message>
+    <message id="listener.show.text">
+        <translation>テキストで表示</translation>
+    </message>
+    <message id="listener.clear">
+        <translation>消去</translation>
     </message>
     <message id="listener.watch.add">
         <translation>ウォッチリストに追加</translation>

@@ -768,6 +768,15 @@ SplitView {
         Qt.callLater(function() { tabFlickable.revealTab(2) })
     }
 
+    function showListener() {
+        bar.currentIndex = 3
+        if (multiViewEnabled) {
+            setSplitViewSelected(3, true)
+            resetSplitViewWidths()
+        }
+        Qt.callLater(function() { tabFlickable.revealTab(3) })
+    }
+
     function activateView(index) {
         if (multiViewEnabled) {
             toggleSplitView(index)

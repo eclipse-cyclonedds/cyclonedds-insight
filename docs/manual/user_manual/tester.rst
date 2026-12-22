@@ -18,8 +18,8 @@ The tester can be used to simulate DDS data flow in the system.
 General
 -------
 
-1. In the main view select the "Tester" tab
-2. From the data model list on the left select the desired topic and create a writer
+1. From the data model list on the left select the desired topic and create a writer
+2. The "Tester" tab opens with the new writer selected as soon as it is ready
 3. Enter the data to be sent and press "write"
 
 .. image:: ../_static/images/tester.png

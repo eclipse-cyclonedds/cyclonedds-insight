@@ -18,8 +18,8 @@ The listener feature in |var-project| allows you to monitor and log specific eve
 General
 -------
 
-1. In the main view select the "Listener" tab
-2. From the data model list on the left select the desired topic and create a reader
+1. From the data model list on the left select the desired topic and create a reader
+2. The "Listener" tab opens as soon as the reader is ready
 3. Monitor incoming data and events in real-time
 
 .. image:: ../_static/images/listener.png
@@ -27,7 +27,7 @@ General
 Sample views
 ------------
 
-Use the view selector next to "Clear" to switch between "Message log" (every
+Use the view selector to switch between "Message log" (every
 received sample) and "Latest per instance" (one row per DDS instance per reader).
 In the instance view, samples with the same DDS key update the existing row,
 including its timestamp and sample information. Topics without keys have one
@@ -43,14 +43,30 @@ Searching messages
 Enter text in the search field next to the view selector and press Enter to
 filter message contents. Matching is case-insensitive and works in both views,
 together with the reader selection. Incoming samples and instance updates are
-checked against the applied search. Empty the field and press Enter to remove
-the filter. Searching does not change the stored log or sample export.
+checked against the applied search. Press Escape or the clear button in
+the field to remove the filter. Searching does not change the stored log or sample export.
+
+Managing readers
+----------------
+
+Click the strip on the right of the listener to open the reader panel, and the
+arrows at its top to collapse it again. The application remembers this choice.
+Readers are grouped by domain; the arrow next to a domain expands or collapses
+its group. A reader is listed under the name of its topic, with the topic type
+below. The arrow next to a reader shows its details. Point at QoS there
+to read its complete QoS, or click it to open the QoS in a window. To find a reader, enter part of its topic
+name or type and press Enter.
+
+The buttons of a reader stop or start it, hide or show its messages, and delete
+it. A green dot marks a running reader, a yellow dot a stopped one. The buttons
+of a domain act on all its readers, and those at the top on all readers, also on
+readers that the search does not list. Hidden messages remain in the log.
 
 Presets
 -------
 
 To quickly set up listeners for common scenarios, presets can be used to create multiple readers with predefined configurations.
-The listener-preset import/export entries form a separate section in Actions,
+The listener-preset import/export entries form a separate section in the ⋯ menu,
 separated from log and replay operations by a divider. Listener presets contain
 reader configuration without message data; log and replay exports contain the
 received messages.
@@ -60,7 +76,7 @@ Recording and replay
 --------------------
 
 Received data samples and Dispose notifications are automatically available for
-replay export. Use Actions → Export Record/Replay to save the listener history as JSON. There
+replay export. Use ⋯ → Export Record/Replay to save the listener history as JSON. There
 is no separate recording mode. Clearing the listener also clears the history
 available for replay. Changing views, searching, or hiding readers does not
 change the stored history. Dispose events retain their keys and are replayed as
@@ -132,9 +148,9 @@ file intact.
 Tree view and watchlist
 -----------------------
 
-The listener displays messages as a tree by default. Use the tree button to the
-left of Actions to switch between structured fields and plain text. The adjacent
-Clear button clears the received messages. Messages start
+The listener displays messages as a tree by default. Use Show as text
+and Show as tree at the top right to change between plain text and structured
+fields. Clear removes the received messages. Messages start
 collapsed, with the topic name as the single expandable heading and the timestamp
 on the right. The leftmost column shows a global reception number across all
 readers and topics, which is preserved when filtering or switching views. The
@@ -143,15 +159,16 @@ reception number. Timestamps stay in the right column in both text and tree mode
 Disposed samples use the same tree display as regular messages, showing all
 field values provided by the returned sample object. The message details include the reception
 domain, which remains available after its reader is deleted.
-The list follows new messages automatically. Scrolling, expanding a field,
+The list follows new messages automatically and waits while the pointer is over
+it. Scrolling, expanding a field,
 opening its context menu or selecting a value pauses automatic scrolling so the
 message remains available for inspection. Use the Auto scroll button to resume.
 Fields follow their datatype definition order, as in the Tester, including
 nested structures and array elements. Enum values show their symbolic name and
 numeric value, including in watched fields. Fields are indented below the heading. Click a node's name or its arrow to expand individual nodes, or press
 and hold any arrow to expand the entire message, including nested objects,
-sequences and arrays. Expansion is local to the displayed message and resets
-when it is replaced by a new sample. Right-click a field name or value to add it to the watchlist. Watched labels and values are
+sequences and arrays. Expansion is local to the displayed message. In the
+instance view it is kept when a new sample updates the row. Right-click a field name or value to add it to the watchlist. Watched labels and values are
 bold and green. Watched fields stay pinned below the message heading with their
 full field paths and a fixed indentation, independently of expanded tree nodes.
 In text mode the watchlist is hidden; switching back restores it without
@@ -162,5 +179,5 @@ watch without removing the other fields. Watches apply to
 other messages from the same reader, topic and datatype, including subsequent
 instance updates. Watched fields appear automatically in every matching message,
 while tree view is enabled. Text mode hides the watchlist without clearing it. Adding or removing watches does not change
-which nodes of any message are expanded. Use Clear watchlist in a field's right-click menu or Actions → Clear watchlist
+which nodes of any message are expanded. Use Clear watchlist in a field's right-click menu or ⋯ → Clear watchlist
 to remove all watches.

@@ -286,6 +286,13 @@ ApplicationWindow {
         function onIsLoadingSignal(loading) {
             rootWindow.dataModelLoading = loading
         }
+        function onRequestedEndpointCreated(isWriter) {
+            layout.currentIndex = 1
+            if (isWriter)
+                overviewId.showTester(testerModel.count - 1)
+            else
+                overviewId.showListener()
+        }
         function onOperationError(message) {
             rootWindow.showOperationError(message)
         }
