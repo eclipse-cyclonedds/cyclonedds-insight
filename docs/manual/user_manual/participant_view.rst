@@ -16,7 +16,7 @@ Participant View
 You can see participants and their related hostname, process-name and pid.
 Tree organized by Domain/hostname/process:pid/participant-key.
 
-1. Select participant view from the dropdown in the top left
+1. Select "Participants" in the top left
 
 .. image:: ../_static/images/participant_view_dropdown.png
 

@@ -19,7 +19,7 @@ it provides a high level overview of involved hosts, domains and applications.
 1. Navigate to topic view on the left sidebar
 2. Click on the desired domain
 3. Click the "Details" tab in the main window
-4. In the "Node View" section, click "Show"
+4. In the "Node View" section, click "Start"
     - Optionally enable "Show all domains" to visualize all domains at once
     - Optionally enable "Hide self" to hide the |var-project| application node
     - Optionally enable "Show Speeds" to visualize data flow speeds between nodes
