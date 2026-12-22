@@ -31,7 +31,10 @@ Controls
 - "Speeds" contains "Show Speeds", which displays the sent and received data rates between the nodes, as
   well as their unit and update interval. The speeds are only available for Cyclone DDS endpoints which
   have enabled Internal/MonitorPort
-- "Statistics" opens a panel that compares the nodes by participants, endpoints and topics
+- "Statistics" opens a panel that compares the nodes by participants, endpoints and topics. With "Show
+  Speeds" it also shows the sent and received data rates of each node. Select "Sent" or "Received" to list
+  the nodes with the highest data rate first. Clicking a node opens the panel
+  at this node
 - The buttons in the lower right corner change the zoom, and "Fit" shows the whole graph
 
 Click a node to highlight its connections. Right-click a node to hide it. As long as nodes are hidden,

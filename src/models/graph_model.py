@@ -117,14 +117,19 @@ class GraphStatisticThread(QThread):
         for domain_id in sent_bytes:
             bps_sent[domain_id] = {}
             for nodeKey in sent_bytes[domain_id]:
-                prev = self.last_sent_bytes.get(domain_id, {}).get(nodeKey, 0)
+                # The first value of a process is its total, not a speed.
+                prev = self.last_sent_bytes.get(domain_id, {}).get(nodeKey)
+                if prev is None:
+                    continue
                 curr = sent_bytes[domain_id][nodeKey]
                 bps_sent[domain_id][nodeKey] = max(0, (curr - prev)) / elapsed if elapsed > 0 else 0
 
         for domain_id in received_bytes:
             bps_received[domain_id] = {}
             for nodeKey in received_bytes[domain_id]:
-                prev = self.last_received_bytes.get(domain_id, {}).get(nodeKey, 0)
+                prev = self.last_received_bytes.get(domain_id, {}).get(nodeKey)
+                if prev is None:
+                    continue
                 curr = received_bytes[domain_id][nodeKey]
                 bps_received[domain_id][nodeKey] = max(0, (curr - prev)) / elapsed if elapsed > 0 else 0
 
@@ -147,9 +152,10 @@ class GraphStatisticThread(QThread):
         while self.running:
             if not self.paused and time.monotonic() - start_time >= self.pollIntervalSeconds:
                 with self.mutex:
-                    self.pollData()
                     if self.dgbPortChangeRequest:
                         self.dgbPorts = self.dgbPortsRequest.copy()
+                        self.dgbPortChangeRequest = False
+                    self.pollData()
 
                 start_time = time.monotonic()  # reset the timer
             else:
@@ -175,6 +181,7 @@ class GraphModel(QAbstractItemModel):
     updateEdgeSignal = Signal(str, str, str, float)
     nodeStatisticsSignal = Signal(str, int, int, int, float, float)
     nodeStatisticsUpdated = Signal()
+    nodeSpeedsUpdated = Signal()
 
     def __init__(self, parent=None):
         super(GraphModel, self).__init__(parent)
@@ -188,6 +195,12 @@ class GraphModel(QAbstractItemModel):
         self.endpoints = {}
         self.participantNodes = {}
         self.nodeStatistics = {}
+        self.speeds = {} # node key, domain -> sent, received
+        # The speeds of all processes arrive one after another.
+        self.speedsTimer = QTimer(self)
+        self.speedsTimer.setSingleShot(True)
+        self.speedsTimer.setInterval(50)
+        self.speedsTimer.timeout.connect(self.publishSpeeds)
         self.statisticsTimer = QTimer(self)
         self.statisticsTimer.setSingleShot(True)
         self.statisticsTimer.setInterval(100)
@@ -236,6 +249,7 @@ class GraphModel(QAbstractItemModel):
         self.endpoints = {}
         self.participantNodes = {}
         self.nodeStatistics = {}
+        self.speeds = {}
         self.appNames = {}
         self.domainIds = {}
         self.currentRequestId = str(uuid.uuid4())
@@ -459,12 +473,38 @@ class GraphModel(QAbstractItemModel):
             self.nodeStatisticsSignal.emit(key, *values, 1 + 0.85 * participantRatio, 1 + 0.85 * combined)
         self.nodeStatistics = metrics
         self.nodeStatisticsUpdated.emit()
+        self.publishSpeeds()
+
+    @Slot()
+    def publishSpeeds(self):
+        # Without the processes that have left a domain.
+        self.speeds = {key: speeds for key, speeds in self.speeds.items()
+                       if self.appNames.get(key[0], {}).get(key[1])}
+        self.nodeSpeedsUpdated.emit()
+
+    @Slot(result="QVariantMap")
+    def nodeSpeeds(self):
+        """The sent and received bytes per second of each process, and of all processes of a domain."""
+        result = {}
+        for (nodeKey, domain), speeds in self.speeds.items():
+            for key in (nodeKey, f"Domain {domain}"):
+                total = result.setdefault(key, {"sent": 0.0, "received": 0.0})
+                total["sent"] += speeds[0]
+                total["received"] += speeds[1]
+        return result
 
     @Slot(int, result=list)
     def nodeStatisticsRows(self, metric):
-        if metric not in (0, 1, 2, 3):
+        if metric not in (0, 1, 2, 3, 4, 5):
             return []
-        rows = [{"key": key, "value": sum(values) if metric == 3 else values[metric],
+        speeds = self.nodeSpeeds() if metric > 3 else {}
+
+        def value(key, values):
+            if metric > 3: # Nodes without a speed are the last ones.
+                return speeds[key]["sent" if metric == 4 else "received"] if key in speeds else -1.0
+            return sum(values) if metric == 3 else values[metric]
+
+        rows = [{"key": key, "value": value(key, values),
                  "participants": values[0], "topics": values[1], "endpoints": values[2]}
                 for key, values in self.nodeStatistics.items()]
         return sorted(rows, key=lambda row: (-row["value"], row["key"].casefold()))
@@ -473,6 +513,11 @@ class GraphModel(QAbstractItemModel):
     def onGraphStatisticsData(self, domain_id: int, nodeKey: str, t: str, bps: float):
         logging.debug(f"GraphModel: onGraphStatisticsData domain_id: {domain_id}, nodeKey: {nodeKey}, bps: {bps}")
         self.updateEdgeSignal.emit(f"Domain {domain_id}", nodeKey, t, bps)
+        if self.graphStatistics.running:
+            sent, received = self.speeds.get((nodeKey, domain_id), (0.0, 0.0))
+            self.speeds[(nodeKey, domain_id)] = (bps, received) if t == "sent" else (sent, bps)
+            if not self.speedsTimer.isActive():
+                self.speedsTimer.start()
 
     @Slot()
     def start(self):
@@ -496,4 +541,6 @@ class GraphModel(QAbstractItemModel):
         logging.debug("Stopping GraphStatistics thread")
         self.graphStatistics.stop()
         self.graphStatistics.wait()
+        self.speeds = {}
+        self.publishSpeeds()
         logging.debug("GraphStatistics thread stopped")

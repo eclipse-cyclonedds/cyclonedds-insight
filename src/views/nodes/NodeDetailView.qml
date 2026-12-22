@@ -50,6 +50,9 @@ Rectangle {
     property var hostColors: ({})
     property int hiddenNodeCount: 0
     property alias statisticsExpanded: statisticsPanel.expanded
+    property alias statisticsMetric: statisticsPanel.metric
+
+    signal speedsRequested()
 
     // The graph keeps its nodes while another tab is shown, but it does not move.
     onVisibleChanged: graphModel.setPaused(!visible)
@@ -314,6 +317,11 @@ Rectangle {
             node.combinedSizeFactor = combinedSize;
         }
 
+        function onNodeSpeedsUpdated() {
+            statisticsPanel.speeds = graphModel.nodeSpeeds();
+            if (statisticsPanel.sortedBySpeed) nodeDetailViewId.refreshNodeRanking();
+        }
+
         function onNodeStatisticsUpdated() { nodeDetailViewId.refreshNodeRanking(); }
     }
 
@@ -433,8 +441,8 @@ Rectangle {
         if (!statisticsPanel.expanded) return;
         // The dropdown presents endpoints before topics; Python counts store
         // participants, topics, endpoints in that order.
-        var metric = [0, 2, 1, 3][statisticsPanel.metric];
-        statisticsPanel.entries = graphModel.nodeStatisticsRows(metric).filter(function(entry) {
+        var metric = [0, 2, 1, 3, 4, 5][statisticsPanel.metric];
+        statisticsPanel.setEntries(graphModel.nodeStatisticsRows(metric).filter(function(entry) {
             var node = nodesMap[entry.key];
             return node && !node.hiddenByUser && (statisticsPanel.showDomains || !node.isDomain);
         }).map(function(entry) {
@@ -442,11 +450,13 @@ Rectangle {
             return { key: entry.key, value: entry.value, name: node.nodeName,
                      hostName: node.hostName, color: node.isDomain ? Constants.graphDomainColor : node.accentColor,
                      participants: entry.participants, endpoints: entry.endpoints, topics: entry.topics };
-        });
+        }));
     }
 
     NodeStatisticsPanel {
         id: statisticsPanel
+        speedEnabled: nodeDetailViewId.speedEnabled
+        speedUnit: nodeDetailViewId.speedUnit
         objectName: "nodeStatisticsPanel"
         anchors.top: parent.top
         anchors.bottom: parent.bottom
@@ -458,6 +468,7 @@ Rectangle {
         onMetricChanged: nodeDetailViewId.refreshNodeRanking()
         onShowDomainsChanged: nodeDetailViewId.refreshNodeRanking()
         onNodeSelected: function(key) { nodeDetailViewId.selectNode(key); }
+        onSpeedsRequested: nodeDetailViewId.speedsRequested()
     }
 
     function calculatePhysics() {
