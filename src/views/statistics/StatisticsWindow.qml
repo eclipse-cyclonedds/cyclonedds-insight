@@ -51,6 +51,12 @@ Rectangle {
         statisticModelId.setAggregation(aggregations[aggregationIndex])
     }
 
+    readonly property var endpointErrors: ({
+        "unreachable": qsTrId("statistics.endpoint.unreachable"),
+        "timeout": qsTrId("statistics.endpoint.timeout"),
+        "invalid": qsTrId("statistics.endpoint.invalid")
+    })
+
     function formatMinutes(minutes) {
         return minutes % 60 === 0 ? minutes / 60 + " h" : minutes + " min"
     }
@@ -210,6 +216,87 @@ Rectangle {
                 }
 
                 HeaderButton {
+                    id: endpointsButton
+                    objectName: "statisticsEndpoints"
+                    dropDown: true
+                    visible: statisticModelId.endpointCount > 0
+                    text: qsTrId("statistics.endpoints").arg(statisticModelId.answeringEndpointCount)
+                                                        .arg(statisticModelId.endpointCount)
+                    onClicked: endpointsPopup.open()
+
+                    Rectangle {
+                        objectName: "statisticsEndpointsWarning"
+                        visible: statisticModelId.failedEndpoints.length > 0
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: -3
+                        width: 9
+                        height: 9
+                        radius: 4.5
+                        color: Constants.warningColor
+                    }
+
+                    Popup {
+                        id: endpointsPopup
+                        y: endpointsButton.height + 4
+                        margins: 8
+                        padding: 10
+                        focus: true
+                        background: Rectangle {
+                            radius: Constants.cardRadius
+                            color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
+                            border.width: 1
+                            border.color: Constants.designBorderColor(rootWindow.isDarkMode)
+                        }
+                        contentItem: ColumnLayout {
+                            spacing: 8
+
+                            Label {
+                                objectName: "statisticsEndpointsText"
+                                Layout.preferredWidth: 340
+                                text: statisticModelId.failedEndpoints.length > 0 ? qsTrId("statistics.endpoints.failed")
+                                      : statisticModelId.answeringEndpointCount < statisticModelId.endpointCount
+                                        ? qsTrId("statistics.waiting") : qsTrId("statistics.endpoints.ok")
+                                wrapMode: Text.Wrap
+                                color: Constants.secondaryTextColor(rootWindow.isDarkMode)
+                            }
+                            ListView {
+                                id: failedList
+                                visible: count > 0
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.preferredHeight: Math.min(count, 8) * 42
+                                clip: true
+                                boundsBehavior: Flickable.StopAtBounds
+                                model: statisticModelId.failedEndpoints
+                                ScrollBar.vertical: ScrollBar {}
+
+                                delegate: Column {
+                                    required property var modelData
+                                    width: ListView.view.width - 12
+                                    height: 42
+                                    spacing: 2
+
+                                    Label {
+                                        objectName: "statisticsEndpointFailed"
+                                        width: parent.width
+                                        text: modelData.process + " (" + modelData.host + ")"
+                                        elide: Text.ElideMiddle
+                                    }
+                                    Label {
+                                        width: parent.width
+                                        text: modelData.address + " · " + statisticsMainViewId.endpointErrors[modelData.error]
+                                        elide: Text.ElideRight
+                                        font.pixelSize: Constants.bodyFontSize
+                                        color: Constants.mutedForegroundColor(rootWindow.isDarkMode)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                HeaderButton {
                     id: markerButton
                     objectName: "statisticsMarker"
                     symbol: "flag"
@@ -306,66 +393,10 @@ Rectangle {
             Layout.fillWidth: true
         }
 
-        Rectangle {
-            id: statErrorWindow
-            objectName: "statisticsErrors"
-            visible: false
-            Layout.fillWidth: true
-            Layout.preferredHeight: 90
-            radius: Constants.cardRadius
-            color: "transparent"
-            border.width: 1
-            border.color: Constants.errorColor
-
-            Flickable {
-                id: statisticErrorsScrollView
-                anchors.fill: parent
-                anchors.margins: 4
-                anchors.rightMargin: 36
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar {}
-
-                TextArea.flickable: TextArea {
-                    id: statErrorTextArea
-                    readOnly: true
-                    tabStopDistance: 40
-                    wrapMode: TextArea.Wrap
-                    selectByMouse: true
-                    selectByKeyboard: true
-                    background: null
-                    onContentHeightChanged: {
-                        statErrorTextArea.cursorPosition = statErrorTextArea.length
-                        statisticErrorsScrollView.contentY = Math.max(0, statErrorTextArea.height - statisticErrorsScrollView.height)
-                    }
-                }
-            }
-            SidebarIconButton {
-                anchors.top: parent.top
-                anchors.right: parent.right
-                anchors.margins: 4
-                symbol: "close"
-                showToolTip: false
-                toolTipText: qsTrId("general.clear")
-                onClicked: {
-                    statErrorWindow.visible = false
-                    statErrorTextArea.text = ""
-                }
-            }
-        }
-
         StatisticsModel {
             id: statisticModelId
             Component.onDestruction: {
                 statisticModelId.stop()
-            }
-        }
-
-        Connections {
-            target: statisticModelId
-            function onStatisticError(msg) {
-                statErrorWindow.visible = true
-                statErrorTextArea.append(msg)
             }
         }
 

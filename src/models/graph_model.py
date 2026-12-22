@@ -10,16 +10,13 @@
  * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
 """
 
-from PySide6.QtCore import Qt, QAbstractItemModel, Slot, Signal, QThread, QTimer
+from PySide6.QtCore import Qt, QAbstractItemModel, Slot, Signal, QTimer
 from cyclonedds.builtin import DcpsParticipant
 from loguru import logger as logging
 from dds_access import dds_utils
-from threading import Lock
 import uuid
-import time
 import os
 import sys
-import requests
 import socket
 import math
 from utils.platform_utils import IS_MOBILE
@@ -28,146 +25,22 @@ if not IS_MOBILE:
     import psutil
 
 from dds_access import dds_data
-from dds_access.dds_utils import getAppName, getHostname, getVendorShortName, getVendorPicture, getProperty, DEBUG_MONITORS
+from dds_access.dds_utils import getAppName, getHostname, getVendorShortName, getVendorPicture
+from models.monitor_poller import MonitorClient, getMonitorAddress
 
 
-class GraphStatisticThread(QThread):
+def addSpeeds(entries, participants):
+    """Adds up the sent and received bytes per second of each process in each domain."""
+    speeds = {}
+    for entry in entries:
+        info = participants.get(entry.participant)
+        if info is None:
+            continue
+        for index, name in enumerate(("sent_per_second", "received_per_second")):
+            if name in entry.values:
+                speeds.setdefault((info[1], info[2]), [0.0, 0.0])[index] += entry.values[name]
+    return {key: tuple(value) for key, value in speeds.items()}
 
-    onData = Signal(int, str, str, float)
-    error = Signal(str)
-
-    def __init__(self, parent=None):
-        super().__init__()
-        self.running = False
-        self.paused = False
-        self.mutex = Lock()
-        self.pollIntervalSeconds = 3
-        self.dgbPorts = {}
-        self.dgbPortsRequest = {}
-        self.dgbPortChangeRequest = False
-
-    def pollData(self):
-        logging.debug("GraphStatisticThread: Polling data")
-
-        # reset current counters for this poll
-        sent_bytes = {}
-        received_bytes = {}
-        already_processed_ip_port = []
-
-        for participant_key in self.dgbPorts.keys():
-
-            if not self.running:
-                return # fast exit
-
-            (ip, port, _, _) = self.dgbPorts[participant_key]
-            if f"{ip}:{port}" in already_processed_ip_port:
-                continue
-            already_processed_ip_port.append(f"{ip}:{port}")
-
-            json_data = {}
-            try:
-                url = "http://" + ip + ":" + port + "/"
-                response = requests.get(url, timeout=(3, 5), verify=False, headers={'Connection': 'close'})
-                response.raise_for_status()
-                json_data = response.json()
-                # logging.trace(json.dumps(json_data, indent=4))
-            except Exception as e:
-                logging.error(str(e))
-                continue
-
-            if "participants" in json_data:
-                for participant in json_data["participants"]:
-                    pKeyCurrent = dds_utils.normalizeGuid(participant["guid"])
-                    if pKeyCurrent not in self.dgbPorts:
-                        continue
-
-                    (_, _, nodeKey, domainId) = self.dgbPorts[pKeyCurrent]
-                    if domainId not in sent_bytes.keys():
-                        sent_bytes[domainId] = {}
-                        received_bytes[domainId] = {}
-
-                    if "writers" in participant:
-                        for writer in participant["writers"]:
-                            if "sent_bytes" in writer:
-                                if nodeKey in sent_bytes[domainId]:
-                                    sent_bytes[domainId][nodeKey] += writer["sent_bytes"]
-                                else:
-                                    sent_bytes[domainId][nodeKey] = writer["sent_bytes"]
-
-                    if "readers" in participant:
-                        for reader in participant["readers"]:
-                            if "received_bytes" in reader:
-                                if nodeKey in received_bytes[domainId]:
-                                    received_bytes[domainId][nodeKey] += reader["received_bytes"]
-                                else:
-                                    received_bytes[domainId][nodeKey] = reader["received_bytes"]
-
-        # Calculate bytes per second for sent and received
-        bps_sent = {}
-        bps_received = {}
-
-        current_time = time.monotonic()
-        if not hasattr(self, "last_poll_time"):
-            self.last_poll_time = current_time
-            self.last_sent_bytes = {k: v.copy() for k, v in sent_bytes.items()}
-            self.last_received_bytes = {k: v.copy() for k, v in received_bytes.items()}
-            return
-
-        elapsed = current_time - self.last_poll_time
-        for domain_id in sent_bytes:
-            bps_sent[domain_id] = {}
-            for nodeKey in sent_bytes[domain_id]:
-                # The first value of a process is its total, not a speed.
-                prev = self.last_sent_bytes.get(domain_id, {}).get(nodeKey)
-                if prev is None:
-                    continue
-                curr = sent_bytes[domain_id][nodeKey]
-                bps_sent[domain_id][nodeKey] = max(0, (curr - prev)) / elapsed if elapsed > 0 else 0
-
-        for domain_id in received_bytes:
-            bps_received[domain_id] = {}
-            for nodeKey in received_bytes[domain_id]:
-                prev = self.last_received_bytes.get(domain_id, {}).get(nodeKey)
-                if prev is None:
-                    continue
-                curr = received_bytes[domain_id][nodeKey]
-                bps_received[domain_id][nodeKey] = max(0, (curr - prev)) / elapsed if elapsed > 0 else 0
-
-        self.last_poll_time = current_time
-        self.last_sent_bytes = {k: v.copy() for k, v in sent_bytes.items()}
-        self.last_received_bytes = {k: v.copy() for k, v in received_bytes.items()}
-
-        for domain_id in bps_sent.keys():
-            for nodeKey in bps_sent[domain_id].keys():
-                self.onData.emit(domain_id, nodeKey, "sent", bps_sent[domain_id][nodeKey])
-
-        for domain_id in bps_received.keys():
-            for nodeKey in bps_received[domain_id].keys():
-                self.onData.emit(domain_id, nodeKey, "recv", bps_received[domain_id][nodeKey])
-
-    def run(self):
-        self.running = True
-
-        start_time = time.monotonic()
-        while self.running:
-            if not self.paused and time.monotonic() - start_time >= self.pollIntervalSeconds:
-                with self.mutex:
-                    if self.dgbPortChangeRequest:
-                        self.dgbPorts = self.dgbPortsRequest.copy()
-                        self.dgbPortChangeRequest = False
-                    self.pollData()
-
-                start_time = time.monotonic()  # reset the timer
-            else:
-                time.sleep(0.1) # fast exit
-
-    def stop(self):
-        self.running = False
-
-    def setDbgPorts(self, dgbPorts):
-        with self.mutex:
-            self.dgbPortsRequest = dgbPorts.copy()
-            self.dgbPortChangeRequest = True
 
 class GraphModel(QAbstractItemModel):
 
@@ -196,11 +69,6 @@ class GraphModel(QAbstractItemModel):
         self.participantNodes = {}
         self.nodeStatistics = {}
         self.speeds = {} # node key, domain -> sent, received
-        # The speeds of all processes arrive one after another.
-        self.speedsTimer = QTimer(self)
-        self.speedsTimer.setSingleShot(True)
-        self.speedsTimer.setInterval(50)
-        self.speedsTimer.timeout.connect(self.publishSpeeds)
         self.statisticsTimer = QTimer(self)
         self.statisticsTimer.setSingleShot(True)
         self.statisticsTimer.setInterval(100)
@@ -232,8 +100,10 @@ class GraphModel(QAbstractItemModel):
         self.dds_data.response_graph_endpoints_signal.connect(self.responseGraphEndpointsSlot, Qt.ConnectionType.QueuedConnection)
 
         self.dgbPorts = {}
-        self.graphStatistics = GraphStatisticThread(self)
-        self.graphStatistics.onData.connect(self.onGraphStatisticsData, Qt.ConnectionType.QueuedConnection)
+        self.speedsStarted = False
+        self.speedsPaused = False
+        self.monitorClient = MonitorClient(addSpeeds)
+        self.monitorClient.data.connect(self.onSpeeds)
 
     def acceptDomainId(self, domain_id: int):
         return self.domain_id == -1 or self.domain_id == domain_id
@@ -327,17 +197,10 @@ class GraphModel(QAbstractItemModel):
         self.scheduleNodeStatistics()
 
         # Extracting debug monitor address
-        dbg_mon_str: str = getProperty(participant, DEBUG_MONITORS)
-        splitProtoAdr = dbg_mon_str.split("/")
-        if len(splitProtoAdr) > 0:
-            if splitProtoAdr[0] == "tcp":
-                splitIpPort = splitProtoAdr[1].split(":")
-                if len(splitIpPort) > 1:
-                    ip = splitIpPort[0]
-                    port = splitIpPort[1]
-                    self.dgbPorts[str(participant.key)] = (ip, port, nodeKey, domain_id)
-        
-        self.graphStatistics.setDbgPorts(self.dgbPorts)
+        address = getMonitorAddress(participant)
+        if address is not None:
+            self.dgbPorts[participantKey] = (address, nodeKey, domain_id)
+            self.monitorClient.setParticipants(self.dgbPorts)
 
     @Slot(int, str)
     def removedParticipantSlot(self, domainId: int, participantKey: str):
@@ -349,7 +212,7 @@ class GraphModel(QAbstractItemModel):
         self.removeParticipantFromApps(domainId, participantKey)
         if participantKey in self.dgbPorts:
             del self.dgbPorts[participantKey]
-        self.graphStatistics.setDbgPorts(self.dgbPorts)
+        self.monitorClient.setParticipants(self.dgbPorts)
         self.scheduleNodeStatistics()
 
     def removeParticipantFromApps(self, domainId, participantKey):
@@ -390,8 +253,8 @@ class GraphModel(QAbstractItemModel):
             self.participantNodes = {key: value for key, value in self.participantNodes.items()
                                      if key[0] != domainId}
             self.endpoints = {key: value for key, value in self.endpoints.items() if key[0] != domainId}
-            self.dgbPorts = {key: value for key, value in self.dgbPorts.items() if value[3] != domainId}
-            self.graphStatistics.setDbgPorts(self.dgbPorts)
+            self.dgbPorts = {key: value for key, value in self.dgbPorts.items() if value[2] != domainId}
+            self.monitorClient.setParticipants(self.dgbPorts)
             del self.domainIds[domainId]
             self.removeNodeSignal.emit(f"Domain {domainId}", "")
             self.scheduleNodeStatistics()
@@ -509,38 +372,46 @@ class GraphModel(QAbstractItemModel):
                 for key, values in self.nodeStatistics.items()]
         return sorted(rows, key=lambda row: (-row["value"], row["key"].casefold()))
 
-    @Slot(int, str, str, float)
-    def onGraphStatisticsData(self, domain_id: int, nodeKey: str, t: str, bps: float):
-        logging.debug(f"GraphModel: onGraphStatisticsData domain_id: {domain_id}, nodeKey: {nodeKey}, bps: {bps}")
-        self.updateEdgeSignal.emit(f"Domain {domain_id}", nodeKey, t, bps)
-        if self.graphStatistics.running:
-            sent, received = self.speeds.get((nodeKey, domain_id), (0.0, 0.0))
-            self.speeds[(nodeKey, domain_id)] = (bps, received) if t == "sent" else (sent, bps)
-            if not self.speedsTimer.isActive():
-                self.speedsTimer.start()
+    @Slot(object)
+    def onSpeeds(self, speeds):
+        # A process that no longer answers has no speed.
+        for key in self.speeds.keys() - speeds.keys():
+            self.updateEdge(key, 0.0, 0.0)
+        for key, (sent, received) in speeds.items():
+            self.updateEdge(key, sent, received)
+        self.speeds = speeds
+        self.publishSpeeds()
+
+    def updateEdge(self, key, sent, received):
+        (nodeKey, domain_id) = key
+        if self.appNames.get(nodeKey, {}).get(domain_id):
+            self.updateEdgeSignal.emit(f"Domain {domain_id}", nodeKey, "sent", sent)
+            self.updateEdgeSignal.emit(f"Domain {domain_id}", nodeKey, "recv", received)
+
+    def updateMonitorClient(self):
+        if self.speedsStarted and not self.speedsPaused:
+            self.monitorClient.setParticipants(self.dgbPorts)
+            self.monitorClient.start()
+        else:
+            self.monitorClient.stop()
 
     @Slot()
     def start(self):
-        if not self.graphStatistics.isRunning():
-            logging.debug("Starting GraphStatistics thread")
-            self.graphStatistics.start()
-        else:
-            logging.warning("GraphStatistics thread is already running.")
+        self.speedsStarted = True
+        self.updateMonitorClient()
 
     @Slot(int)
     def setUpdateInterval(self, seconds: int):
-        self.graphStatistics.pollIntervalSeconds = seconds
+        self.monitorClient.setInterval(seconds)
 
     @Slot(bool)
     def setPaused(self, paused: bool):
-        # Unlike stop(), this does not wait for a running request.
-        self.graphStatistics.paused = paused
+        self.speedsPaused = paused
+        self.updateMonitorClient()
 
     @Slot()
     def stop(self):
-        logging.debug("Stopping GraphStatistics thread")
-        self.graphStatistics.stop()
-        self.graphStatistics.wait()
+        self.speedsStarted = False
+        self.updateMonitorClient()
         self.speeds = {}
         self.publishSpeeds()
-        logging.debug("GraphStatistics thread stopped")

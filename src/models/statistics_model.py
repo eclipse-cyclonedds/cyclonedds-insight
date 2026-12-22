@@ -10,21 +10,21 @@
  * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
 """
 
-from PySide6.QtCore import Qt, QModelIndex, QObject, QThread, Signal, Slot, Property, QAbstractTableModel, QLocale, QSortFilterProxyModel
+from PySide6.QtCore import Qt, QModelIndex, QObject, Signal, Slot, Property, QAbstractTableModel, QLocale, QPointF, QSortFilterProxyModel
+from PySide6.QtCharts import QLineSeries # noqa: F401, makes the lines of the charts usable in Python
 from PySide6.QtGui import QColor
 from loguru import logger as logging
 import uuid
-import requests
-import json
 from dds_access import dds_data
 from cyclonedds.builtin import DcpsParticipant
-from dds_access import dds_utils
-from dds_access.dds_utils import getProperty, DEBUG_MONITORS, getAppName, getHostname
-import random
+from dds_access.dds_utils import getAppName, getHostname
+from models.monitor_poller import MonitorClient, getMonitorAddress
+from array import array
+from bisect import bisect_left
 import colorsys
-import datetime
+import math
+import random
 import time
-from threading import Lock
 
 
 # The charts in the order in which they are shown.
@@ -45,181 +45,26 @@ VALUE_UNITS = {
 }
 
 
-class PollingThread(QThread):
-
-    onData = Signal(str, object, object)
-    error = Signal(str)
-
-    def __init__(self, parent=None):
-        super().__init__()
-        self.running = False
-        self.mutex = Lock()
-        self.color_mapping = {}
-        self.last_samples = {} # writer -> sequence number, time
-        self.pollIntervalSeconds = 3
-        self.aggregateBy = "writer"
-        self.aggregateByRequest = self.aggregateBy
-        self.dgbPorts = {}
-        self.dgbPortsRequest = self.dgbPorts
-        self.dgbPortChangeRequest = False
-
-    def getRandomColor(self):
-        h = random.random()
-        s = random.uniform(0.5, 1.0)  # not too gray
-        v = random.uniform(0.7, 1.0)  # not too dark
-        r, g, b = colorsys.hsv_to_rgb(h, s, v)
-        return (int(r * 255), int(g * 255), int(b * 255))
-
-    def poll(self):
-        logging.trace("Debug monitor timer triggered")
-
-        values = {name: {} for name in VALUE_UNITS}
-        seen_writers = set()
-
-        already_processed_ip_port = []
-        for participant_key in self.dgbPorts.keys():
-            (ip, port, _, _, _) = self.dgbPorts[participant_key]
-            if f"{ip}:{port}" in already_processed_ip_port:
-                logging.trace(f"skip {ip}:{port} - already processed.")
+def aggregate(entries, participants, aggregateBy):
+    """Adds up the values of all endpoints that belong to the same writer, topic, participant etc."""
+    values = {name: {} for name in VALUE_UNITS}
+    for entry in entries:
+        info = participants.get(entry.participant)
+        if info is None:
+            continue
+        (_, appName, host, domainId) = info
+        if aggregateBy in ("writer", "reader"):
+            # Values of readers do not belong to one writer, so each reader has its own.
+            key = entry.guid
+            if not key:
                 continue
-            already_processed_ip_port.append(f"{ip}:{port}")
-
-            json_data = {}
-            try:
-                url = "http://" + ip + ":" + port + "/"
-                logging.trace(f"Downloading JSON from: {url}")
-                headers = {
-                    'Connection': 'close'
-                }
-                response = requests.get(url, timeout=(3, 5), verify=False, headers=headers)
-                logging.trace(f"Response code: {str(response.status_code)}")
-                response.raise_for_status()
-                json_data = response.json()
-                # logging.trace(json.dumps(json_data, indent=4))
-            except Exception as e:
-                logging.error(str(e))
-                self.error.emit("[" + datetime.datetime.now().isoformat() + "] " + url + " " + str(e))
-                continue
-
-            self.addValues(values, json_data, participant_key, time.monotonic(), seen_writers)
-
-        self.last_samples = {guid: last for guid, last in self.last_samples.items() if guid in seen_writers}
-        for name, aggregated in values.items():
-            self.onData.emit(name, aggregated, self.color_mapping.copy())
-
-    def addValues(self, values, json_data, polled_participant, received_at, seen_writers):
-        """Adds the values of one process to the aggregated ones."""
-
-        def add(name, key, value):
-            if value is None:
-                return
-            if key not in self.color_mapping:
-                self.color_mapping[key] = self.getRandomColor()
-            values[name][key] = values[name].get(key, 0) + value
-
-        def keyFor(participant_key, endpoint, endpoint_guid):
-            if self.aggregateBy in ("writer", "reader"):
-                # Values of readers do not belong to one writer, so each reader has its own.
-                return endpoint_guid
-            if self.aggregateBy == "topic":
-                return endpoint.get("topic", "undefined")
-            if self.aggregateBy == "participant":
-                return participant_key
-            (_, _, appName, host, domainId) = self.dgbPorts[participant_key]
-            return {"domain": str(domainId), "process": appName, "host": host}.get(self.aggregateBy, "undefined")
-
-        participant_of_reader = {}
-        for participant in json_data.get("participants", []):
-            participant_key = dds_utils.normalizeGuid(participant["guid"])
-            if participant_key not in self.dgbPorts:
-                logging.warning(f"{participant_key} not in dgbPorts")
-                continue
-
-            for writer in participant.get("writers", []):
-                guid = dds_utils.normalizeGuid(writer["guid"])
-                key = keyFor(participant_key, writer, guid)
-                ack = writer.get("ack", {})
-                add("sent_bytes", key, writer.get("sent_bytes"))
-                add("rexmit_bytes", key, writer.get("rexmit_bytes"))
-                add("rexmit_count", key, ack.get("rexmit_count"))
-                add("rexmit_lost_count", key, ack.get("rexmit_lost_count"))
-                add("n_acks_received", key, ack.get("n_acks_received"))
-                add("n_nacks_received", key, ack.get("n_nacks_received"))
-                add("n_reliable_readers", key, writer.get("heartbeat", {}).get("n_reliable_readers"))
-                add("throttle_count", key, writer.get("throttle_count"))
-                if "time_throttled" in writer:
-                    add("time_throttled", key, writer["time_throttled"] / 1e6) # ns -> ms
-                if "seq" in writer:
-                    seen_writers.add(guid)
-                    (last_seq, last_time) = self.last_samples.get(guid, (None, received_at))
-                    if last_seq is not None and received_at > last_time:
-                        add("samples_per_second", key, max(0, writer["seq"] - last_seq) / (received_at - last_time))
-                    self.last_samples[guid] = (writer["seq"], received_at)
-
-            for reader in participant.get("readers", []):
-                guid = dds_utils.normalizeGuid(reader["guid"])
-                participant_of_reader[guid] = participant_key
-                key = keyFor(participant_key, reader, guid)
-                add("received_bytes", key, reader.get("received_bytes"))
-                history = reader.get("rhc", {})
-                if "n_vsamples" in history and "n_vread" in history:
-                    add("unread_samples", key, history["n_vsamples"] - history["n_vread"])
-
-        # What this process has discarded, listed by the remote writers that sent it.
-        for proxy_participant in json_data.get("proxy_participants", []):
-            for writer in proxy_participant.get("proxy_writers", []):
-                discarded = writer.get("discarded_sample_bytes", 0) + writer.get("discarded_fragment_bytes", 0)
-                receivers = (participant_of_reader.get(dds_utils.normalizeGuid(reader["guid"]))
-                             for reader in writer.get("local_readers", []))
-                participant_key = next((key for key in receivers if key), polled_participant)
-                add("discarded_bytes", keyFor(participant_key, writer, dds_utils.normalizeGuid(writer["guid"])), discarded)
-
-    def run(self):
-        self.running = True
-        self.last_samples = {} # The time while it was stopped does not count.
-
-        start_time = time.monotonic()
-        while self.running:
-
-            if time.monotonic() - start_time >= self.pollIntervalSeconds:
-                with self.mutex:
-                    if self.aggregateByRequest != self.aggregateBy:
-                        self.color_mapping.clear()
-                        self.aggregateBy = self.aggregateByRequest
-                    if self.dgbPortChangeRequest:
-                        self.dgbPorts = self.dgbPortsRequest.copy()
-                
-                self.poll()
-                start_time = time.monotonic()  # reset the timer
-            else:
-                time.sleep(0.1) # fast exit
-
-        logging.trace("Statistics-Polling thread stopped")
-
-    def stop(self):
-        self.running = False
-
-    def stillRunning(self):
-        return self.running
-
-    def setInterval(self, seconds):
-        logging.trace(f"Set update interval to: {seconds} seconds")
-        self.pollIntervalSeconds = seconds
-
-    def setDbgPorts(self, dgbPorts):
-        with self.mutex:
-            self.dgbPortsRequest = dgbPorts.copy()
-            self.dgbPortChangeRequest = True
-
-    def setAggregation(self, aggre: str):
-        with self.mutex:
-            logging.trace(f"Set aggregateByRequest to: {aggre}")
-            self.aggregateByRequest = aggre
-
-    def changeColor(self, aggkey: str, color: QColor):
-        with self.mutex:
-            if aggkey in self.color_mapping:
-                self.color_mapping[aggkey] = color.red(), color.green(), color.blue()
+        else:
+            key = {"topic": entry.topic, "participant": entry.participant, "domain": str(domainId),
+                   "process": appName, "host": host}.get(aggregateBy, "undefined")
+        for name, value in entry.values.items():
+            if name in values:
+                values[name][key] = values[name].get(key, 0) + value
+    return values
 
 
 class StatisticsSortModel(QSortFilterProxyModel):
@@ -257,7 +102,6 @@ class StatisticsModel(QAbstractTableModel):
 
     newData = Signal(str, str, int, int, int, int)
     requestParticipants = Signal(str)
-    statisticError = Signal(str)
 
     NameRole = Qt.UserRole + 1
     TableModelRole = Qt.UserRole + 2
@@ -278,11 +122,14 @@ class StatisticsModel(QAbstractTableModel):
         self.dgbPorts = {}
         self.data_list = {} 
 
-        self.pollingThread = PollingThread(self)
-        self.pollingThread.error.connect(self.statisticError)
+        self.aggregateBy = "writer"
+        self.colors = {}
+        self.client = MonitorClient(self._aggregate)
+        self.client.data.connect(self._onData)
+        self.client.statusChanged.connect(self._onStatus)
+        self._status = {"total": 0, "answering": 0, "failed": {}}
 
         self._hasData = False
-        self.pollingThread.onData.connect(self._onAggregatedData, Qt.ConnectionType.QueuedConnection)
 
         self.dds_data = dds_data.DdsData()
         self.requestParticipants.connect(self.dds_data.requestParticipants, Qt.ConnectionType.QueuedConnection)
@@ -292,7 +139,7 @@ class StatisticsModel(QAbstractTableModel):
 
         self.request_ids = []
 
-        self.unitModels = {name: StatisticsUnitModel(self.pollingThread, name) for name in VALUE_UNITS}
+        self.unitModels = {name: StatisticsUnitModel(name) for name in VALUE_UNITS}
         self.order = list(VALUE_UNITS)
         self.hiddenCharts = set()
 
@@ -300,23 +147,62 @@ class StatisticsModel(QAbstractTableModel):
 
     hasData = Property(bool, lambda self: self._hasData, notify=hasDataChanged)
 
-    @Slot(str, object, object)
-    def _onAggregatedData(self, _prop, aggregated_data, _color_mapping):
-        if aggregated_data and not self._hasData:
+    endpointsChanged = Signal()
+
+    endpointCount = Property(int, lambda self: self._status["total"], notify=endpointsChanged)
+    answeringEndpointCount = Property(int, lambda self: self._status["answering"], notify=endpointsChanged)
+
+    @Property("QVariantList", notify=endpointsChanged)
+    def failedEndpoints(self):
+        """The endpoints whose values are missing, with their address, process, host and error."""
+        processes = {}
+        for (address, appName, host, _) in self.dgbPorts.values():
+            processes.setdefault(address, (appName, host))
+        rows = [{"process": processes[address][0], "host": processes[address][1],
+                 "address": f"{address[0]}:{address[1]}", "error": error}
+                for address, error in self._status["failed"].items() if address in processes]
+        return sorted(rows, key=lambda row: (row["host"], row["process"], row["address"]))
+
+    def _aggregate(self, entries, participants):
+        # Called in the thread of the poller.
+        aggregateBy = self.aggregateBy
+        return aggregateBy, aggregate(entries, participants, aggregateBy)
+
+    @Slot(object)
+    def _onStatus(self, status):
+        if status != self._status:
+            self._status = status
+            self.endpointsChanged.emit()
+
+    @Slot(object)
+    def _onData(self, data):
+        aggregateBy, values = data
+        if aggregateBy != self.aggregateBy:
+            return # The grouping has changed in the meantime.
+        for name, aggregated in values.items():
+            for key in aggregated:
+                if key not in self.colors:
+                    self.colors[key] = self.getRandomColor()
+            self.unitModels[name].onAggregatedData(aggregated, self.colors)
+        if not self._hasData and any(values.values()):
             self._hasData = True
             self.hasDataChanged.emit()
+
+    @staticmethod
+    def getRandomColor():
+        h = random.random()
+        s = random.uniform(0.5, 1.0)  # not too gray
+        v = random.uniform(0.7, 1.0)  # not too dark
+        r, g, b = colorsys.hsv_to_rgb(h, s, v)
+        return (int(r * 255), int(g * 255), int(b * 255))
 
     @Slot()
     def startStatistics(self):
 
         logging.info("Start statistics model")
 
-        if self.pollingThread.isRunning():
-            self.pollingThread.stop()
-            self.pollingThread.wait()
-
-        self.pollingThread.setDbgPorts(self.dgbPorts)
-        self.pollingThread.start()
+        self.client.setParticipants(self.dgbPorts)
+        self.client.start()
 
         reqId = str(uuid.uuid4())
         self.request_ids.append(reqId)
@@ -401,20 +287,10 @@ class StatisticsModel(QAbstractTableModel):
     @Slot(int, DcpsParticipant)
     def new_participant_slot(self, domain_id: int, participant: DcpsParticipant):
 
-        dbg_mon_str: str = getProperty(participant, DEBUG_MONITORS)
-        appName: str = getAppName(participant)
-        host: str = getHostname(participant)
-
-        splitProtoAdr = dbg_mon_str.split("/")
-        if len(splitProtoAdr) > 0:
-            if splitProtoAdr[0] == "tcp":
-                splitIpPort = splitProtoAdr[1].split(":")
-                if len(splitIpPort) > 1:
-                    ip = splitIpPort[0]
-                    port = splitIpPort[1]
-                    self.dgbPorts[str(participant.key)] = (ip, port, appName, host, domain_id)
-
-        self.pollingThread.setDbgPorts(self.dgbPorts)
+        address = getMonitorAddress(participant)
+        if address is not None:
+            self.dgbPorts[str(participant.key)] = (address, getAppName(participant), getHostname(participant), domain_id)
+            self.client.setParticipants(self.dgbPorts)
 
     @Slot(str, int, object)
     def response_participants_slot(self, request_id: str, domain_id: int, participants):
@@ -430,23 +306,22 @@ class StatisticsModel(QAbstractTableModel):
     def removed_participant_slot(self, domain_id: int, participant_key: str):
         if participant_key in self.dgbPorts:
             del self.dgbPorts[participant_key]
-        self.pollingThread.setDbgPorts(self.dgbPorts)
+        self.client.setParticipants(self.dgbPorts)
 
     @Slot()
     def stop(self):
         logging.trace("Stop statistics model")
-        if self.pollingThread:
-            if self.pollingThread.stillRunning():
-                self.pollingThread.stop()
-                self.pollingThread.wait()
+        self.client.stop()
+        self._onStatus({"total": 0, "answering": 0, "failed": {}})
 
     @Slot(int)
     def setUpdateInterval(self, interval: int):
-        self.pollingThread.setInterval(interval)
+        self.client.setInterval(interval)
 
     @Slot(str)
     def setAggregation(self, aggre: str):
-        self.pollingThread.setAggregation(aggre.lower())
+        self.aggregateBy = aggre.lower()
+        self.colors.clear()
 
     @Slot()
     def clearStatistics(self):
@@ -456,13 +331,96 @@ class StatisticsModel(QAbstractTableModel):
     @Slot(str, QColor)
     def changeColors(self, item: str, color: QColor):
         logging.debug(f"Change colors for: {item} to {color.red()},{color.green()},{color.blue()}")
-        self.pollingThread.changeColor(item, color)
+        if item in self.colors:
+            self.colors[item] = (color.red(), color.green(), color.blue())
 
         for k in self.unitModels.keys():
             self.unitModels[k].updateColors(item, color)
 
+class StatisticsHistory:
+    """The values of all lines of a chart over time.
+
+    The rounds share their time, a line without a value in a round has a NaN there.
+    """
+
+    # More points than this are not visible, but slow down the chart.
+    MAX_BUCKETS = 100
+
+    def __init__(self):
+        self.clear()
+
+    def clear(self):
+        self.times = array("d")
+        self.gaps = set() # names of the lines with a missing value
+        self.lines = {} # name -> (number of the first round, values)
+        self.firstRound = 0
+        self.highest = 0.0
+
+    def add(self, now, values, oldest):
+        """Adds a round and drops everything before the time oldest."""
+        count = bisect_left(self.times, oldest)
+        if count:
+            del self.times[:count]
+            self.firstRound += count
+            for name, (first, line) in list(self.lines.items()):
+                if first < self.firstRound:
+                    del line[:self.firstRound - first]
+                    self.lines[name] = (self.firstRound, line)
+                if name in self.gaps and all(map(math.isnan, line)):
+                    del self.lines[name]
+                    self.gaps.discard(name)
+
+        for name in values:
+            if name not in self.lines:
+                self.lines[name] = (self.firstRound + len(self.times), array("d"))
+        self.times.append(now)
+        self.gaps.update(self.lines.keys() - values.keys())
+        for name, (_, line) in self.lines.items():
+            line.append(values.get(name, math.nan))
+        self.highest = max(self.highest, *values.values()) if values else self.highest
+
+    def points(self, name):
+        """The points to draw: all of them, or the lowest and highest of each bucket so that no peak is lost."""
+        first, line = self.lines[name]
+        offset = first - self.firstRound
+        size = math.ceil(len(self.times) / self.MAX_BUCKETS)
+        if size <= 2:
+            return [(self.times[offset + i], value) for i, value in enumerate(line) if value == value]
+
+        points = []
+        # The limits of the buckets belong to the rounds, so that the line does not flicker while it moves.
+        start = 0
+        while start < len(line):
+            end = min(len(line), start + size - (first + start) % size)
+            bucket = line[start:end]
+            values = [value for value in bucket if value == value] if name in self.gaps else bucket
+            if values:
+                picked = {bucket.index(min(values)), bucket.index(max(values))}
+                if end == len(line) and bucket[-1] == bucket[-1]:
+                    picked.add(len(bucket) - 1)
+                points.extend((self.times[offset + start + i], bucket[i]) for i in sorted(picked))
+            start = end
+        return points
+
+    def csv(self):
+        """All values, a missing one is the last known one of the line."""
+        def text(value):
+            return str(int(value)) if value.is_integer() else repr(value)
+
+        rows = [",".join(["Timestamp", *self.lines])]
+        last = {name: "" for name in self.lines}
+        for index, now in enumerate(self.times):
+            for name, (first, line) in self.lines.items():
+                i = index - (first - self.firstRound)
+                if i >= 0 and line[i] == line[i]:
+                    last[name] = text(line[i])
+            rows.append(",".join([text(now), *last.values()]))
+        return "\n".join(rows) + "\n"
+
+
 class StatisticsUnitModel(QAbstractTableModel):
-    newData = Signal(str, float, int, int, int, bool)
+    # A round is complete. The lines are drawn only then, and all at once.
+    newData = Signal()
     visibilityChanged = Signal()
 
     NameRole = Qt.UserRole + 1
@@ -484,14 +442,15 @@ class StatisticsUnitModel(QAbstractTableModel):
         }
         return roles
 
-    def __init__(self, pollingThread, prop, parent=None):
+    def __init__(self, prop, parent=None):
         super().__init__(parent)
         self.data_list = []
         self.hiddenItems = set()
         self.prop = prop
         self.clearOnNextData = False
-        self.pollingThread = pollingThread
-        self.pollingThread.onData.connect(self.onAggregatedData, Qt.ConnectionType.QueuedConnection)
+        self.history = StatisticsHistory()
+        self.historyMinutes = 2
+        self.colors = {}
         self._sorted = StatisticsSortModel(self)
 
     sorted = Property(QObject, lambda self: self._sorted, constant=True)
@@ -539,12 +498,31 @@ class StatisticsUnitModel(QAbstractTableModel):
                 return headers[section]
         return None
 
-    @Slot(str, object, object)
-    def onAggregatedData(self, prop, aggregated_data, color_mapping):
-        if prop != self.prop:
-            return
+    highestValue = Property(float, lambda self: self.history.highest, notify=newData)
 
-        logging.trace(f"New data received {prop}: {str(len(aggregated_data))}")
+    @Slot(int)
+    def setHistoryMinutes(self, minutes):
+        self.historyMinutes = minutes
+
+    @Slot(result=list)
+    def lineNames(self):
+        return list(self.history.lines)
+
+    @Slot(str, result=QColor)
+    def lineColor(self, name):
+        return QColor(*self.colors[name])
+
+    @Slot(str, QObject)
+    def drawLine(self, name, line):
+        # QML can only add one point after the other, which calculates the whole line each time.
+        line.replace([QPointF(x, y) for x, y in self.history.points(name)])
+
+    @Slot(result=str)
+    def csv(self):
+        return self.history.csv()
+
+    def onAggregatedData(self, aggregated_data, color_mapping):
+        logging.trace(f"New data received {self.prop}: {str(len(aggregated_data))}")
         # Updated in place, so that a list keeps its scroll position with every new value.
         for row in reversed(range(len(self.data_list))):
             if self.data_list[row][0] not in aggregated_data:
@@ -552,13 +530,11 @@ class StatisticsUnitModel(QAbstractTableModel):
                 del self.data_list[row]
                 self.endRemoveRows()
         rows = {item[0]: row for row, item in enumerate(self.data_list)}
+        changed = []
 
         for topc_guid in aggregated_data.keys():
             value = float(aggregated_data[topc_guid]) # in qml there is no uint64, so we use float aka. double in qml
             (r, g, b) = color_mapping[topc_guid]
-            self.newData.emit(topc_guid, value, r, g, b, self.clearOnNextData)
-            # Only the first item clears the chart, or it would drop the others.
-            self.clearOnNextData = False
             item = [topc_guid, value, r, g, b]
             row = rows.get(topc_guid)
             if row is None:
@@ -567,13 +543,29 @@ class StatisticsUnitModel(QAbstractTableModel):
                 self.endInsertRows()
             elif self.data_list[row] != item:
                 self.data_list[row] = item
-                self.dataChanged.emit(self.index(row, 0), self.index(row, self.columnCount() - 1),
-                                      [Qt.DisplayRole, self.ValueRole, self.RoleColorR, self.RoleColorG, self.RoleColorB])
+                changed.append(row)
+
+        if changed:
+            # Once for all of them, each signal sorts the list anew.
+            self.dataChanged.emit(self.index(min(changed), 0), self.index(max(changed), self.columnCount() - 1),
+                                  [Qt.DisplayRole, self.ValueRole, self.RoleColorR, self.RoleColorG, self.RoleColorB])
+
+        if self.clearOnNextData and aggregated_data:
+            self.history.clear()
+            self.colors.clear()
+            self.clearOnNextData = False
+        now = int(time.time() * 1000)
+        self.history.add(now, {name: float(value) for name, value in aggregated_data.items()},
+                         now - self.historyMinutes * 60 * 1000)
+        self.colors.update((name, color_mapping[name]) for name in aggregated_data)
+        self.newData.emit()
 
     def clearStatistics(self):
         self.clearOnNextData = True
 
     def updateColors(self, item: str, color: QColor):
+        if item in self.colors:
+            self.colors[item] = (color.red(), color.green(), color.blue())
         for i in range(len(self.data_list)):
             if self.data_list[i][0] == item:
                 self.data_list[i][2] = color.red()

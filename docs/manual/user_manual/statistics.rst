@@ -41,6 +41,11 @@ General
 Grouped by writer, the values of readers are listed for each reader. Discarded bytes are listed for the
 process that discarded them, or for the writer that sent them when grouped by writer.
 
+All endpoints are requested at the same time, so that one that does not answer does not delay the others.
+"Endpoints" shows how many of them answer and lists the others with the reason. Short interruptions are bridged with
+the last known values. After about 15 seconds, or three update intervals if that is longer, the values of the
+endpoint are missing in the charts, also in the sums of its topics, hosts and domains, until it answers again.
+
 "Unit" sets the unit of all values in bytes, from B to PB (1 KB is 1024 B). "Automatic" selects a suitable
 one for each chart and each value.
 

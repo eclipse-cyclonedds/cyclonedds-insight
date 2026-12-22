@@ -10,24 +10,21 @@
  * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
 """
 
-from models import graph_model
-from models.graph_model import GraphModel, GraphStatisticThread
+from models.graph_model import GraphModel, addSpeeds
+from models.monitor_poller import parseResponse
 
 
-def test_paused_graph_does_not_poll():
-    thread = GraphStatisticThread()
-    thread.pollIntervalSeconds = 0
-    polls = []
-    thread.pollData = lambda: polls.append(1)
-    thread.paused = True
-    thread.start()
-    thread.msleep(300)
-    assert polls == []
-    thread.paused = False
-    thread.msleep(300)
-    thread.stop()
-    assert thread.wait(2000)
-    assert polls
+def test_speeds_are_requested_while_started_and_visible():
+    model = GraphModel()
+    calls = []
+    model.monitorClient.start = lambda: calls.append("start")
+    model.monitorClient.stop = lambda: calls.append("stop")
+    model.setPaused(True)
+    model.start()
+    assert calls == ["stop", "stop"]
+    model.setPaused(False)
+    model.stop()
+    assert calls[2:] == ["start", "stop"]
 
 
 def test_speeds_are_added_up_for_processes_and_domains():
@@ -42,31 +39,17 @@ def test_speeds_are_added_up_for_processes_and_domains():
     }
 
 
-def test_first_poll_of_a_process_is_not_a_speed(monkeypatch):
-    class Response:
-        def __init__(self, total):
-            self.total = total
+def test_first_total_of_a_process_is_not_a_speed():
+    def response(**totals):
+        return {"participants": [{"guid": "p", "writers": [{"guid": name, "sent_bytes": total}
+                                                           for name, total in totals.items()]}]}
 
-        def raise_for_status(self):
-            pass
-
-        def json(self):
-            return {"participants": [{"guid": "p", "writers": [{"sent_bytes": self.total}], "readers": []}]}
-
-    now = [0.0]
-    totals = iter([5000, 5300])
-    monkeypatch.setattr(graph_model.time, "monotonic", lambda: now[0])
-    monkeypatch.setattr(graph_model.dds_utils, "normalizeGuid", lambda guid: guid)
-    monkeypatch.setattr(graph_model.requests, "get", lambda *args, **kwargs: Response(next(totals)))
-    thread = GraphStatisticThread()
-    thread.running = True
-    speeds = []
-    thread.onData.connect(lambda *data: speeds.append(data))
-    thread.pollData()
-    thread.dgbPorts = {"p": ("127.0.0.1", "1", "host:a", 0)}
-    for now[0] in (3.0, 6.0):
-        thread.pollData()
-    assert speeds == [(0, "host:a", "sent", 100.0)]
+    participants = {"p": (("127.0.0.1", 1), "host:a", 0)}
+    first = parseResponse(response(a=5000, b=900), 3.0)
+    assert addSpeeds(first[0], participants) == {}
+    # A writer that has been removed does not reduce the speed, a new one adds all its bytes.
+    second = parseResponse(response(a=5300, c=60), 6.0, first, 3.0)
+    assert addSpeeds(second[0], participants) == {("host:a", 0): (120.0, 0.0)}
 
 
 def test_nodes_are_sorted_by_speed_and_unknown_ones_are_last():

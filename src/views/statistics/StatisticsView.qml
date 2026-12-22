@@ -44,6 +44,28 @@ Rectangle {
 
     property var markers: []
 
+    // The charts to draw. One after the other, so that the view still reacts in between with many lines.
+    property var waitingCharts: []
+
+    function drawLater(chart) {
+        if (!waitingCharts.includes(chart))
+            waitingCharts.push(chart)
+        drawTimer.start()
+    }
+
+    Timer {
+        id: drawTimer
+        interval: 1
+        repeat: true
+        onTriggered: {
+            const chart = rootStatViewId.waitingCharts.shift()
+            if (chart)
+                chart.draw()
+            else
+                stop()
+        }
+    }
+
     function startStatistics() {
         if (statisticModel) {
             console.log("Starting statistics");
@@ -317,15 +339,49 @@ Rectangle {
                                                                                unitIndex === 0 ? 1 : 0.001)
                     readonly property var sortedValues: table_model_role.sorted
 
+                    // Drawing is expensive with many lines, and needless where nobody can see it.
+                    readonly property bool drawn: visible && y + height > chartsScroll.contentItem.contentY
+                                                  && y < chartsScroll.contentItem.contentY + chartsScroll.height
+                    property double drawnAt: 0
+                    onDrawnChanged: rootStatViewId.drawLater(currentStatUnitId)
+
                     Connections {
                         target: table_model_role
-                        function onVisibilityChanged() {
-                            for (const name in currentStatUnitId.lineSeriesDict)
-                                currentStatUnitId.lineSeriesDict[name].visible = table_model_role.isItemVisible(name)
+                        function onVisibilityChanged() { rootStatViewId.drawLater(currentStatUnitId) }
+                        function onNewData() {
+                            // The longer the time axis, the less a single round is visible.
+                            if (Date.now() - currentStatUnitId.drawnAt >= keepHistoryMinutes * 150)
+                                rootStatViewId.drawLater(currentStatUnitId)
                         }
                     }
 
-                    Component.onCompleted: updateTimeAxis()
+                    function draw() {
+                        if (!drawn)
+                            return
+                        drawnAt = Date.now()
+                        // Each change of an axis calculates all lines anew, so only once for all of them.
+                        updateTimeAxis()
+                        highestValue = table_model_role.highestValue
+                        const names = table_model_role.lineNames()
+                        const known = new Set(names)
+                        for (const name in lineSeriesDict) {
+                            if (!known.has(name)) {
+                                myChart.removeSeries(lineSeriesDict[name])
+                                delete lineSeriesDict[name]
+                            }
+                        }
+                        for (const name of names) {
+                            const line = lineSeriesDict[name] ?? addLine(name)
+                            line.visible = table_model_role.isItemVisible(name)
+                            if (line.visible)
+                                table_model_role.drawLine(name, line)
+                        }
+                    }
+
+                    Component.onCompleted: {
+                        table_model_role.setHistoryMinutes(keepHistoryMinutes)
+                        updateTimeAxis()
+                    }
 
                     function updateTimeAxis() {
                         const now = Date.now()
@@ -335,7 +391,11 @@ Rectangle {
 
                     Connections {
                         target: rootStatViewId
-                        function onKeepHistoryMinutesChanged() { currentStatUnitId.updateTimeAxis() }
+                        function onKeepHistoryMinutesChanged() {
+                            table_model_role.setHistoryMinutes(keepHistoryMinutes)
+                            currentStatUnitId.updateTimeAxis()
+                            rootStatViewId.drawLater(currentStatUnitId)
+                        }
                     }
 
                     function addMarker(labelText, timeMs) {
@@ -356,38 +416,19 @@ Rectangle {
                         }
                     }
 
-                    Connections {
-                        target: table_model_role
-                        function onNewData(guid, value, r, g, b, clearOnNextData) {
-                            if (clearOnNextData) {
-                                for (const name in currentStatUnitId.lineSeriesDict)
-                                    myChart.removeSeries(currentStatUnitId.lineSeriesDict[name])
-                                currentStatUnitId.lineSeriesDict = {}
-                                currentStatUnitId.highestValue = 0
-                            }
-
-                            let line = currentStatUnitId.lineSeriesDict[guid]
-                            if (!line) {
-                                line = myChart.createSeries(ChartView.SeriesTypeLine, guid, axisX, axisY)
-                                line.visible = table_model_role.isItemVisible(guid)
-                                line.hovered.connect(function(point, state) {
-                                    const position = myChart.mapToItem(rootStatViewId, myChart.mapToPosition(point, line))
-                                    tooltip.text = line.name
-                                    tooltip.textColor = line.color
-                                    tooltip.x = position.x
-                                    tooltip.y = position.y - tooltip.height - 8
-                                    tooltip.visible = state
-                                })
-                                currentStatUnitId.lineSeriesDict[guid] = line
-                            } else if (line.count >= keepHistoryMinutes * 60) {
-                                line.remove(0)
-                            }
-                            line.color = Qt.rgba(r / 255, g / 255, b / 255, 1)
-                            line.append(Date.now(), value)
-
-                            currentStatUnitId.updateTimeAxis()
-                            currentStatUnitId.highestValue = Math.max(currentStatUnitId.highestValue, value)
-                        }
+                    function addLine(name) {
+                        const line = myChart.createSeries(ChartView.SeriesTypeLine, name, axisX, axisY)
+                        line.color = table_model_role.lineColor(name)
+                        line.hovered.connect(function(point, state) {
+                            const position = myChart.mapToItem(rootStatViewId, myChart.mapToPosition(point, line))
+                            tooltip.text = line.name
+                            tooltip.textColor = line.color
+                            tooltip.x = position.x
+                            tooltip.y = position.y - tooltip.height - 8
+                            tooltip.visible = state
+                        })
+                        lineSeriesDict[name] = line
+                        return line
                     }
 
                     ColumnLayout {
@@ -698,56 +739,7 @@ Rectangle {
                             console.info("Export CSV to " + selectedFile)
                             qmlUtils.createFileFromQUrl(selectedFile)
                             var localPath = qmlUtils.toLocalFile(selectedFile);
-                            var csv = "Timestamp";
-
-                            // CSV Header
-                            for (var guid in currentStatUnitId.lineSeriesDict) {
-                                csv += "," + guid;
-                            }
-                            csv += "\n";
-
-                            // Collect all unique timestamps
-                            var timestampSet = new Set();
-                            var guidList = [];
-                            for (var guid in currentStatUnitId.lineSeriesDict) {
-                                guidList.push(guid);
-                                var line = currentStatUnitId.lineSeriesDict[guid];
-                                for (var i = 0; i < line.count; ++i) {
-                                    var point = line.at(i);
-                                    timestampSet.add(point.x);
-                                }
-                            }
-                            var timestamps = Array.from(timestampSet);
-                            timestamps.sort(function(a, b) { return a - b; });
-
-                            // Build a lookup: guid -> {timestamp -> value}
-                            var valueMap = {};
-                            for (var g = 0; g < guidList.length; ++g) {
-                                var guid = guidList[g];
-                                var line = currentStatUnitId.lineSeriesDict[guid];
-                                valueMap[guid] = {};
-                                for (var i = 0; i < line.count; ++i) {
-                                    var point = line.at(i);
-                                    valueMap[guid][point.x] = point.y;
-                                }
-                            }
-
-                            // Write CSV rows
-                            var lastValues = {};
-                            for (var t = 0; t < timestamps.length; ++t) {
-                                var row = "" + timestamps[t];
-                                for (var g = 0; g < guidList.length; ++g) {
-                                    var guid = guidList[g];
-                                    var val = valueMap[guid][timestamps[t]];
-                                    if (val !== undefined) {
-                                        lastValues[guid] = val; // update last known value
-                                    }
-                                    row += "," + (lastValues[guid] !== undefined ? lastValues[guid] : "");
-                                }
-                                csv += row + "\n";
-                            }
-
-                            qmlUtils.saveFileContent(localPath, csv);
+                            qmlUtils.saveFileContent(localPath, table_model_role.csv());
                         }
                     }
                 }

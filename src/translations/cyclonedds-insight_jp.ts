@@ -1802,5 +1802,23 @@
     <message id="statistics.chart.hide">
         <translation>グラフを非表示</translation>
     </message>
+    <message id="statistics.endpoints">
+        <translation>エンドポイント: %1/%2</translation>
+    </message>
+    <message id="statistics.endpoints.ok">
+        <translation>すべてのエンドポイントが応答しています。</translation>
+    </message>
+    <message id="statistics.endpoints.failed">
+        <translation>次のエンドポイントは応答していません。再び応答するまで、その値はグラフに含まれません。</translation>
+    </message>
+    <message id="statistics.endpoint.unreachable">
+        <translation>到達できません</translation>
+    </message>
+    <message id="statistics.endpoint.timeout">
+        <translation>時間内に応答がありません</translation>
+    </message>
+    <message id="statistics.endpoint.invalid">
+        <translation>予期しない応答</translation>
+    </message>
 </context>
 </TS>
