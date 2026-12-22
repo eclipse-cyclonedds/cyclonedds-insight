@@ -88,6 +88,39 @@ Rectangle {
         colorDialog.open()
     }
 
+    readonly property var descriptions: ({
+        "sent_bytes": qsTrId("statistics.description.sent_bytes"),
+        "received_bytes": qsTrId("statistics.description.received_bytes"),
+        "samples_per_second": qsTrId("statistics.description.samples_per_second"),
+        "unread_samples": qsTrId("statistics.description.unread_samples"),
+        "time_throttled": qsTrId("statistics.description.time_throttled"),
+        "throttle_count": qsTrId("statistics.description.throttle_count"),
+        "discarded_bytes": qsTrId("statistics.description.discarded_bytes"),
+        "rexmit_bytes": qsTrId("statistics.description.rexmit_bytes"),
+        "rexmit_count": qsTrId("statistics.description.rexmit_count"),
+        "rexmit_lost_count": qsTrId("statistics.description.rexmit_lost_count"),
+        "n_acks_received": qsTrId("statistics.description.n_acks_received"),
+        "n_nacks_received": qsTrId("statistics.description.n_nacks_received"),
+        "n_reliable_readers": qsTrId("statistics.description.n_reliable_readers")
+    })
+
+    // How to interpret the values.
+    readonly property var tips: ({
+        "sent_bytes": qsTrId("statistics.tip.sent_bytes"),
+        "received_bytes": qsTrId("statistics.tip.received_bytes"),
+        "samples_per_second": qsTrId("statistics.tip.samples_per_second"),
+        "unread_samples": qsTrId("statistics.tip.unread_samples"),
+        "time_throttled": qsTrId("statistics.tip.time_throttled"),
+        "throttle_count": qsTrId("statistics.tip.throttle_count"),
+        "discarded_bytes": qsTrId("statistics.tip.discarded_bytes"),
+        "rexmit_bytes": qsTrId("statistics.tip.rexmit_bytes"),
+        "rexmit_count": qsTrId("statistics.tip.rexmit_count"),
+        "rexmit_lost_count": qsTrId("statistics.tip.rexmit_lost_count"),
+        "n_acks_received": qsTrId("statistics.tip.n_acks_received"),
+        "n_nacks_received": qsTrId("statistics.tip.n_nacks_received"),
+        "n_reliable_readers": qsTrId("statistics.tip.n_reliable_readers")
+    })
+
     readonly property var byteUnits: ["B", "KB", "MB", "GB", "TB", "PB"]
     // Unit of all values in bytes, -1 selects a suitable one for each value.
     property int byteUnitIndex: -1
@@ -327,7 +360,7 @@ Rectangle {
 
                         Label {
                             Layout.fillWidth: true
-                            text: description_role
+                            text: rootStatViewId.descriptions[name_role]
                             wrapMode: Text.Wrap
                             // Two lines everywhere keep the charts of a row aligned.
                             Layout.preferredHeight: Math.ceil(2 * descriptionMetrics.lineSpacing) + 4
@@ -402,6 +435,17 @@ Rectangle {
                                 anchors.fill: parent
                                 z: 1000
                             }
+                        }
+
+                        Label {
+                            Layout.fillWidth: true
+                            // Below the chart, so that a longer tip does not move the chart.
+                            Layout.minimumHeight: Math.ceil(2 * descriptionMetrics.lineSpacing) + 4
+                            objectName: "statisticsTip-" + name_role
+                            text: qsTrId("statistics.tip").arg(rootStatViewId.tips[name_role])
+                            wrapMode: Text.Wrap
+                            font.pixelSize: Constants.bodyFontSize
+                            color: Constants.mutedForegroundColor(rootWindow.isDarkMode)
                         }
 
                         RowLayout {
@@ -509,7 +553,8 @@ Rectangle {
                                 Label {
                                     objectName: "statisticsValue-" + name_role
                                     text: currentStatUnitId.inBytes ? rootStatViewId.formatBytes(valueRow.value)
-                                                                    : valueRow.value.toLocaleString(Qt.locale(), "f", 0)
+                                                                    : valueRow.value.toLocaleString(Qt.locale(), "f",
+                                                                          Number.isInteger(valueRow.value) ? 0 : 2)
                                     opacity: valueRow.is_visible ? 1 : 0.45
                                 }
                                 SidebarIconButton {

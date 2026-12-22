@@ -1703,5 +1703,86 @@
     <message id="statistics.unit">
         <translation>Unit: %1</translation>
     </message>
+    <message id="statistics.description.sent_bytes">
+        <translation>Total number of bytes sent by a writer (excluding retransmits).</translation>
+    </message>
+    <message id="statistics.description.received_bytes">
+        <translation>Total number of bytes received by a reader (excluding retransmits).</translation>
+    </message>
+    <message id="statistics.description.samples_per_second">
+        <translation>Number of samples a writer writes per second.</translation>
+    </message>
+    <message id="statistics.description.unread_samples">
+        <translation>Samples waiting in a reader that the application has not read yet.</translation>
+    </message>
+    <message id="statistics.description.time_throttled">
+        <translation>Total time a writer was blocked because reliable readers could not keep up.</translation>
+    </message>
+    <message id="statistics.description.throttle_count">
+        <translation>How often a writer was blocked because reliable readers could not keep up.</translation>
+    </message>
+    <message id="statistics.description.discarded_bytes">
+        <translation>Bytes that arrived but were discarded, for example duplicates or data that could not be used.</translation>
+    </message>
+    <message id="statistics.description.rexmit_bytes">
+        <translation>Total number of bytes retransmitted for a writer.</translation>
+    </message>
+    <message id="statistics.description.rexmit_count">
+        <translation>Number of samples retransmitted (counts events, a single sample can count multiple times).</translation>
+    </message>
+    <message id="statistics.description.rexmit_lost_count">
+        <translation>Samples a reader requested again, but the writer no longer had.</translation>
+    </message>
+    <message id="statistics.description.n_acks_received">
+        <translation>Total number of ACKNACK messages not requesting a retransmit.</translation>
+    </message>
+    <message id="statistics.description.n_nacks_received">
+        <translation>Total number of ACKNACK messages requesting a retransmit.</translation>
+    </message>
+    <message id="statistics.description.n_reliable_readers">
+        <translation>The current number of matched reliable readers.</translation>
+    </message>
+    <message id="statistics.tip">
+        <translation>Tip: %1</translation>
+    </message>
+    <message id="statistics.tip.sent_bytes">
+        <translation>The steeper the line, the more data is sent. A flat line means that nothing is sent.</translation>
+    </message>
+    <message id="statistics.tip.received_bytes">
+        <translation>Can be higher than sent_bytes: every reader counts, and a full reader can count a sample several times.</translation>
+    </message>
+    <message id="statistics.tip.samples_per_second">
+        <translation>Compare it with the rate your application should write at. If it drops, check time_throttled.</translation>
+    </message>
+    <message id="statistics.tip.unread_samples">
+        <translation>If this keeps growing, the application reads too slowly. A small, steady number is normal.</translation>
+    </message>
+    <message id="statistics.tip.time_throttled">
+        <translation>If this grows, a slow reader is holding the writer back. High unread_samples can show which one.</translation>
+    </message>
+    <message id="statistics.tip.throttle_count">
+        <translation>A few events are usually harmless. If it keeps growing, readers are too slow for the amount of data.</translation>
+    </message>
+    <message id="statistics.tip.discarded_bytes">
+        <translation>Some duplicates are normal. If this keeps growing, check the network and the load of the receiver.</translation>
+    </message>
+    <message id="statistics.tip.rexmit_bytes">
+        <translation>If this grows quickly compared to sent_bytes, packets are probably lost or a receiver is overloaded.</translation>
+    </message>
+    <message id="statistics.tip.rexmit_count">
+        <translation>Some retransmits are normal, for example when a reader joins late. A constant rise points to packet loss.</translation>
+    </message>
+    <message id="statistics.tip.rexmit_lost_count">
+        <translation>The reader usually never gets these samples. A larger history depth of the writer can help.</translation>
+    </message>
+    <message id="statistics.tip.n_acks_received">
+        <translation>A steady rise is normal: this is how readers confirm what they have received.</translation>
+    </message>
+    <message id="statistics.tip.n_nacks_received">
+        <translation>A reader is missing data and asks for it again. A constant rise points to packet loss.</translation>
+    </message>
+    <message id="statistics.tip.n_reliable_readers">
+        <translation>If a reader is missing, check its QoS, partition and network. Best-effort readers are not counted.</translation>
+    </message>
 </context>
 </TS>

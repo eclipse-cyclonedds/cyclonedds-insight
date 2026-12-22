@@ -1703,5 +1703,86 @@
     <message id="statistics.unit">
         <translation>Einheit: %1</translation>
     </message>
+    <message id="statistics.description.sent_bytes">
+        <translation>Gesamtzahl der von einem Writer gesendeten Bytes (ohne erneute Übertragungen).</translation>
+    </message>
+    <message id="statistics.description.received_bytes">
+        <translation>Gesamtzahl der von einem Reader empfangenen Bytes (ohne erneute Übertragungen).</translation>
+    </message>
+    <message id="statistics.description.samples_per_second">
+        <translation>Anzahl der Samples, die ein Writer pro Sekunde schreibt.</translation>
+    </message>
+    <message id="statistics.description.unread_samples">
+        <translation>Samples in einem Reader, die die Anwendung noch nicht gelesen hat.</translation>
+    </message>
+    <message id="statistics.description.time_throttled">
+        <translation>Gesamtzeit, die ein Writer blockiert war, weil zuverlässige Reader nicht nachkamen.</translation>
+    </message>
+    <message id="statistics.description.throttle_count">
+        <translation>Wie oft ein Writer blockiert war, weil zuverlässige Reader nicht nachkamen.</translation>
+    </message>
+    <message id="statistics.description.discarded_bytes">
+        <translation>Bytes, die ankamen, aber verworfen wurden, zum Beispiel Duplikate oder nicht verwendbare Daten.</translation>
+    </message>
+    <message id="statistics.description.rexmit_bytes">
+        <translation>Gesamtzahl der für einen Writer erneut übertragenen Bytes.</translation>
+    </message>
+    <message id="statistics.description.rexmit_count">
+        <translation>Anzahl erneut übertragener Samples (zählt Ereignisse, ein Sample kann mehrfach zählen).</translation>
+    </message>
+    <message id="statistics.description.rexmit_lost_count">
+        <translation>Samples, die ein Reader erneut angefordert hat, die der Writer aber nicht mehr hatte.</translation>
+    </message>
+    <message id="statistics.description.n_acks_received">
+        <translation>Gesamtzahl der ACKNACK-Nachrichten, die keine erneute Übertragung anfordern.</translation>
+    </message>
+    <message id="statistics.description.n_nacks_received">
+        <translation>Gesamtzahl der ACKNACK-Nachrichten, die eine erneute Übertragung anfordern.</translation>
+    </message>
+    <message id="statistics.description.n_reliable_readers">
+        <translation>Die aktuelle Anzahl verbundener zuverlässiger Reader.</translation>
+    </message>
+    <message id="statistics.tip">
+        <translation>Tipp: %1</translation>
+    </message>
+    <message id="statistics.tip.sent_bytes">
+        <translation>Je steiler die Linie, desto mehr wird gesendet. Eine flache Linie heißt, dass nichts gesendet wird.</translation>
+    </message>
+    <message id="statistics.tip.received_bytes">
+        <translation>Kann höher als sent_bytes sein: Jeder Reader zählt, und ein voller Reader kann ein Sample mehrfach zählen.</translation>
+    </message>
+    <message id="statistics.tip.samples_per_second">
+        <translation>Vergleiche den Wert mit der Rate, mit der deine Anwendung schreiben soll. Sinkt er, prüfe time_throttled.</translation>
+    </message>
+    <message id="statistics.tip.unread_samples">
+        <translation>Wächst der Wert ständig, liest die Anwendung zu langsam. Eine kleine, gleichbleibende Zahl ist normal.</translation>
+    </message>
+    <message id="statistics.tip.time_throttled">
+        <translation>Wächst der Wert, bremst ein langsamer Reader den Writer. Hohe unread_samples können zeigen, welcher.</translation>
+    </message>
+    <message id="statistics.tip.throttle_count">
+        <translation>Einzelne Ereignisse sind meist harmlos. Wächst der Wert ständig, sind Reader zu langsam für die Datenmenge.</translation>
+    </message>
+    <message id="statistics.tip.discarded_bytes">
+        <translation>Einige Duplikate sind normal. Wächst der Wert ständig, prüfe das Netzwerk und die Last des Empfängers.</translation>
+    </message>
+    <message id="statistics.tip.rexmit_bytes">
+        <translation>Wächst der Wert im Vergleich zu sent_bytes schnell, gehen wohl Pakete verloren oder ein Empfänger ist überlastet.</translation>
+    </message>
+    <message id="statistics.tip.rexmit_count">
+        <translation>Einige sind normal, zum Beispiel wenn ein Reader später dazukommt. Ein ständiger Anstieg deutet auf Paketverlust hin.</translation>
+    </message>
+    <message id="statistics.tip.rexmit_lost_count">
+        <translation>Diese Samples bekommt der Reader meist nie. Eine größere History-Tiefe des Writers kann helfen.</translation>
+    </message>
+    <message id="statistics.tip.n_acks_received">
+        <translation>Ein gleichmäßiger Anstieg ist normal: So bestätigen Reader, was sie empfangen haben.</translation>
+    </message>
+    <message id="statistics.tip.n_nacks_received">
+        <translation>Einem Reader fehlen Daten und er fordert sie erneut an. Ein ständiger Anstieg deutet auf Paketverlust hin.</translation>
+    </message>
+    <message id="statistics.tip.n_reliable_readers">
+        <translation>Fehlt ein Reader, prüfe QoS, Partition und Netzwerk. Best-Effort-Reader werden nicht gezählt.</translation>
+    </message>
 </context>
 </TS>

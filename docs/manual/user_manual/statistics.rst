@@ -18,7 +18,11 @@ This allows you to view real-time statistics about the DDS system like
 
 - Sent bytes
 - Received bytes
-- Retrasmitted bytes and total retransmissions
+- Samples per second
+- Samples that the application has not read yet
+- How often and how long writers were blocked by slow readers
+- Discarded bytes
+- Retransmitted bytes, total retransmissions and samples that could no longer be retransmitted
 - Acknowledgements
 - Total reliable readers
 - and more...
@@ -34,8 +38,13 @@ General
 2. Choose the time range and how the data is grouped (domain, host, process, participant, topic or writer)
 3. Select "Start"
 
+Grouped by writer, the values of readers are listed for each reader. Discarded bytes are listed for the
+process that discarded them, or for the writer that sent them when grouped by writer.
+
 "Unit" sets the unit of all values in bytes, from B to PB (1 KB is 1024 B). "Automatic" selects a suitable
 one for each chart and each value.
+
+The tip below a chart explains how to interpret its values, for example what it means when a value keeps growing.
 
 "Values" below a chart opens a table with the latest values, the largest first. Click "Name" or
 "Value" to sort by that column and click again to reverse the order, for example

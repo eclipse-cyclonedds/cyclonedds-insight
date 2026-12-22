@@ -27,6 +27,24 @@ import time
 from threading import Lock
 
 
+# The charts in the order in which they are shown.
+VALUE_UNITS = {
+    "sent_bytes": "bytes",
+    "received_bytes": "bytes",
+    "samples_per_second": "Samples/s",
+    "unread_samples": "Samples",
+    "time_throttled": "ms",
+    "throttle_count": "Events",
+    "discarded_bytes": "bytes",
+    "rexmit_bytes": "bytes",
+    "rexmit_count": "Samples",
+    "rexmit_lost_count": "Samples",
+    "n_acks_received": "ACKNACK",
+    "n_nacks_received": "ACKNACK",
+    "n_reliable_readers": "Matched"
+}
+
+
 class PollingThread(QThread):
 
     onData = Signal(str, object, object)
@@ -37,6 +55,7 @@ class PollingThread(QThread):
         self.running = False
         self.mutex = Lock()
         self.color_mapping = {}
+        self.last_samples = {} # writer -> sequence number, time
         self.pollIntervalSeconds = 3
         self.aggregateBy = "writer"
         self.aggregateByRequest = self.aggregateBy
@@ -54,13 +73,8 @@ class PollingThread(QThread):
     def poll(self):
         logging.trace("Debug monitor timer triggered")
 
-        ag_sent_bytes = {}
-        ag_received_bytes = {}
-        ag_rexmit_bytes = {}
-        ag_n_nacks_received = {}
-        ag_rexmit_count = {}
-        ag_n_acks_received = {}
-        ag_n_reliable_readers = {}
+        values = {name: {} for name in VALUE_UNITS}
+        seen_writers = set()
 
         already_processed_ip_port = []
         for participant_key in self.dgbPorts.keys():
@@ -87,102 +101,82 @@ class PollingThread(QThread):
                 self.error.emit("[" + datetime.datetime.now().isoformat() + "] " + url + " " + str(e))
                 continue
 
-            if "participants" in json_data:
-                for participant in json_data["participants"]:
-                    pKeyCurrent = dds_utils.normalizeGuid(participant["guid"])
-                    if pKeyCurrent not in self.dgbPorts:
-                        logging.warning(f"{pKeyCurrent} not in dgbPorts")
-                        continue
+            self.addValues(values, json_data, participant_key, time.monotonic(), seen_writers)
 
-                    (_, _, appName, host, domainId) = self.dgbPorts[pKeyCurrent]
+        self.last_samples = {guid: last for guid, last in self.last_samples.items() if guid in seen_writers}
+        for name, aggregated in values.items():
+            self.onData.emit(name, aggregated, self.color_mapping.copy())
 
-                    aggkey = "undefined"
-                    if self.aggregateBy == "domain":
-                        aggkey = str(domainId)
-                    if self.aggregateBy == "process":
-                        aggkey = appName
-                    if self.aggregateBy == "host":
-                        aggkey = host
-                    if self.aggregateBy == "participant":
-                        aggkey = pKeyCurrent
+    def addValues(self, values, json_data, polled_participant, received_at, seen_writers):
+        """Adds the values of one process to the aggregated ones."""
 
-                    if "writers" in participant:
-                        for writer in participant["writers"]:
-                            if self.aggregateBy == "writer":
-                                aggkey = dds_utils.normalizeGuid(writer["guid"])
-                            if self.aggregateBy == "topic":
-                                topic = writer["topic"]
-                                aggkey = topic
+        def add(name, key, value):
+            if value is None:
+                return
+            if key not in self.color_mapping:
+                self.color_mapping[key] = self.getRandomColor()
+            values[name][key] = values[name].get(key, 0) + value
 
-                            if aggkey not in self.color_mapping:
-                                self.color_mapping[aggkey] = self.getRandomColor()
+        def keyFor(participant_key, endpoint, endpoint_guid):
+            if self.aggregateBy in ("writer", "reader"):
+                # Values of readers do not belong to one writer, so each reader has its own.
+                return endpoint_guid
+            if self.aggregateBy == "topic":
+                return endpoint.get("topic", "undefined")
+            if self.aggregateBy == "participant":
+                return participant_key
+            (_, _, appName, host, domainId) = self.dgbPorts[participant_key]
+            return {"domain": str(domainId), "process": appName, "host": host}.get(self.aggregateBy, "undefined")
 
-                            if "rexmit_bytes" in writer:
-                                if aggkey in ag_rexmit_bytes:
-                                    ag_rexmit_bytes[aggkey] += writer["rexmit_bytes"]
-                                else:
-                                    ag_rexmit_bytes[aggkey] = writer["rexmit_bytes"]
+        participant_of_reader = {}
+        for participant in json_data.get("participants", []):
+            participant_key = dds_utils.normalizeGuid(participant["guid"])
+            if participant_key not in self.dgbPorts:
+                logging.warning(f"{participant_key} not in dgbPorts")
+                continue
 
-                            if "sent_bytes" in writer:
-                                if aggkey in ag_sent_bytes:
-                                    ag_sent_bytes[aggkey] += writer["sent_bytes"]
-                                else:
-                                    ag_sent_bytes[aggkey] = writer["sent_bytes"]
+            for writer in participant.get("writers", []):
+                guid = dds_utils.normalizeGuid(writer["guid"])
+                key = keyFor(participant_key, writer, guid)
+                ack = writer.get("ack", {})
+                add("sent_bytes", key, writer.get("sent_bytes"))
+                add("rexmit_bytes", key, writer.get("rexmit_bytes"))
+                add("rexmit_count", key, ack.get("rexmit_count"))
+                add("rexmit_lost_count", key, ack.get("rexmit_lost_count"))
+                add("n_acks_received", key, ack.get("n_acks_received"))
+                add("n_nacks_received", key, ack.get("n_nacks_received"))
+                add("n_reliable_readers", key, writer.get("heartbeat", {}).get("n_reliable_readers"))
+                add("throttle_count", key, writer.get("throttle_count"))
+                if "time_throttled" in writer:
+                    add("time_throttled", key, writer["time_throttled"] / 1e6) # ns -> ms
+                if "seq" in writer:
+                    seen_writers.add(guid)
+                    (last_seq, last_time) = self.last_samples.get(guid, (None, received_at))
+                    if last_seq is not None and received_at > last_time:
+                        add("samples_per_second", key, max(0, writer["seq"] - last_seq) / (received_at - last_time))
+                    self.last_samples[guid] = (writer["seq"], received_at)
 
-                            if "ack" in writer:
-                                ack = writer["ack"]
-                                if "n_acks_received" in ack:
-                                    if aggkey in ag_n_acks_received:
-                                        ag_n_acks_received[aggkey] += ack["n_acks_received"]
-                                    else:
-                                        ag_n_acks_received[aggkey] = ack["n_acks_received"]
-                                if "n_nacks_received" in ack:
-                                    if aggkey in ag_n_nacks_received:
-                                        ag_n_nacks_received[aggkey] += ack["n_nacks_received"]
-                                    else:
-                                        ag_n_nacks_received[aggkey] = ack["n_nacks_received"]
-                                if "rexmit_count" in ack:
-                                    if aggkey in ag_rexmit_count:
-                                        ag_rexmit_count[aggkey] += ack["rexmit_count"]
-                                    else:
-                                        ag_rexmit_count[aggkey] = ack["rexmit_count"]
+            for reader in participant.get("readers", []):
+                guid = dds_utils.normalizeGuid(reader["guid"])
+                participant_of_reader[guid] = participant_key
+                key = keyFor(participant_key, reader, guid)
+                add("received_bytes", key, reader.get("received_bytes"))
+                history = reader.get("rhc", {})
+                if "n_vsamples" in history and "n_vread" in history:
+                    add("unread_samples", key, history["n_vsamples"] - history["n_vread"])
 
-                            if "heartbeat" in writer:
-                                heartbeat = writer["heartbeat"]
-                                if "n_reliable_readers" in heartbeat:
-                                    if aggkey in ag_n_reliable_readers:
-                                        ag_n_reliable_readers[aggkey] += heartbeat["n_reliable_readers"]
-                                    else:
-                                        ag_n_reliable_readers[aggkey] = heartbeat["n_reliable_readers"]
-
-                    if "readers" in participant:
-                        for reader in participant["readers"]:
-                            if self.aggregateBy == "reader":
-                                aggkey = dds_utils.normalizeGuid(reader["guid"])
-                            if self.aggregateBy == "topic":
-                                topic = reader["topic"]
-                                aggkey = topic
-
-                            if aggkey not in self.color_mapping:
-                                self.color_mapping[aggkey] = self.getRandomColor()
-
-                            if "received_bytes" in reader:
-                                if aggkey in ag_received_bytes:
-                                    ag_received_bytes[aggkey] += reader["received_bytes"]
-                                else:
-                                    ag_received_bytes[aggkey] = reader["received_bytes"]
-
-        self.onData.emit("sent_bytes", ag_sent_bytes.copy(), self.color_mapping.copy())
-        self.onData.emit("received_bytes", ag_received_bytes.copy(), self.color_mapping.copy())
-        self.onData.emit("rexmit_bytes", ag_rexmit_bytes.copy(), self.color_mapping.copy())
-        self.onData.emit("n_acks_received", ag_n_acks_received.copy(), self.color_mapping.copy())
-        self.onData.emit("n_nacks_received", ag_n_nacks_received.copy(), self.color_mapping.copy())
-        self.onData.emit("rexmit_count", ag_rexmit_count.copy(), self.color_mapping.copy())
-        self.onData.emit("n_reliable_readers", ag_n_reliable_readers.copy(), self.color_mapping.copy())
-
+        # What this process has discarded, listed by the remote writers that sent it.
+        for proxy_participant in json_data.get("proxy_participants", []):
+            for writer in proxy_participant.get("proxy_writers", []):
+                discarded = writer.get("discarded_sample_bytes", 0) + writer.get("discarded_fragment_bytes", 0)
+                receivers = (participant_of_reader.get(dds_utils.normalizeGuid(reader["guid"]))
+                             for reader in writer.get("local_readers", []))
+                participant_key = next((key for key in receivers if key), polled_participant)
+                add("discarded_bytes", keyFor(participant_key, writer, dds_utils.normalizeGuid(writer["guid"])), discarded)
 
     def run(self):
         self.running = True
+        self.last_samples = {} # The time while it was stopped does not count.
 
         start_time = time.monotonic()
         while self.running:
@@ -267,14 +261,12 @@ class StatisticsModel(QAbstractTableModel):
 
     NameRole = Qt.UserRole + 1
     TableModelRole = Qt.UserRole + 2
-    DescriptionRole = Qt.UserRole + 3
     UnitNameRole = Qt.UserRole + 4
 
     def roleNames(self):
         roles = {
             self.NameRole: b'name_role',
             self.TableModelRole: b'table_model_role',
-            self.DescriptionRole: b'description_role',
             self.UnitNameRole: b'unit_name_role'
         }
         return roles
@@ -298,45 +290,7 @@ class StatisticsModel(QAbstractTableModel):
 
         self.request_ids = []
 
-        self.unitModels = {}
-        self.unitModels["sent_bytes"] = StatisticsUnitModel(self.pollingThread, "sent_bytes")
-        self.unitModels["received_bytes"] = StatisticsUnitModel(self.pollingThread, "received_bytes")
-        self.unitModels["rexmit_bytes"] = StatisticsUnitModel(self.pollingThread, "rexmit_bytes")
-        self.unitModels["rexmit_count"] = StatisticsUnitModel(self.pollingThread, "rexmit_count")
-        self.unitModels["n_acks_received"] = StatisticsUnitModel(self.pollingThread, "n_acks_received")
-        self.unitModels["n_nacks_received"] = StatisticsUnitModel(self.pollingThread, "n_nacks_received")
-        self.unitModels["n_reliable_readers"] = StatisticsUnitModel(self.pollingThread, "n_reliable_readers")
-
-        self.unitDescriptions = {
-            "sent_bytes": {
-                "description": "Total number of bytes sent by a writer (excluding retransmits).",
-                "unit": "bytes"
-            },
-            "received_bytes": {
-                "description": "Total number of bytes received by a reader (excluding retransmits).",
-                "unit": "bytes"
-            },
-            "rexmit_bytes": {
-                "description": "Total number of bytes retransmitted for a writer.",
-                "unit": "bytes"
-            },
-            "n_acks_received": {
-                "description": "Total number of ACKNACK messages not requesting a retransmit.",
-                "unit": "ACKNACK"
-            },
-            "n_nacks_received": {
-                "description": "Total number of ACKNACK messages requesting a retransmit.",
-                "unit": "ACKNACK"
-            },
-            "rexmit_count": {
-                "description": "Number of samples retransmitted (counts events, a single sample can count multiple times).",
-                "unit": "Samples"
-            },
-            "n_reliable_readers": {
-                "description": "the current number of matched reliable readers.",
-                "unit": "Matched"   
-            }
-        }
+        self.unitModels = {name: StatisticsUnitModel(self.pollingThread, name) for name in VALUE_UNITS}
 
     hasDataChanged = Signal()
 
@@ -384,16 +338,8 @@ class StatisticsModel(QAbstractTableModel):
             return key
         elif role == self.TableModelRole:
             return item
-        elif role == self.DescriptionRole:
-            if key in self.unitDescriptions:
-                return self.unitDescriptions[key]["description"]
-            else:
-                return "n/a"
         elif role == self.UnitNameRole:
-            if key in self.unitDescriptions:
-                return self.unitDescriptions[key]["unit"]
-            else:
-                return "n/a"
+            return VALUE_UNITS[key]
 
         return None
 

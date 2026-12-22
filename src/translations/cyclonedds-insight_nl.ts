@@ -1703,5 +1703,86 @@
     <message id="statistics.unit">
         <translation>Eenheid: %1</translation>
     </message>
+    <message id="statistics.description.sent_bytes">
+        <translation>Totaal aantal bytes dat een writer heeft verzonden (zonder hertransmissies).</translation>
+    </message>
+    <message id="statistics.description.received_bytes">
+        <translation>Totaal aantal bytes dat een reader heeft ontvangen (zonder hertransmissies).</translation>
+    </message>
+    <message id="statistics.description.samples_per_second">
+        <translation>Aantal samples dat een writer per seconde schrijft.</translation>
+    </message>
+    <message id="statistics.description.unread_samples">
+        <translation>Samples in een reader die de applicatie nog niet heeft gelezen.</translation>
+    </message>
+    <message id="statistics.description.time_throttled">
+        <translation>Totale tijd dat een writer geblokkeerd was omdat betrouwbare readers het niet bijhielden.</translation>
+    </message>
+    <message id="statistics.description.throttle_count">
+        <translation>Hoe vaak een writer geblokkeerd was omdat betrouwbare readers het niet bijhielden.</translation>
+    </message>
+    <message id="statistics.description.discarded_bytes">
+        <translation>Bytes die aankwamen maar zijn verworpen, bijvoorbeeld duplicaten of onbruikbare data.</translation>
+    </message>
+    <message id="statistics.description.rexmit_bytes">
+        <translation>Totaal aantal bytes dat voor een writer opnieuw is verzonden.</translation>
+    </message>
+    <message id="statistics.description.rexmit_count">
+        <translation>Aantal opnieuw verzonden samples (telt gebeurtenissen, één sample kan meermaals tellen).</translation>
+    </message>
+    <message id="statistics.description.rexmit_lost_count">
+        <translation>Samples die een reader opnieuw opvroeg, maar die de writer niet meer had.</translation>
+    </message>
+    <message id="statistics.description.n_acks_received">
+        <translation>Totaal aantal ACKNACK-berichten die geen hertransmissie aanvragen.</translation>
+    </message>
+    <message id="statistics.description.n_nacks_received">
+        <translation>Totaal aantal ACKNACK-berichten die een hertransmissie aanvragen.</translation>
+    </message>
+    <message id="statistics.description.n_reliable_readers">
+        <translation>Het huidige aantal gekoppelde betrouwbare readers.</translation>
+    </message>
+    <message id="statistics.tip">
+        <translation>Tip: %1</translation>
+    </message>
+    <message id="statistics.tip.sent_bytes">
+        <translation>Hoe steiler de lijn, hoe meer er wordt verzonden. Een vlakke lijn betekent dat er niets wordt verzonden.</translation>
+    </message>
+    <message id="statistics.tip.received_bytes">
+        <translation>Kan hoger zijn dan sent_bytes: elke reader telt mee en een volle reader kan een sample meermaals tellen.</translation>
+    </message>
+    <message id="statistics.tip.samples_per_second">
+        <translation>Vergelijk dit met de snelheid waarmee je applicatie moet schrijven. Controleer time_throttled als het daalt.</translation>
+    </message>
+    <message id="statistics.tip.unread_samples">
+        <translation>Als dit blijft groeien, leest de applicatie te langzaam. Een klein, stabiel aantal is normaal.</translation>
+    </message>
+    <message id="statistics.tip.time_throttled">
+        <translation>Als dit groeit, remt een trage reader de writer af. Een hoge unread_samples kan tonen welke.</translation>
+    </message>
+    <message id="statistics.tip.throttle_count">
+        <translation>Enkele gebeurtenissen zijn meestal onschuldig. Blijft dit groeien, dan zijn readers te traag voor de hoeveelheid data.</translation>
+    </message>
+    <message id="statistics.tip.discarded_bytes">
+        <translation>Enkele duplicaten zijn normaal. Blijft dit groeien, controleer dan het netwerk en de belasting van de ontvanger.</translation>
+    </message>
+    <message id="statistics.tip.rexmit_bytes">
+        <translation>Groeit dit snel vergeleken met sent_bytes, dan gaan er waarschijnlijk pakketten verloren of is een ontvanger overbelast.</translation>
+    </message>
+    <message id="statistics.tip.rexmit_count">
+        <translation>Enkele zijn normaal, bijvoorbeeld als een reader later verschijnt. Een constante stijging wijst op pakketverlies.</translation>
+    </message>
+    <message id="statistics.tip.rexmit_lost_count">
+        <translation>De reader krijgt deze samples meestal nooit. Een grotere history-diepte van de writer kan helpen.</translation>
+    </message>
+    <message id="statistics.tip.n_acks_received">
+        <translation>Een gelijkmatige stijging is normaal: zo bevestigen readers wat ze hebben ontvangen.</translation>
+    </message>
+    <message id="statistics.tip.n_nacks_received">
+        <translation>Een reader mist data en vraagt die opnieuw aan. Een constante stijging wijst op pakketverlies.</translation>
+    </message>
+    <message id="statistics.tip.n_reliable_readers">
+        <translation>Ontbreekt een reader, controleer dan QoS, partitie en netwerk. Best-effort-readers tellen niet mee.</translation>
+    </message>
 </context>
 </TS>
