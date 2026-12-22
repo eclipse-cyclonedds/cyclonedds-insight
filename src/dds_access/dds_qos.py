@@ -25,57 +25,57 @@ def qos_match(endpoint_reader, endpoint_writer) -> list:
 
     reliability_rd = to_kind_reliability(endpoint_reader.qos)
     reliability_wr = to_kind_reliability(endpoint_writer.qos)
-    if reliability_rd and reliability_wr and reliability_rd > reliability_wr:
+    if reliability_rd is not None and reliability_wr is not None and reliability_rd > reliability_wr:
         mismatches.append(dds_qos_policy_id.DDS_RELIABILITY_QOS_POLICY_ID)
 
     durability_rd = to_kind_durability(endpoint_reader.qos)
     durability_wr = to_kind_durability(endpoint_writer.qos)
-    if durability_rd and durability_wr and durability_rd > durability_wr:
+    if durability_rd is not None and durability_wr is not None and durability_rd > durability_wr:
         mismatches.append(dds_qos_policy_id.DDS_DURABILITY_QOS_POLICY_ID)
 
     access_scope_rd = to_kind_access_scope(endpoint_reader.qos)
     access_scope_wr = to_kind_access_scope(endpoint_writer.qos)
-    if access_scope_rd and access_scope_wr and access_scope_rd > access_scope_wr:
+    if access_scope_rd is not None and access_scope_wr is not None and access_scope_rd > access_scope_wr:
         mismatches.append(dds_qos_policy_id.DDS_PRESENTATION_QOS_POLICY_ID)
 
     coherent_access_rd = to_kind_coherent_access(endpoint_reader.qos)
     coherent_access_wr = to_kind_coherent_access(endpoint_writer.qos)
-    if coherent_access_rd and coherent_access_wr and coherent_access_rd > coherent_access_wr:
+    if coherent_access_rd is not None and coherent_access_wr is not None and coherent_access_rd > coherent_access_wr:
         mismatches.append(dds_qos_policy_id.DDS_PRESENTATION_QOS_POLICY_ID)
     
     ordered_access_rd = to_kind_ordered_access(endpoint_reader.qos)
     ordered_access_wr = to_kind_ordered_access(endpoint_writer.qos)
-    if ordered_access_rd and ordered_access_wr and ordered_access_rd > ordered_access_wr:
+    if ordered_access_rd is not None and ordered_access_wr is not None and ordered_access_rd > ordered_access_wr:
         mismatches.append(dds_qos_policy_id.DDS_PRESENTATION_QOS_POLICY_ID)
 
     deadline_rd = to_kind_deadline(endpoint_reader.qos)
     deadline_wr = to_kind_deadline(endpoint_writer.qos)
-    if deadline_rd and deadline_wr and deadline_rd < deadline_wr:
+    if deadline_rd is not None and deadline_wr is not None and deadline_rd < deadline_wr:
         mismatches.append(dds_qos_policy_id.DDS_DEADLINE_QOS_POLICY_ID)
 
     lat_duration_rd = to_kind_lat_duration(endpoint_reader.qos)
     lat_duration_wr = to_kind_lat_duration(endpoint_writer.qos)
-    if lat_duration_rd and lat_duration_wr and lat_duration_rd < lat_duration_wr:
+    if lat_duration_rd is not None and lat_duration_wr is not None and lat_duration_rd < lat_duration_wr:
         mismatches.append(dds_qos_policy_id.DDS_LATENCYBUDGET_QOS_POLICY_ID)
 
     ownership_rd = to_kind_ownership(endpoint_reader.qos)
     ownership_wr = to_kind_ownership(endpoint_writer.qos)
-    if ownership_rd and ownership_wr and ownership_rd != ownership_wr:
+    if ownership_rd is not None and ownership_wr is not None and ownership_rd != ownership_wr:
         mismatches.append(dds_qos_policy_id.DDS_OWNERSHIP_QOS_POLICY_ID)
 
     liveliness_rd = to_kind_liveliness(endpoint_reader.qos)
     liveliness_wr = to_kind_liveliness(endpoint_writer.qos)
-    if liveliness_rd and liveliness_wr and liveliness_rd > liveliness_wr:
+    if liveliness_rd is not None and liveliness_wr is not None and liveliness_rd > liveliness_wr:
         mismatches.append(dds_qos_policy_id.DDS_LIVELINESS_QOS_POLICY_ID)
 
     live_duration_rd = to_kind_live_duration(endpoint_reader.qos)
     live_duration_wr = to_kind_live_duration(endpoint_writer.qos)
-    if live_duration_rd and live_duration_wr and live_duration_rd < live_duration_wr:
+    if live_duration_rd is not None and live_duration_wr is not None and live_duration_rd < live_duration_wr:
         mismatches.append(dds_qos_policy_id.DDS_LIVELINESS_QOS_POLICY_ID)
 
     destination_order_rd = to_kind_destination_order(endpoint_reader.qos)
     destination_order_wr = to_kind_destination_order(endpoint_writer.qos)
-    if destination_order_rd and destination_order_wr and destination_order_rd > destination_order_wr:
+    if destination_order_rd is not None and destination_order_wr is not None and destination_order_rd > destination_order_wr:
         mismatches.append(dds_qos_policy_id.DDS_DESTINATIONORDER_QOS_POLICY_ID)
 
     if qos.Policy.DataRepresentation in endpoint_reader.qos and qos.Policy.DataRepresentation in endpoint_writer.qos:
@@ -186,12 +186,14 @@ def to_kind_durability(q: qos.Qos):
 
 def to_kind_access_scope(q: qos.Qos):
     if qos.Policy.PresentationAccessScope in q:
-        if qos.Policy.PresentationAccessScope.Instance in q:
+        # "in" only looks for the policy, not for its kind.
+        policy = q[qos.Policy.PresentationAccessScope]
+        if isinstance(policy, qos.Policy.PresentationAccessScope.Instance):
             return dds_presentation_access_scope.DDS_PRESENTATION_INSTANCE
-        if qos.Policy.PresentationAccessScope.Topic in q:
-            return dds_presentation_access_scope.DDS_PRESENTATION_GROUP
-        if qos.Policy.PresentationAccessScope.Group in q:
+        if isinstance(policy, qos.Policy.PresentationAccessScope.Topic):
             return dds_presentation_access_scope.DDS_PRESENTATION_TOPIC
+        if isinstance(policy, qos.Policy.PresentationAccessScope.Group):
+            return dds_presentation_access_scope.DDS_PRESENTATION_GROUP
     return None
 
 def to_kind_coherent_access(q: qos.Qos):
@@ -234,11 +236,13 @@ def to_kind_ownership(q: qos.Qos):
 
 def to_kind_liveliness(q: qos.Qos):
     if qos.Policy.Liveliness in q:
-        if qos.Policy.Liveliness.Automatic in q:
+        # "in" only looks for the policy, not for its kind.
+        policy = q[qos.Policy.Liveliness]
+        if isinstance(policy, qos.Policy.Liveliness.Automatic):
             return dds_liveliness.DDS_LIVELINESS_AUTOMATIC
-        if qos.Policy.Liveliness.ManualByParticipant in q:
+        if isinstance(policy, qos.Policy.Liveliness.ManualByParticipant):
             return dds_liveliness.DDS_LIVELINESS_MANUAL_BY_PARTICIPANT
-        if qos.Policy.Liveliness.ManualByTopic in q:
+        if isinstance(policy, qos.Policy.Liveliness.ManualByTopic):
             return dds_liveliness.DDS_LIVELINESS_MANUAL_BY_TOPIC
     return None
 
