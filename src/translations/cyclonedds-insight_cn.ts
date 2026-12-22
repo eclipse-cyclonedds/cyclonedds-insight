@@ -1446,10 +1446,10 @@
         <translation>导入录制/回放…</translation>
     </message>
     <message id="listener.show.tree">
-        <translation>以树形显示</translation>
+        <translation>树形显示</translation>
     </message>
     <message id="listener.show.text">
-        <translation>以文本显示</translation>
+        <translation>文本显示</translation>
     </message>
     <message id="listener.clear">
         <translation>清空</translation>

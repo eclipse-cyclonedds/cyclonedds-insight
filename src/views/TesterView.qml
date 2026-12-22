@@ -92,139 +92,6 @@ Rectangle {
         anchors.margins: Constants.pageMargin
         spacing: 10
 
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 36
-            enabled: !testerModel.playbackBusy
-            spacing: 9
-
-            DetailBadge {
-                kind: "tester"
-            }
-
-            Label {
-                text: qsTrId("tab.tester")
-                font.pixelSize: Constants.pageTitleFontSize
-                font.bold: true
-            }
-
-            Item {
-                implicitHeight: 1
-                Layout.fillWidth: true
-            }
-
-            Button {
-                text: qsTrId("general.import")
-                onClicked: importPresetDialog.open()
-            }
-
-            Button {
-                id: presetActionsButton
-                text: qsTrId("tester.preset.actions")
-                rightPadding: 28
-                onClicked: presetActionsMenu.open()
-
-                ChevronIcon {
-                    width: 14
-                    height: 14
-                    anchors.right: parent.right
-                    anchors.rightMargin: 9
-                    anchors.verticalCenter: parent.verticalCenter
-                    iconColor: presetActionsButton.palette.buttonText
-                }
-
-                Menu {
-                    id: presetActionsMenu
-                    x: presetActionsButton.width - width
-                    y: presetActionsButton.height + 4
-
-                    MenuItem {
-                        text: qsTrId("tester.duplicate")
-                        enabled: librariesCombobox.count > 0 && !testerModel.playbackBusy
-                        onClicked: {
-                            testerModel.duplicatePreset(librariesCombobox.currentSourceIndex)
-                            selectPreset(testerModel.count - 1)
-                        }
-                    }
-
-                    MenuItem {
-                        text: qsTrId("tester.create-sequence")
-                        onClicked: {
-                            testerModel.addSequence()
-                            selectPreset(testerModel.count - 1)
-                        }
-                    }
-
-                    MenuSeparator {}
-
-                    MenuItem {
-                        text: (testerRev, testerModel.isPresetHidden(librariesCombobox.currentSourceIndex))
-                              ? qsTrId("tester.preset.unhide") : qsTrId("tester.preset.hide")
-                        enabled: librariesCombobox.currentSourceIndex >= 0 && !testerModel.playbackBusy
-                        onClicked: {
-                            const row = librariesCombobox.currentSourceIndex
-                            testerModel.setPresetHidden(row, !testerModel.isPresetHidden(row))
-                            if (librariesCombobox.currentIndex < 0 && librariesCombobox.count > 0)
-                                librariesCombobox.currentIndex = 0
-                            refreshCurrentModels()
-                        }
-                    }
-
-                    MenuItem {
-                        text: qsTrId("tester.presets.show-hidden")
-                        checkable: true
-                        checked: testerModel.visiblePresets.showHidden
-                        onTriggered: {
-                            const row = librariesCombobox.currentSourceIndex
-                            testerModel.visiblePresets.showHidden = !testerModel.visiblePresets.showHidden
-                            selectPreset(row)
-                        }
-                    }
-
-                    MenuSeparator {}
-
-                    MenuItem {
-                        text: qsTrId("tester.export.current")
-                        enabled: librariesCombobox.count > 0 && !testerModel.playbackBusy
-                        onClicked: {
-                            exportPresetDialog.exportAll = false
-                            exportOptionsDialog.open()
-                        }
-                    }
-
-                    MenuItem {
-                        text: qsTrId("tester.export.all")
-                        enabled: testerModel.count > 0 && !testerModel.playbackBusy
-                        onClicked: {
-                            exportPresetDialog.exportAll = true
-                            exportOptionsDialog.open()
-                        }
-                    }
-
-                    MenuSeparator {}
-
-                    MenuItem {
-                        text: qsTrId("tester.delete.current")
-                        enabled: librariesCombobox.count > 0 && !testerModel.playbackBusy
-                        onClicked: {
-                            const idx = librariesCombobox.currentIndex
-                            testerModel.deleteWriter(librariesCombobox.currentSourceIndex)
-                            if (librariesCombobox.count > 0)
-                                librariesCombobox.currentIndex = Math.min(librariesCombobox.count - 1, Math.max(0, idx - 1))
-                            else
-                                librariesCombobox.currentIndex = -1
-                        }
-                    }
-
-                    MenuItem {
-                        text: qsTrId("tester.delete.all")
-                        enabled: testerModel.count > 0 && !testerModel.playbackBusy
-                        onClicked: testerModel.deleteAllWriters()
-                    }
-                }
-            }
-        }
-
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: presetConfigLayout.implicitHeight + 20
@@ -351,6 +218,113 @@ Rectangle {
                                     presetNameField.forceActiveFocus()
                                     presetNameField.selectAll()
                                 })
+                            }
+                        }
+                    }
+
+                    SidebarIconButton {
+                        id: presetActionsButton
+                        objectName: "testerPresetActions"
+                        symbol: "more"
+                        showToolTip: false
+                        toolTipText: qsTrId("tester.preset.actions")
+                        highlighted: presetActionsMenu.visible
+                        onClicked: presetActionsMenu.open()
+
+                        Menu {
+                            id: presetActionsMenu
+                            x: presetActionsButton.width - width
+                            y: presetActionsButton.height + 4
+
+                            MenuItem {
+                                text: qsTrId("general.import")
+                                onTriggered: importPresetDialog.open()
+                            }
+
+                            MenuSeparator {}
+
+                            MenuItem {
+                                text: qsTrId("tester.duplicate")
+                                enabled: librariesCombobox.count > 0 && !testerModel.playbackBusy
+                                onClicked: {
+                                    testerModel.duplicatePreset(librariesCombobox.currentSourceIndex)
+                                    selectPreset(testerModel.count - 1)
+                                }
+                            }
+
+                            MenuItem {
+                                text: qsTrId("tester.create-sequence")
+                                onClicked: {
+                                    testerModel.addSequence()
+                                    selectPreset(testerModel.count - 1)
+                                }
+                            }
+
+                            MenuSeparator {}
+
+                            MenuItem {
+                                text: (testerRev, testerModel.isPresetHidden(librariesCombobox.currentSourceIndex))
+                                      ? qsTrId("tester.preset.unhide") : qsTrId("tester.preset.hide")
+                                enabled: librariesCombobox.currentSourceIndex >= 0 && !testerModel.playbackBusy
+                                onClicked: {
+                                    const row = librariesCombobox.currentSourceIndex
+                                    testerModel.setPresetHidden(row, !testerModel.isPresetHidden(row))
+                                    if (librariesCombobox.currentIndex < 0 && librariesCombobox.count > 0)
+                                        librariesCombobox.currentIndex = 0
+                                    refreshCurrentModels()
+                                }
+                            }
+
+                            MenuItem {
+                                text: qsTrId("tester.presets.show-hidden")
+                                checkable: true
+                                checked: testerModel.visiblePresets.showHidden
+                                onTriggered: {
+                                    const row = librariesCombobox.currentSourceIndex
+                                    testerModel.visiblePresets.showHidden = !testerModel.visiblePresets.showHidden
+                                    selectPreset(row)
+                                }
+                            }
+
+                            MenuSeparator {}
+
+                            MenuItem {
+                                text: qsTrId("tester.export.current")
+                                enabled: librariesCombobox.count > 0 && !testerModel.playbackBusy
+                                onClicked: {
+                                    exportPresetDialog.exportAll = false
+                                    exportOptionsDialog.open()
+                                }
+                            }
+
+                            MenuItem {
+                                text: qsTrId("tester.export.all")
+                                enabled: testerModel.count > 0 && !testerModel.playbackBusy
+                                onClicked: {
+                                    exportPresetDialog.exportAll = true
+                                    exportOptionsDialog.open()
+                                }
+                            }
+
+                            MenuSeparator {}
+
+                            MenuItem {
+                                text: qsTrId("tester.delete.current")
+                                enabled: librariesCombobox.count > 0 && !testerModel.playbackBusy
+                                onClicked: {
+                                    const idx = librariesCombobox.currentIndex
+                                    testerModel.deleteWriter(librariesCombobox.currentSourceIndex)
+                                    if (librariesCombobox.count > 0)
+                                        librariesCombobox.currentIndex = Math.min(librariesCombobox.count - 1, Math.max(0, idx - 1))
+                                    else
+                                        librariesCombobox.currentIndex = -1
+                                }
+                            }
+
+                            MenuItem {
+                                text: qsTrId("tester.delete.all")
+                                enabled: testerModel.count > 0 && !testerModel.playbackBusy
+                                onClicked: testerModel.deleteAllWriters()
                             }
                         }
                     }

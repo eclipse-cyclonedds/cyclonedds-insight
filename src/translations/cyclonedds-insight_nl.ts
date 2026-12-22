@@ -1446,10 +1446,10 @@
         <translation>Record/Replay importeren…</translation>
     </message>
     <message id="listener.show.tree">
-        <translation>Als boom tonen</translation>
+        <translation>Als boom</translation>
     </message>
     <message id="listener.show.text">
-        <translation>Als tekst tonen</translation>
+        <translation>Als tekst</translation>
     </message>
     <message id="listener.clear">
         <translation>Wissen</translation>

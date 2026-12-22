@@ -1446,10 +1446,10 @@
         <translation>Record/Replay importieren…</translation>
     </message>
     <message id="listener.show.tree">
-        <translation>Als Baum anzeigen</translation>
+        <translation>Als Baum</translation>
     </message>
     <message id="listener.show.text">
-        <translation>Als Text anzeigen</translation>
+        <translation>Als Text</translation>
     </message>
     <message id="listener.clear">
         <translation>Leeren</translation>

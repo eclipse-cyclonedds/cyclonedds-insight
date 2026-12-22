@@ -1446,10 +1446,10 @@
         <translation>記録／リプレイをインポート…</translation>
     </message>
     <message id="listener.show.tree">
-        <translation>ツリーで表示</translation>
+        <translation>ツリー表示</translation>
     </message>
     <message id="listener.show.text">
-        <translation>テキストで表示</translation>
+        <translation>テキスト表示</translation>
     </message>
     <message id="listener.clear">
         <translation>消去</translation>
