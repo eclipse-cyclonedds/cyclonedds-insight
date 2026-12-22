@@ -23,6 +23,8 @@ Item {
     property var axisX
     property double time: 0
     property string text: ""
+    // Older markers have left the plot on the left side.
+    visible: chart && xPos >= chart.plotArea.x && xPos <= chart.plotArea.x + chart.plotArea.width
 
     // normalize everything to ms
     function toMs(v) {

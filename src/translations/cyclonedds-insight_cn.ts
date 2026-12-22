@@ -1090,9 +1090,6 @@
     </message>
 
     <!-- statistic -->
-    <message id="statistic.chart.controls">
-        <translation>图表控制</translation>
-    </message>
     <message id="statistic.clear.markers.confirm">
         <translation>确定要清除所有标记吗？</translation>
     </message>
@@ -1102,16 +1099,52 @@
     <message id="statistic.status">
         <translation>Status</translation>
     </message>
-    <message id="statistic.status.running">
-        <translation>运行中</translation>
-    </message>
-    <message id="statistic.status.stopped">
-        <translation>已停止</translation>
-    </message>
 
     <!-- statistics -->
     <message id="statistics.aggregate">
-        <translation>聚合方式：</translation>
+        <translation>按%1</translation>
+    </message>
+    <message id="statistics.range">
+        <translation>最近 %1</translation>
+    </message>
+    <message id="statistics.values">
+        <translation>数值</translation>
+    </message>
+    <message id="statistics.chart.maximize">
+        <translation>放大显示图表</translation>
+    </message>
+    <message id="statistics.chart.restore">
+        <translation>显示所有图表</translation>
+    </message>
+    <message id="statistics.line.show">
+        <translation>显示线条</translation>
+    </message>
+    <message id="statistics.line.hide">
+        <translation>隐藏线条</translation>
+    </message>
+    <message id="statistics.lines.show.all">
+        <translation>显示所有线条</translation>
+    </message>
+    <message id="statistics.lines.hide.all">
+        <translation>隐藏所有线条</translation>
+    </message>
+    <message id="statistics.waiting">
+        <translation>正在等待数值</translation>
+    </message>
+    <message id="statistics.empty">
+        <translation>尚无数值。点击“启动”开始记录。</translation>
+    </message>
+    <message id="statistics.value">
+        <translation>数值</translation>
+    </message>
+    <message id="statistics.marker">
+        <translation>标记</translation>
+    </message>
+    <message id="statistics.charts.larger">
+        <translation>放大图表</translation>
+    </message>
+    <message id="statistics.charts.smaller">
+        <translation>缩小图表</translation>
     </message>
     <message id="statistics.csv.export">
         <translation>导出 CSV</translation>
@@ -1125,23 +1158,8 @@
     <message id="statistics.markers.clear">
         <translation>清除标记</translation>
     </message>
-    <message id="statistics.minutes">
-        <translation>分钟。</translation>
-    </message>
-    <message id="statistics.seconds">
-        <translation>秒。</translation>
-    </message>
-    <message id="statistics.show.last">
-        <translation>显示最近</translation>
-    </message>
-    <message id="statistics.start">
-        <translation>开始统计</translation>
-    </message>
-    <message id="statistics.stop">
-        <translation>停止统计</translation>
-    </message>
     <message id="statistics.update.interval">
-        <translation>更新间隔：</translation>
+        <translation>更新间隔</translation>
     </message>
 
     <!-- status -->

@@ -10,7 +10,7 @@
  * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
 """
 
-from PySide6.QtCore import Qt, QModelIndex, Qt, QThread, Signal, Slot, QAbstractTableModel, QLocale
+from PySide6.QtCore import Qt, QModelIndex, QObject, QThread, Signal, Slot, Property, QAbstractTableModel, QLocale, QSortFilterProxyModel
 from PySide6.QtGui import QColor
 from loguru import logger as logging
 import uuid
@@ -228,6 +228,37 @@ class PollingThread(QThread):
                 self.color_mapping[aggkey] = color.red(), color.green(), color.blue()
 
 
+class StatisticsSortModel(QSortFilterProxyModel):
+    """The values of one chart, sorted by name or value."""
+
+    sortingChanged = Signal()
+
+    def __init__(self, source):
+        # Not a child of its source: Qt would destroy both in an order that crashes.
+        super().__init__()
+        self.setSourceModel(source)
+        self.setSortCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        self.setSortRole(StatisticsUnitModel.ValueRole)
+        self.sort(0, Qt.SortOrder.DescendingOrder)
+
+    sortedByValue = Property(bool, lambda self: self.sortRole() == StatisticsUnitModel.ValueRole,
+                             notify=sortingChanged)
+    descending = Property(bool, lambda self: self.sortOrder() == Qt.SortOrder.DescendingOrder,
+                          notify=sortingChanged)
+
+    @Slot(bool)
+    def toggleSorting(self, byValue: bool):
+        """Sorts by the given column, or turns the order around if it is the current one."""
+        role = StatisticsUnitModel.ValueRole if byValue else StatisticsUnitModel.NameRole
+        if role == self.sortRole():
+            descending = not self.descending
+        else:
+            descending = byValue
+        self.setSortRole(role)
+        self.sort(0, Qt.SortOrder.DescendingOrder if descending else Qt.SortOrder.AscendingOrder)
+        self.sortingChanged.emit()
+
+
 class StatisticsModel(QAbstractTableModel):
 
     newData = Signal(str, str, int, int, int, int)
@@ -255,6 +286,9 @@ class StatisticsModel(QAbstractTableModel):
 
         self.pollingThread = PollingThread(self)
         self.pollingThread.error.connect(self.statisticError)
+
+        self._hasData = False
+        self.pollingThread.onData.connect(self._onAggregatedData, Qt.ConnectionType.QueuedConnection)
 
         self.dds_data = dds_data.DdsData()
         self.requestParticipants.connect(self.dds_data.requestParticipants, Qt.ConnectionType.QueuedConnection)
@@ -303,6 +337,16 @@ class StatisticsModel(QAbstractTableModel):
                 "unit": "Matched"   
             }
         }
+
+    hasDataChanged = Signal()
+
+    hasData = Property(bool, lambda self: self._hasData, notify=hasDataChanged)
+
+    @Slot(str, object, object)
+    def _onAggregatedData(self, _prop, aggregated_data, _color_mapping):
+        if aggregated_data and not self._hasData:
+            self._hasData = True
+            self.hasDataChanged.emit()
 
     @Slot()
     def startStatistics(self):
@@ -425,13 +469,9 @@ class StatisticsModel(QAbstractTableModel):
         for k in self.unitModels.keys():
             self.unitModels[k].updateColors(item, color)
 
-    @Slot(str, bool)
-    def setItemVisible(self, item: str, isVisible: bool):
-        for k in self.unitModels.keys():
-            self.unitModels[k].setItemVisible(item, isVisible)
-
 class StatisticsUnitModel(QAbstractTableModel):
     newData = Signal(str, float, int, int, int, bool)
+    visibilityChanged = Signal()
 
     NameRole = Qt.UserRole + 1
     ValueRole = Qt.UserRole + 2
@@ -455,11 +495,14 @@ class StatisticsUnitModel(QAbstractTableModel):
     def __init__(self, pollingThread, prop, parent=None):
         super().__init__(parent)
         self.data_list = []
-        self.visibleItems = {}
+        self.hiddenItems = set()
         self.prop = prop
         self.clearOnNextData = False
         self.pollingThread = pollingThread
         self.pollingThread.onData.connect(self.onAggregatedData, Qt.ConnectionType.QueuedConnection)
+        self._sorted = StatisticsSortModel(self)
+
+    sorted = Property(QObject, lambda self: self._sorted, constant=True)
 
     def rowCount(self, parent=QModelIndex()):
         return len(self.data_list)
@@ -485,10 +528,7 @@ class StatisticsUnitModel(QAbstractTableModel):
         elif role == self.RoleColorB:
             return item[4]
         elif role == self.IsVisibleRole:
-            if item[0] in self.visibleItems:
-                return self.visibleItems[item[0]]
-            else:
-                return True
+            return item[0] not in self.hiddenItems
         elif role == Qt.DisplayRole:
             column = index.column()
             curItem = item[index.column()-1]
@@ -513,17 +553,30 @@ class StatisticsUnitModel(QAbstractTableModel):
             return
 
         logging.trace(f"New data received {prop}: {str(len(aggregated_data))}")
-        self.beginResetModel()
-        self.data_list.clear()
+        # Updated in place, so that a list keeps its scroll position with every new value.
+        for row in reversed(range(len(self.data_list))):
+            if self.data_list[row][0] not in aggregated_data:
+                self.beginRemoveRows(QModelIndex(), row, row)
+                del self.data_list[row]
+                self.endRemoveRows()
+        rows = {item[0]: row for row, item in enumerate(self.data_list)}
+
         for topc_guid in aggregated_data.keys():
             value = float(aggregated_data[topc_guid]) # in qml there is no uint64, so we use float aka. double in qml
             (r, g, b) = color_mapping[topc_guid]
             self.newData.emit(topc_guid, value, r, g, b, self.clearOnNextData)
-            self.data_list.append([topc_guid, value, r, g, b])
-            self.visibleItems[topc_guid] = True if topc_guid not in self.visibleItems else self.visibleItems[topc_guid]
-        self.endResetModel()
-
-        self.clearOnNextData = False
+            # Only the first item clears the chart, or it would drop the others.
+            self.clearOnNextData = False
+            item = [topc_guid, value, r, g, b]
+            row = rows.get(topc_guid)
+            if row is None:
+                self.beginInsertRows(QModelIndex(), len(self.data_list), len(self.data_list))
+                self.data_list.append(item)
+                self.endInsertRows()
+            elif self.data_list[row] != item:
+                self.data_list[row] = item
+                self.dataChanged.emit(self.index(row, 0), self.index(row, self.columnCount() - 1),
+                                      [Qt.DisplayRole, self.ValueRole, self.RoleColorR, self.RoleColorG, self.RoleColorB])
 
     def clearStatistics(self):
         self.clearOnNextData = True
@@ -538,18 +591,28 @@ class StatisticsUnitModel(QAbstractTableModel):
                 logging.debug(f"Updated color for {item} to {color.red()},{color.green()},{color.blue()}")
                 break
 
+    allVisible = Property(bool, lambda self: not self.hiddenItems, notify=visibilityChanged)
+
+    @Slot(str, result=bool)
+    def isItemVisible(self, item: str):
+        return item not in self.hiddenItems
+
     @Slot(str, bool)
     def setItemVisible(self, item: str, is_visible: bool):
-        if item not in self.visibleItems:
-            return # unknown
+        """Shows or hides an item in this chart only."""
+        if is_visible:
+            self.hiddenItems.discard(item)
+        else:
+            self.hiddenItems.add(item)
+        self._emitVisibility()
 
-        if self.visibleItems[item] == is_visible:
-            return # no change
+    @Slot(bool)
+    def setAllVisible(self, is_visible: bool):
+        self.hiddenItems = set() if is_visible else {item[0] for item in self.data_list}
+        self._emitVisibility()
 
-        self.visibleItems[item] = is_visible
-
-        for i in range(len(self.data_list)):
-            if self.data_list[i][0] == item:
-                self.dataChanged.emit(self.index(i, 0), self.index(i, self.columnCount() - 1), [self.RoleColorR, self.RoleColorG, self.RoleColorB, self.ValueRole, self.NameRole, self.IsVisibleRole])
-                logging.debug(f"Set visibility for {item} to {is_visible}")
-                break
+    def _emitVisibility(self):
+        if self.data_list:
+            self.dataChanged.emit(self.index(0, 0), self.index(len(self.data_list) - 1, self.columnCount() - 1),
+                                  [self.IsVisibleRole])
+        self.visibilityChanged.emit()

@@ -1090,9 +1090,6 @@
     </message>
 
     <!-- statistic -->
-    <message id="statistic.chart.controls">
-        <translation>チャート操作</translation>
-    </message>
     <message id="statistic.clear.markers.confirm">
         <translation>すべてのマーカーをクリアしてもよろしいですか？</translation>
     </message>
@@ -1102,16 +1099,52 @@
     <message id="statistic.status">
         <translation>Status</translation>
     </message>
-    <message id="statistic.status.running">
-        <translation>実行中</translation>
-    </message>
-    <message id="statistic.status.stopped">
-        <translation>停止</translation>
-    </message>
 
     <!-- statistics -->
     <message id="statistics.aggregate">
-        <translation>集計単位:</translation>
+        <translation>%1別</translation>
+    </message>
+    <message id="statistics.range">
+        <translation>直近 %1</translation>
+    </message>
+    <message id="statistics.values">
+        <translation>値</translation>
+    </message>
+    <message id="statistics.chart.maximize">
+        <translation>グラフを拡大表示</translation>
+    </message>
+    <message id="statistics.chart.restore">
+        <translation>すべてのグラフを表示</translation>
+    </message>
+    <message id="statistics.line.show">
+        <translation>線を表示</translation>
+    </message>
+    <message id="statistics.line.hide">
+        <translation>線を非表示</translation>
+    </message>
+    <message id="statistics.lines.show.all">
+        <translation>すべての線を表示</translation>
+    </message>
+    <message id="statistics.lines.hide.all">
+        <translation>すべての線を非表示</translation>
+    </message>
+    <message id="statistics.waiting">
+        <translation>値を待っています</translation>
+    </message>
+    <message id="statistics.empty">
+        <translation>まだ値がありません。「開始」をクリックすると記録を始めます。</translation>
+    </message>
+    <message id="statistics.value">
+        <translation>値</translation>
+    </message>
+    <message id="statistics.marker">
+        <translation>マーカー</translation>
+    </message>
+    <message id="statistics.charts.larger">
+        <translation>グラフを拡大</translation>
+    </message>
+    <message id="statistics.charts.smaller">
+        <translation>グラフを縮小</translation>
     </message>
     <message id="statistics.csv.export">
         <translation>CSV をエクスポート</translation>
@@ -1125,23 +1158,8 @@
     <message id="statistics.markers.clear">
         <translation>マーカーをクリア</translation>
     </message>
-    <message id="statistics.minutes">
-        <translation>分。</translation>
-    </message>
-    <message id="statistics.seconds">
-        <translation>秒。</translation>
-    </message>
-    <message id="statistics.show.last">
-        <translation>直近のデータを表示</translation>
-    </message>
-    <message id="statistics.start">
-        <translation>統計を開始</translation>
-    </message>
-    <message id="statistics.stop">
-        <translation>統計を停止</translation>
-    </message>
     <message id="statistics.update.interval">
-        <translation>更新間隔:</translation>
+        <translation>更新間隔</translation>
     </message>
 
     <!-- status -->

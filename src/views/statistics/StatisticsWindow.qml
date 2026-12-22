@@ -11,14 +11,12 @@
 */
 
 import QtQuick
-import QtQuick.Window
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs
 
 import org.eclipse.cyclonedds.insight
 import "qrc:/src/views"
-import "qrc:/src/views/icons"
 import "qrc:/src/views/elements"
 import "qrc:/src/views/selection_details"
 
@@ -27,347 +25,267 @@ Rectangle {
     id: statisticsMainViewId
     anchors.fill: parent
     color: Constants.mainContentColor(rootWindow.isDarkMode)
-    property bool statsRunning: false
-    readonly property bool compactLayout: width < 700 || height < 550
-    property bool controlsExpanded: !compactLayout
     clip: true
-    readonly property color secondaryTextColor: Constants.secondaryTextColor(rootWindow.isDarkMode)
+
+    property bool statsRunning: false
+    readonly property bool hasData: statisticModelId.hasData
+
+    readonly property var intervals: [1, 2, 3, 5, 8, 10, 30, 60, 900, 1800, 3600]
+    property int intervalIndex: 2
+    onIntervalIndexChanged: statisticModelId.setUpdateInterval(intervals[intervalIndex])
+
+    readonly property var ranges: [1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 720, 1440]
+    property int rangeIndex: 1
+
+    readonly property var aggregations: ["Domain", "Host", "Process", "Participant", "Topic", "Writer"]
+    readonly property var aggregationNames: [qsTrId("entity.domain"), qsTrId("entity.host"), qsTrId("entity.process"),
+                                             qsTrId("participant.title"), qsTrId("entity.topic"), qsTrId("entity.writer")]
+    property int aggregationIndex: 2
+    onAggregationIndexChanged: {
+        statisticsView.clearStatistics()
+        statisticModelId.setAggregation(aggregations[aggregationIndex])
+    }
+
+    Component.onCompleted: {
+        statisticModelId.setUpdateInterval(intervals[intervalIndex])
+        statisticModelId.setAggregation(aggregations[aggregationIndex])
+    }
+
+    function formatMinutes(minutes) {
+        return minutes % 60 === 0 ? minutes / 60 + " h" : minutes + " min"
+    }
+
+    function formatSeconds(seconds) {
+        return seconds % 60 === 0 ? formatMinutes(seconds / 60) : seconds + " s"
+    }
+
+    function toggleStatistics() {
+        if (statsRunning)
+            statisticsView.stopStatistics()
+        else
+            statisticsView.startStatistics()
+        statsRunning = !statsRunning
+    }
+
+    function addMarker() {
+        statisticsView.addMarkerToAllCharts(markerTextField.text, Date.now())
+        markerPopup.close()
+    }
 
     ColumnLayout {
         anchors.fill: parent
-        spacing: 14
         anchors.margins: Constants.pageMargin
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 7
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 9
-
-                DetailBadge {
-                    kind: "statistics"
-                }
-
-                Label {
-                    Layout.minimumWidth: 0
-                    elide: Text.ElideRight
-                    text: qsTrId("statistics")
-                    font.pixelSize: Constants.pageTitleFontSize
-                    font.bold: true
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                Rectangle {
-                    Layout.preferredWidth: 8
-                    Layout.preferredHeight: 8
-                    radius: 4
-                    color: statisticsMainViewId.statsRunning
-                           ? Constants.successColor
-                           : Constants.errorColor
-                }
-
-                Label {
-                    text: statisticsMainViewId.statsRunning
-                          ? qsTrId("statistic.status.running")
-                          : qsTrId("statistic.status.stopped")
-                    font.bold: true
-                }
-            }
-
-            Label {
-                Layout.fillWidth: true
-                Layout.leftMargin: 14
-                Layout.minimumWidth: 0
-                text: qsTrId("statistic.monitor.usage.hint")
-                color: statisticsMainViewId.secondaryTextColor
-                wrapMode: Text.Wrap
-            }
-        }
+        spacing: 10
 
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
 
-            ExpandButton {
-                text: qsTrId("general.settings")
-                expanded: statisticsMainViewId.controlsExpanded
-                onClicked: statisticsMainViewId.controlsExpanded = !statisticsMainViewId.controlsExpanded
-            }
-            Item { Layout.fillWidth: true }
-            Button {
-                text: statsRunning ? qsTrId("statistics.stop") : qsTrId("statistics.start")
-                onClicked: {
-                    if (statsRunning) {
-                        statisticsView.stopStatistics()
-                    } else {
-                        statisticsView.startStatistics()
+            Flow {
+                Layout.fillWidth: true
+                spacing: 8
+
+                HeaderButton {
+                    objectName: "statisticsToggle"
+                    symbol: statisticsMainViewId.statsRunning ? "pause" : "play"
+                    text: statisticsMainViewId.statsRunning ? qsTrId("general.stop") : qsTrId("general.start")
+                    onClicked: statisticsMainViewId.toggleStatistics()
+                }
+
+                HeaderButton {
+                    id: rangeButton
+                    objectName: "statisticsRange"
+                    dropDown: true
+                    text: qsTrId("statistics.range").arg(
+                              statisticsMainViewId.formatMinutes(statisticsMainViewId.ranges[statisticsMainViewId.rangeIndex]))
+                    onClicked: rangeMenu.open()
+
+                    OptionMenu {
+                        id: rangeMenu
+                        y: rangeButton.height + 4
+                        options: statisticsMainViewId.ranges.map(statisticsMainViewId.formatMinutes)
+                        selectedIndex: statisticsMainViewId.rangeIndex
+                        onSelected: index => statisticsMainViewId.rangeIndex = index
                     }
-                    statsRunning = !statsRunning
+                }
+
+                HeaderButton {
+                    id: aggregationButton
+                    objectName: "statisticsAggregation"
+                    dropDown: true
+                    text: qsTrId("statistics.aggregate").arg(
+                              statisticsMainViewId.aggregationNames[statisticsMainViewId.aggregationIndex])
+                    onClicked: aggregationMenu.open()
+
+                    OptionMenu {
+                        id: aggregationMenu
+                        y: aggregationButton.height + 4
+                        options: statisticsMainViewId.aggregationNames
+                        selectedIndex: statisticsMainViewId.aggregationIndex
+                        onSelected: index => statisticsMainViewId.aggregationIndex = index
+                    }
+                }
+
+                HeaderButton {
+                    id: markerButton
+                    objectName: "statisticsMarker"
+                    symbol: "flag"
+                    text: qsTrId("statistics.marker")
+                    enabled: statisticsMainViewId.statsRunning && statisticsMainViewId.hasData
+                    onClicked: markerPopup.open()
+
+                    Popup {
+                        id: markerPopup
+                        y: markerButton.height + 4
+                        margins: 8
+                        padding: 10
+                        focus: true
+                        onOpened: {
+                            markerTextField.selectAll()
+                            markerTextField.forceActiveFocus()
+                        }
+                        background: Rectangle {
+                            radius: Constants.cardRadius
+                            color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
+                            border.width: 1
+                            border.color: Constants.designBorderColor(rootWindow.isDarkMode)
+                        }
+                        contentItem: RowLayout {
+                            spacing: 8
+
+                            TextField {
+                                id: markerTextField
+                                objectName: "statisticsMarkerName"
+                                Layout.preferredWidth: 180
+                                placeholderText: qsTrId("statistics.marker.placeholder")
+                                onAccepted: statisticsMainViewId.addMarker()
+                            }
+                            HeaderButton {
+                                objectName: "statisticsMarkerAdd"
+                                text: qsTrId("statistics.marker.add")
+                                onClicked: statisticsMainViewId.addMarker()
+                            }
+                        }
+                    }
+                }
+            }
+
+            SidebarIconButton {
+                id: moreButton
+                objectName: "statisticsMore"
+                Layout.alignment: Qt.AlignTop
+                Layout.preferredHeight: 28
+                symbol: "more"
+                showToolTip: false
+                toolTipText: qsTrId("general.more")
+                highlighted: moreMenu.visible
+                onClicked: moreMenu.open()
+
+                Menu {
+                    id: moreMenu
+                    x: moreButton.width - width
+                    y: moreButton.height + 4
+                    width: Math.max(implicitWidth, 240)
+
+                    OptionMenu {
+                        title: qsTrId("statistics.update.interval")
+                        options: statisticsMainViewId.intervals.map(statisticsMainViewId.formatSeconds)
+                        selectedIndex: statisticsMainViewId.intervalIndex
+                        onSelected: index => statisticsMainViewId.intervalIndex = index
+                    }
+
+                    MenuSeparator {}
+
+                    MenuItem {
+                        text: qsTrId("statistics.charts.larger")
+                        enabled: statisticsView.chartSizeIndex < statisticsView.chartSizes.length - 1
+                        onTriggered: statisticsView.chartSizeIndex++
+                    }
+                    MenuItem {
+                        text: qsTrId("statistics.charts.smaller")
+                        enabled: statisticsView.chartSizeIndex > 0
+                        onTriggered: statisticsView.chartSizeIndex--
+                    }
+
+                    MenuSeparator {}
+
+                    MenuItem {
+                        text: qsTrId("statistics.markers.clear")
+                        enabled: statisticsView.markers.length > 0
+                        onTriggered: clearMarkerDialog.open()
+                    }
                 }
             }
         }
 
-        ScrollView {
-            id: controlsScroll
-            visible: statisticsMainViewId.controlsExpanded
+        RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(controlsGrid.implicitHeight,
-                                            statisticsMainViewId.height * 0.4)
-            clip: true
-            contentWidth: availableWidth
-            contentHeight: controlsGrid.implicitHeight
-            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-            GridLayout {
-                id: controlsGrid
-                width: controlsScroll.availableWidth
-                columns: width < 650 ? 1 : 2
-                columnSpacing: 12
-                rowSpacing: 10
+            spacing: 4
 
-                DetailGroup {
-                    id: settingsGroubBox
-                    title: qsTrId("general.settings")
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
+            DetailBadge {
+                Layout.alignment: Qt.AlignTop
+                Layout.preferredWidth: 18
+                Layout.preferredHeight: 18
+                kind: "about"
+                color: "transparent"
+                iconScale: 0.95
+                iconColor: monitorHint.color
+            }
+            Label {
+                id: monitorHint
+                objectName: "statisticsHint"
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                text: qsTrId("statistic.monitor.usage.hint")
+                wrapMode: Text.Wrap
+                color: Constants.secondaryTextColor(rootWindow.isDarkMode)
+            }
+        }
 
-                    ColumnLayout {
-                        anchors.fill: parent
-                        Layout.fillHeight: true
-                        Layout.fillWidth: true
-                        spacing: 0
+        Rectangle {
+            id: statErrorWindow
+            objectName: "statisticsErrors"
+            visible: false
+            Layout.fillWidth: true
+            Layout.preferredHeight: 90
+            radius: Constants.cardRadius
+            color: "transparent"
+            border.width: 1
+            border.color: Constants.errorColor
 
-                        RowLayout {
-                            Layout.fillHeight: true
-                            Layout.fillWidth: true
-                            spacing: 0
+            Flickable {
+                id: statisticErrorsScrollView
+                anchors.fill: parent
+                anchors.margins: 4
+                anchors.rightMargin: 36
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                ScrollBar.vertical: ScrollBar {}
 
-                            Label {
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                wrapMode: Text.Wrap
-                                text: qsTrId("statistics.update.interval")
-                            }
-
-                            ComboBox {
-                                id: updateRateSelector
-                                Layout.preferredWidth: 70
-                                model: ["1", "2", "3", "5", "8", "10", "30", "60", "900", "1800", "3600"]
-                                currentIndex: 2
-                                onCurrentTextChanged: statisticModelId.setUpdateInterval(parseInt(currentText))
-                            }
-
-                            Label {
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                wrapMode: Text.Wrap
-                                text: qsTrId("statistics.seconds")
-                            }
-                        }
-
-                        RowLayout {
-                            Layout.fillHeight: true
-                            Layout.fillWidth: true
-                            spacing: 0
-
-                            Label {
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                wrapMode: Text.Wrap
-                                text: qsTrId("statistics.show.last")
-                            }
-
-                            ComboBox {
-                                Layout.preferredWidth: 70
-                                model: ["1", "2", "3", "5", "8", "13", "21", "34", "55", "89", "144", "233", "720" ,"1440"]
-                                currentIndex: 1
-                                onCurrentTextChanged: statisticsView.setKeepHistoryMinutes(parseInt(currentText))
-                            }
-
-                            Label {
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                wrapMode: Text.Wrap
-                                text: qsTrId("statistics.minutes")
-                            }
-                        }
-
-
-                        RowLayout {
-                            Layout.fillHeight: true
-                            Layout.fillWidth: true
-                            spacing: 0
-
-                            Label {
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                wrapMode: Text.Wrap
-                                text: qsTrId("statistics.aggregate")
-                            }
-
-                            ComboBox {
-                                id: aggregateByComboBoxId
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                model: ["Domain", "Host", "Process", "Participant", "Topic", "Writer"]
-                                currentIndex: 2
-                                onCurrentTextChanged: {
-                                    statisticsView.clearStatistics()
-                                    statisticModelId.setAggregation(currentText)
-                                }
-                            }
-                        }
-
-
+                TextArea.flickable: TextArea {
+                    id: statErrorTextArea
+                    readOnly: true
+                    tabStopDistance: 40
+                    wrapMode: TextArea.Wrap
+                    selectByMouse: true
+                    selectByKeyboard: true
+                    background: null
+                    onContentHeightChanged: {
+                        statErrorTextArea.cursorPosition = statErrorTextArea.length
+                        statisticErrorsScrollView.contentY = Math.max(0, statErrorTextArea.height - statisticErrorsScrollView.height)
                     }
                 }
-
-                DetailGroup {
-                    id: chatGroubBox
-                    title: qsTrId("statistic.chart.controls")
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        Layout.fillHeight: true
-                        Layout.fillWidth: true
-                        spacing: 0
-
-                        RowLayout {
-                            Layout.fillHeight: true
-                            Layout.fillWidth: true
-                            spacing: 0
-
-                            Button {
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                implicitWidth: 40
-                                ArrowIcon {
-                                    anchors.centerIn: parent
-                                    z: 1
-                                    direction: "left"
-                                    iconColor: Constants.mutedForegroundColor(rootWindow.isDarkMode)
-                                }
-                                onClicked: {
-                                    if (statisticsView.itemChartWidth >= 400) {
-                                        statisticsView.itemChartWidth -= 50
-                                    }
-                                }
-                            }
-                            Button {
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                implicitWidth: 40
-                                ArrowIcon {
-                                    anchors.centerIn: parent
-                                    z: 1
-                                    direction: "right"
-                                    iconColor: Constants.mutedForegroundColor(rootWindow.isDarkMode)
-                                }
-                                onClicked: {
-                                    statisticsView.itemChartWidth += 50
-                                }
-                            }
-                            Button {
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                implicitWidth: 40
-                                ArrowIcon {
-                                    anchors.centerIn: parent
-                                    z: 1
-                                    direction: "up"
-                                    iconColor: Constants.mutedForegroundColor(rootWindow.isDarkMode)
-                                }
-                                onClicked: {
-                                    if (statisticsView.itemCellHeight >= 300) {
-                                        statisticsView.itemCellHeight -= 50
-                                    }
-                                }
-                            }
-                            Button {
-                                Layout.fillWidth: true
-                                Layout.minimumWidth: 0
-                                implicitWidth: 40
-                                ArrowIcon {
-                                    anchors.centerIn: parent
-                                    z: 1
-                                    direction: "down"
-                                    iconColor: Constants.mutedForegroundColor(rootWindow.isDarkMode)
-                                }
-                                onClicked: {
-                                    statisticsView.itemCellHeight += 50
-                                }
-                            }
-                        }
-                        GridLayout {
-                            Layout.fillWidth: true
-                            columns: width < 380 ? 1 : 2
-                            columnSpacing: 6
-                            rowSpacing: 4
-
-                            Button {
-                                text: qsTrId("statistics.marker.add")
-                                enabled: statsRunning
-                                onClicked: {
-                                    statisticsView.addMarkerToAllCharts(markerTextField.text, Date.now());
-                                }
-                            }
-                            Button {
-                                text: qsTrId("statistics.markers.clear")
-                                onClicked: clearMarkerDialog.open()
-                            }
-                        }
-                        TextField {
-                            id: markerTextField
-                            placeholderText: qsTrId("statistics.marker.placeholder")
-                            Layout.fillWidth: true
-                        }
-                    }
-                }
-
-                Rectangle {
-                    id: statErrorWindow
-                    color: "transparent"
-                    Layout.fillWidth: true
-                    Layout.columnSpan: controlsGrid.columns
-                    Layout.preferredHeight: 110
-                    visible: false
-
-                    Flickable {
-                        id: statisticErrorsScrollView
-                        anchors.fill: parent
-                        boundsBehavior: Flickable.StopAtBounds
-                        interactive: true
-                        ScrollBar.vertical: ScrollBar {}
-
-                        TextArea.flickable: TextArea {
-                            id: statErrorTextArea
-                            readOnly: true
-                            tabStopDistance: 40
-                            wrapMode: TextArea.Wrap
-                            selectByMouse: true
-                            selectByKeyboard: true
-                            onContentHeightChanged: {
-                                statErrorTextArea.cursorPosition = statErrorTextArea.length
-                                statisticErrorsScrollView.contentY = statErrorTextArea.height - statisticErrorsScrollView.height
-                            }
-                        }
-                    }
-                    Button {
-                        text: qsTrId("general.clear")
-                        anchors.top: statErrorWindow.top
-                        anchors.right: statErrorWindow.right
-                        anchors.margins: 10
-                        onClicked: {
-                            statErrorWindow.visible = false
-                            statErrorTextArea.text = ""
-                        }
-                    }
+            }
+            SidebarIconButton {
+                anchors.top: parent.top
+                anchors.right: parent.right
+                anchors.margins: 4
+                symbol: "close"
+                showToolTip: false
+                toolTipText: qsTrId("general.clear")
+                onClicked: {
+                    statErrorWindow.visible = false
+                    statErrorTextArea.text = ""
                 }
             }
         }
@@ -382,21 +300,46 @@ Rectangle {
         Connections {
             target: statisticModelId
             function onStatisticError(msg) {
-                statisticsMainViewId.controlsExpanded = true
-                if (!statErrorWindow.visible) {
-                    statErrorWindow.visible = true
-                }
-
+                statErrorWindow.visible = true
                 statErrorTextArea.append(msg)
             }
         }
 
-        StatisticsView {
-            id: statisticsView
-            statisticModel: statisticModelId
-            visible: true
+        Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
+
+            StatisticsView {
+                id: statisticsView
+                anchors.fill: parent
+                statisticModel: statisticModelId
+                keepHistoryMinutes: statisticsMainViewId.ranges[statisticsMainViewId.rangeIndex]
+                visible: statisticsMainViewId.hasData
+            }
+
+            ColumnLayout {
+                visible: !statisticsMainViewId.hasData
+                anchors.centerIn: parent
+                width: Math.min(380, Math.max(0, parent.width - 32))
+                spacing: 12
+
+                DetailBadge {
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: 44
+                    Layout.preferredHeight: 44
+                    radius: 13
+                    kind: "statistics"
+                    iconScale: 1.45
+                }
+                Label {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    text: statisticsMainViewId.statsRunning ? qsTrId("statistics.waiting") : qsTrId("statistics.empty")
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
+                    color: Constants.secondaryTextColor(rootWindow.isDarkMode)
+                }
+            }
         }
     }
 

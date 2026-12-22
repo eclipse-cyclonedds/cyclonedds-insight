@@ -1090,9 +1090,6 @@
     </message>
 
     <!-- statistic -->
-    <message id="statistic.chart.controls">
-        <translation>Diagrammsteuerung</translation>
-    </message>
     <message id="statistic.clear.markers.confirm">
         <translation>Sollen alle Marker wirklich gelöscht werden?</translation>
     </message>
@@ -1102,16 +1099,52 @@
     <message id="statistic.status">
         <translation>Status</translation>
     </message>
-    <message id="statistic.status.running">
-        <translation>Läuft</translation>
-    </message>
-    <message id="statistic.status.stopped">
-        <translation>Gestoppt</translation>
-    </message>
 
     <!-- statistics -->
     <message id="statistics.aggregate">
-        <translation>Aggregieren nach:</translation>
+        <translation>Nach %1</translation>
+    </message>
+    <message id="statistics.range">
+        <translation>Letzte %1</translation>
+    </message>
+    <message id="statistics.values">
+        <translation>Werte</translation>
+    </message>
+    <message id="statistics.chart.maximize">
+        <translation>Diagramm vergrößern</translation>
+    </message>
+    <message id="statistics.chart.restore">
+        <translation>Alle Diagramme anzeigen</translation>
+    </message>
+    <message id="statistics.line.show">
+        <translation>Linie einblenden</translation>
+    </message>
+    <message id="statistics.line.hide">
+        <translation>Linie ausblenden</translation>
+    </message>
+    <message id="statistics.lines.show.all">
+        <translation>Alle Linien einblenden</translation>
+    </message>
+    <message id="statistics.lines.hide.all">
+        <translation>Alle Linien ausblenden</translation>
+    </message>
+    <message id="statistics.waiting">
+        <translation>Warten auf Messwerte</translation>
+    </message>
+    <message id="statistics.empty">
+        <translation>Noch keine Messwerte. Zum Aufzeichnen auf Starten klicken.</translation>
+    </message>
+    <message id="statistics.value">
+        <translation>Wert</translation>
+    </message>
+    <message id="statistics.marker">
+        <translation>Marker</translation>
+    </message>
+    <message id="statistics.charts.larger">
+        <translation>Größere Diagramme</translation>
+    </message>
+    <message id="statistics.charts.smaller">
+        <translation>Kleinere Diagramme</translation>
     </message>
     <message id="statistics.csv.export">
         <translation>CSV exportieren</translation>
@@ -1125,23 +1158,8 @@
     <message id="statistics.markers.clear">
         <translation>Marker löschen</translation>
     </message>
-    <message id="statistics.minutes">
-        <translation>Minuten.</translation>
-    </message>
-    <message id="statistics.seconds">
-        <translation>Sekunden.</translation>
-    </message>
-    <message id="statistics.show.last">
-        <translation>Daten anzeigen aus den letzten</translation>
-    </message>
-    <message id="statistics.start">
-        <translation>Statistiken starten</translation>
-    </message>
-    <message id="statistics.stop">
-        <translation>Statistiken stoppen</translation>
-    </message>
     <message id="statistics.update.interval">
-        <translation>Aktualisierungsintervall:</translation>
+        <translation>Aktualisierungsintervall</translation>
     </message>
 
     <!-- status -->
