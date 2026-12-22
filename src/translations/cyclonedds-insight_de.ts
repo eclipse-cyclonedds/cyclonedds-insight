@@ -1700,5 +1700,8 @@
     <message id="node.speeds.received">
         <translation>Empfangen</translation>
     </message>
+    <message id="statistics.unit">
+        <translation>Einheit: %1</translation>
+    </message>
 </context>
 </TS>

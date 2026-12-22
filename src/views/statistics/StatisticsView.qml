@@ -88,12 +88,35 @@ Rectangle {
         colorDialog.open()
     }
 
-    // Rounds up so that the four grid steps have readable values.
-    function axisMaximum(value) {
-        const step = Math.max(1, value / 4)
+    readonly property var byteUnits: ["B", "KB", "MB", "GB", "TB", "PB"]
+    // Unit of all values in bytes, -1 selects a suitable one for each value.
+    property int byteUnitIndex: -1
+
+    function byteUnitFor(bytes) {
+        if (byteUnitIndex >= 0)
+            return byteUnitIndex
+        let index = 0
+        while (index < byteUnits.length - 1 && bytes >= Math.pow(1024, index + 1))
+            ++index
+        return index
+    }
+
+    function formatBytes(bytes) {
+        const index = byteUnitFor(bytes)
+        const value = bytes / Math.pow(1024, index)
+        // Rounded to zero it would look as if there was no data.
+        const tooSmall = bytes > 0 && value < 0.01
+        return (tooSmall ? "< " : "") + (tooSmall ? 0.01 : value).toLocaleString(Qt.locale(), "f", index === 0 ? 0 : 2)
+               + " " + byteUnits[index]
+    }
+
+    // Rounds up so that the four grid steps have readable values. Only values
+    // in a larger unit have steps below one.
+    function axisStep(value, minimumStep) {
+        const step = Math.max(minimumStep, value / 4)
         const magnitude = Math.pow(10, Math.floor(Math.log10(step)))
         const factor = [1, 2, 5, 10].find(f => f * magnitude >= step) || 10
-        return 4 * factor * magnitude
+        return factor * magnitude
     }
 
     function addMarkerToAllCharts(text, time) {
@@ -185,6 +208,12 @@ Rectangle {
 
                     property var lineSeriesDict: ({})
                     property bool valuesVisible: false
+                    readonly property bool inBytes: unit_name_role === "bytes"
+                    property double highestValue: 0
+                    readonly property int unitIndex: inBytes ? rootStatViewId.byteUnitFor(highestValue) : 0
+                    readonly property double unitSize: Math.pow(1024, unitIndex)
+                    readonly property double axisStep: rootStatViewId.axisStep(highestValue / unitSize,
+                                                                               unitIndex === 0 ? 1 : 0.001)
                     readonly property var sortedValues: table_model_role.sorted
 
                     Connections {
@@ -230,9 +259,10 @@ Rectangle {
                         target: table_model_role
                         function onNewData(guid, value, r, g, b, clearOnNextData) {
                             if (clearOnNextData) {
-                                myChart.removeAllSeries()
+                                for (const name in currentStatUnitId.lineSeriesDict)
+                                    myChart.removeSeries(currentStatUnitId.lineSeriesDict[name])
                                 currentStatUnitId.lineSeriesDict = {}
-                                axisY.max = axisMaximum(0)
+                                currentStatUnitId.highestValue = 0
                             }
 
                             let line = currentStatUnitId.lineSeriesDict[guid]
@@ -255,7 +285,7 @@ Rectangle {
                             line.append(Date.now(), value)
 
                             currentStatUnitId.updateTimeAxis()
-                            axisY.max = Math.max(axisY.max, axisMaximum(value))
+                            currentStatUnitId.highestValue = Math.max(currentStatUnitId.highestValue, value)
                         }
                     }
 
@@ -278,7 +308,9 @@ Rectangle {
                             }
                             Label {
                                 Layout.fillWidth: true
-                                text: unit_name_role
+                                objectName: "statisticsUnit-" + name_role
+                                text: currentStatUnitId.inBytes ? rootStatViewId.byteUnits[currentStatUnitId.unitIndex]
+                                                                : unit_name_role
                                 elide: Text.ElideRight
                                 color: Constants.mutedForegroundColor(rootWindow.isDarkMode)
                                 font.pixelSize: Constants.bodyFontSize
@@ -327,12 +359,22 @@ Rectangle {
                             readonly property color labelColor: Constants.mutedForegroundColor(rootWindow.isDarkMode)
                             readonly property color lineColor: Constants.separatorColor(rootWindow.isDarkMode)
 
+                            // The lines keep the original values, so that another unit
+                            // only changes the labels.
                             ValueAxis {
                                 id: axisY
-                                tickCount: 5
-                                labelFormat: "%.0f"
+                                visible: false
                                 min: 0
-                                max: 4
+                                max: unitAxis.max * currentStatUnitId.unitSize
+                            }
+
+                            ValueAxis {
+                                id: unitAxis
+                                objectName: "statisticsAxis-" + name_role
+                                tickCount: 5
+                                labelFormat: "%." + Math.max(0, -Math.floor(Math.log10(currentStatUnitId.axisStep) + 1e-9)) + "f"
+                                min: 0
+                                max: 4 * currentStatUnitId.axisStep
                                 color: myChart.lineColor
                                 gridLineColor: Constants.designBorderColor(rootWindow.isDarkMode)
                                 labelsColor: myChart.labelColor
@@ -347,6 +389,12 @@ Rectangle {
                                 gridLineColor: Constants.designBorderColor(rootWindow.isDarkMode)
                                 labelsColor: myChart.labelColor
                                 labelsFont.pixelSize: Constants.captionFontSize
+                            }
+
+                            // An axis is only shown with a series.
+                            LineSeries {
+                                axisX: axisX
+                                axisY: unitAxis
                             }
 
                             Item {
@@ -459,7 +507,9 @@ Rectangle {
                                     opacity: valueRow.is_visible ? 1 : 0.45
                                 }
                                 Label {
-                                    text: valueRow.value.toLocaleString(Qt.locale(), "f", 0)
+                                    objectName: "statisticsValue-" + name_role
+                                    text: currentStatUnitId.inBytes ? rootStatViewId.formatBytes(valueRow.value)
+                                                                    : valueRow.value.toLocaleString(Qt.locale(), "f", 0)
                                     opacity: valueRow.is_visible ? 1 : 0.45
                                 }
                                 SidebarIconButton {
