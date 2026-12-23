@@ -68,7 +68,10 @@ class Monitor:
         if self.mode == "nonsense":
             body = "<html>"
         if self.mode != "hanging":
-            connection.sendall(b"HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n" + body.encode())
+            # In chunks like Cyclone DDS. Without them only the end of the connection ends the answer,
+            # and Qt sometimes opens a second connection if that comes before it has sent its request.
+            connection.sendall(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n")
+            connection.sendall(b"\r\n%x\r\n%s\r\n0\r\n\r\n" % (len(body), body.encode()))
             connection.shutdown(socket.SHUT_WR)
         while connection.recv(1000):
             pass
@@ -127,6 +130,8 @@ def test_endpoints_that_do_not_answer_do_not_delay_or_change_the_others(poller):
         assert set(values) == {monitor.name for monitor in good}
         for entry in values.values():
             assert entry["samples_per_second"] == pytest.approx(100, rel=0.15)
+    # Windows tries to connect to a closed port for about two seconds.
+    waitFor(lambda: bad[-1].address in client.states[-1]["failed"])
     status = client.states[-1]
     assert (status["total"], status["answering"]) == (142, 60)
     assert status["failed"][bad[-1].address] == "unreachable"
