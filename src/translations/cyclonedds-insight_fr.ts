@@ -312,6 +312,9 @@
     <message id="compare.verdict.match">
         <translation>Match</translation>
     </message>
+    <message id="compare.verdict.unclear">
+        <translation>Les types diffèrent. Les endpoints ne correspondent que si les types sont compatibles.</translation>
+    </message>
     <message id="compare.verdict.blocked">
         <translation>Pas de match : %1</translation>
     </message>

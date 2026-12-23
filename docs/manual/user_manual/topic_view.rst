@@ -38,7 +38,8 @@ endpoints, or right-click an endpoint, select **Compare with…** and click the 
 be in another topic or domain; select it in the sidebar in between.
 
 The window tells whether the two match and, if not, which settings prevent it. The table shows the differences,
-with the causes in red on top; clear **Only differences** to see all values. Data also needs a working
+with the causes in red on top; clear **Only differences** to see all values. If the types differ, the window says
+so in yellow: the endpoints then only match if the types are compatible, which Insight cannot check. Data also needs a working
 network, and a reader with durability Volatile only gets data written after the two have matched. The window shows
 the endpoints as they were when you selected them.
 

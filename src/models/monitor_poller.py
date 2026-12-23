@@ -207,6 +207,11 @@ class MonitorClient(QObject):
         self.participants = participants.copy()
         self._update()
 
+    def refresh(self):
+        """Processes the last values again, without waiting for the next round."""
+        if self.active:
+            self.poller.post(lambda: self.poller.refreshClient(self))
+
     def _update(self):
         if self.active:
             state = ClientState(self.interval, self.run, self.participants)
@@ -283,6 +288,12 @@ class MonitorPoller(QObject):
     def removeClient(self, client):
         self.clients.pop(client, None)
         self._updateEndpoints()
+
+    def refreshClient(self, client):
+        state = self.clients.get(client)
+        # The round that is running publishes its values soon anyway.
+        if state is not None and state.deadline is None:
+            self._publish(client, state, time.monotonic())
 
     def _updateEndpoints(self):
         addresses = set().union(*(state.addresses for state in self.clients.values()))

@@ -224,7 +224,8 @@ def test_history_drops_old_rounds_and_lines():
     assert history.csv() == "Timestamp,a,gone,b\n1000,1,9,\n2000,2,9,5.5\n3000,2,9,6\n"
 
     history.add(4000, {"a": 4.0}, 2000)
-    assert list(history.lines) == ["a", "b"] and history.highest == 9
+    assert list(history.lines) == ["a", "b"]
+    assert history.highest == 6 # The 9 has left the chart.
     assert history.points("a") == [(2000, 2), (4000, 4)]
     history.add(5000, {"a": 5.0}, 3500)
     assert list(history.lines) == ["a"] and history.points("a") == [(4000, 4), (5000, 5)]
@@ -253,3 +254,8 @@ def test_clearing_keeps_the_lines_until_the_next_values():
     model.onAggregatedData({"b": 2}, {"b": (4, 5, 6)})
     assert model.lineNames() == ["b"] and model.lineColor("b").getRgb()[:3] == (4, 5, 6)
     assert model.highestValue == 2
+
+    # Also without new values, which would keep the lines of the previous grouping.
+    model.clearStatistics()
+    model.onAggregatedData({}, {})
+    assert model.lineNames() == [] and model.highestValue == 0

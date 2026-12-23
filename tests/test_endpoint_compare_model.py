@@ -87,6 +87,20 @@ def test_topic_type_domain_and_partition_are_checked():
     assert rows(result)["Partition"]["conflict"]
 
 
+@pytest.mark.parametrize("name, writer_id, reader_id, conflicts, unclear", [
+    ("ShapeType", b"1", b"1", [], False),
+    ("ShapeType", b"1", b"2", [], True),
+    ("Other", b"1", b"2", [], True),
+    ("Other", b"1", None, ["type"], False),
+    ("ShapeType", b"1", None, [], False),
+])
+def test_type_names_only_count_without_type_ids(name, writer_id, reader_id, conflicts, unclear):
+    result = compare_endpoints(0, writer(type_id=writer_id and SimpleNamespace(value=writer_id)),
+                               0, reader(type_name=name, type_id=reader_id and SimpleNamespace(value=reader_id)))
+    assert result["conflicts"] == conflicts
+    assert result["typeUnclear"] == unclear
+
+
 def test_partition_wildcards_match():
     result = compare_endpoints(0, writer(Policy.Partition(["left"])), 0, reader(Policy.Partition(["le*"])))
     assert result["conflicts"] == []

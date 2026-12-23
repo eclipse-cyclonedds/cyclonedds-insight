@@ -12,4 +12,4 @@ pyside6-lrelease ./src/translations/cyclonedds-insight_fr.ts  && \
 pyside6-lrelease ./src/translations/cyclonedds-insight_jp.ts  && \
 pyside6-lrelease ./src/translations/cyclonedds-insight_cn.ts  && \
 pyside6-rcc ./resources.qrc -o ./src/qrc_file.py && \
-python3 ./src/main.py --loglevel=info
+python3 ./src/main.py --loglevel=trace

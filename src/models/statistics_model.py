@@ -324,6 +324,7 @@ class StatisticsModel(QAbstractTableModel):
     def setAggregation(self, aggre: str):
         self.aggregateBy = aggre.lower()
         self.colors.clear()
+        self.client.refresh()
 
     @Slot()
     def clearStatistics(self):
@@ -356,13 +357,18 @@ class StatisticsHistory:
         self.gaps = set() # names of the lines with a missing value
         self.lines = {} # name -> (number of the first round, values)
         self.firstRound = 0
-        self.highest = 0.0
+        self.peaks = array("d") # the highest value of each round
+
+    @property
+    def highest(self):
+        return max(self.peaks, default=0.0)
 
     def add(self, now, values, oldest):
         """Adds a round and drops everything before the time oldest."""
         count = bisect_left(self.times, oldest)
         if count:
             del self.times[:count]
+            del self.peaks[:count]
             self.firstRound += count
             for name, (first, line) in list(self.lines.items()):
                 if first < self.firstRound:
@@ -379,7 +385,7 @@ class StatisticsHistory:
         self.gaps.update(self.lines.keys() - values.keys())
         for name, (_, line) in self.lines.items():
             line.append(values.get(name, math.nan))
-        self.highest = max(self.highest, *values.values()) if values else self.highest
+        self.peaks.append(max(values.values(), default=0.0))
 
     def points(self, name):
         """The points to draw: all of them, or the lowest and highest of each bucket so that no peak is lost."""
@@ -552,7 +558,7 @@ class StatisticsUnitModel(QAbstractTableModel):
             self.dataChanged.emit(self.index(min(changed), 0), self.index(max(changed), self.columnCount() - 1),
                                   [Qt.DisplayRole, self.ValueRole, self.RoleColorR, self.RoleColorG, self.RoleColorB])
 
-        if self.clearOnNextData and aggregated_data:
+        if self.clearOnNextData:
             self.history.clear()
             self.colors.clear()
             self.clearOnNextData = False

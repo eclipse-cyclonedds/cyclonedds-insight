@@ -109,6 +109,7 @@ def compare_endpoints(domain_a: int, a: DataEndpoint, domain_b: int, b: DataEndp
     """Returns the rows of the comparison and the names of those which prevent a match."""
     rows = []
     conflicts = []
+    type_unclear = False
     writer_and_reader = a.isWriter() != b.isWriter()
     qos_a, qos_b = a.endpoint.qos.asdict(), b.endpoint.qos.asdict()
     fields_a, fields_b = policy_fields(qos_a), policy_fields(qos_b)
@@ -119,7 +120,12 @@ def compare_endpoints(domain_a: int, a: DataEndpoint, domain_b: int, b: DataEndp
             conflicts.append("domain")
         if a.endpoint.topic_name != b.endpoint.topic_name:
             conflicts.append("topic")
-        if a.endpoint.type_name != b.endpoint.type_name:
+        # The names only count if an endpoint does not tell its type ID. Different IDs can still
+        # belong to compatible types, which only the reader itself can decide.
+        type_ids = format_type_id(a.endpoint.type_id), format_type_id(b.endpoint.type_id)
+        if all(type_ids):
+            type_unclear = type_ids[0] != type_ids[1]
+        elif a.endpoint.type_name != b.endpoint.type_name:
             conflicts.append("type")
         if not partitions_match_p(partitions_of(writer.endpoint), partitions_of(reader.endpoint)):
             conflicts.append("Partition")
@@ -158,6 +164,7 @@ def compare_endpoints(domain_a: int, a: DataEndpoint, domain_b: int, b: DataEndp
         "b": summary(domain_b, b),
         "rows": rows,
         "conflicts": conflicts,
+        "typeUnclear": type_unclear,
         "writerAndReader": writer_and_reader,
         "differences": sum(row["differs"] for row in rows),
     }

@@ -10,7 +10,7 @@
  * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
 """
 
-"""Compares two discovered endpoints and explains why they do not exchange data."""
+"""Filters for the presets of the tester."""
 
 from PySide6.QtCore import Property, QModelIndex, QSortFilterProxyModel, Signal, Slot
 
