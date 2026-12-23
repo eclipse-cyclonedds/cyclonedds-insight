@@ -268,12 +268,35 @@ class ParticipantTreeModel(QAbstractItemModel):
     def update_participant_slot(self, domain_id: int, participant: DcpsParticipant):
         logging.trace("Update Participant " + str(participant.key))
 
+        if self._updateInPlace(domain_id, participant):
+            return
+
         self.removed_participant_slot(domain_id, str(participant.key))
         self.new_participant_slot(domain_id, participant)
 
         requestId: str = str(uuid.uuid4())
         self.currentRequests.append(requestId)
         self.request_endpoints_by_participant_key_signal.emit(requestId, domain_id, str(participant.key))
+
+    def _updateInPlace(self, domain_id: int, participant: DcpsParticipant):
+        """Keeps the rows, and with them the selection, unless the participant belongs elsewhere now."""
+        key = str(participant.key)
+        node = self.rootItem
+        path = []
+        for name in (domain_id, getHostname(participant), getAppName(participant), key):
+            node = node.childMap.get(name)
+            if node is None:
+                return False
+            path.append(node)
+
+        self.vendorNames[key] = getVendorName(participant)
+        for node in path[1:]:
+            # The host and the process show the values of their first participant.
+            if str(node.itemData.key) == key:
+                node.itemData = participant
+                index = self.createIndex(node.row(), 0, node)
+                self.dataChanged.emit(index, index)
+        return True
 
     @Slot(int, str)
     def removed_participant_slot(self, domainId: int, participantKey: str):

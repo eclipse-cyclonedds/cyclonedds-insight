@@ -10,14 +10,15 @@
  * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
 """
 
-from PySide6.QtCore import Qt, QModelIndex, QAbstractItemModel, Qt, QSortFilterProxyModel
+from PySide6.QtCore import Qt, QModelIndex, QAbstractItemModel, Qt
 from PySide6.QtCore import Signal, Slot
 from loguru import logger as logging
 from dds_access import dds_data
+from models.overview_model.entity_proxy_model import EntityProxyModel
 from models.overview_model.tree_model import TreeModel
 
 
-class TreeFilterProxyModel(QSortFilterProxyModel):
+class TreeFilterProxyModel(EntityProxyModel):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._filter = ""

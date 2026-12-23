@@ -23,8 +23,15 @@ TreeView {
     // Tells whether the row at an index is a topic.
     property var isTopic: index => false
     property bool applyingSearch: false
+    property bool hasSelection: false
+    // The view that was opened for the selected row.
+    property var details: null
+    // Height of a row, which is the same for all of them.
+    property real entryHeight: 0
 
     signal rowSelected(var index)
+    // The selected row does not exist any more.
+    signal selectionLost()
     signal domainRemovalRequested(int domainId)
     signal endpointRequested(int domainId, string topicName, int entityType)
 
@@ -39,9 +46,46 @@ TreeView {
         id: treeSelection
         onCurrentIndexChanged: {
             // Keep the open details while the search hides or restores rows.
-            if (!entityTree.applyingSearch)
+            if (entityTree.applyingSearch)
+                return
+            // Do not open the neighbour of a removed row. The selection can only change after the removal.
+            if (entityTree.proxy.removing) {
+                Qt.callLater(entityTree.dropSelection)
+            } else {
+                entityTree.hasSelection = currentIndex.valid
                 entityTree.rowSelected(currentIndex)
+            }
         }
+    }
+
+    Connections {
+        target: entityTree.proxy
+        // The selection model does not tell when the selection vanishes together with a parent.
+        function onRowsRemoved() {
+            if (!entityTree.applyingSearch && entityTree.hasSelection && !treeSelection.currentIndex.valid)
+                Qt.callLater(entityTree.dropSelection)
+        }
+    }
+
+    onRowsChanged: Qt.callLater(keepRowsVisible)
+
+    function dropSelection() {
+        applyingSearch = true
+        treeSelection.clearCurrentIndex()
+        applyingSearch = false
+        hasSelection = false
+        selectionLost()
+    }
+
+    // The view stays where it was when many rows vanish, even if no row is left there.
+    function keepRowsVisible() {
+        const end = Math.max(0, rows * entryHeight - height)
+        if (entryHeight <= 0 || contentY <= end + entryHeight)
+            return
+        contentY = 0
+        forceLayout()
+        if (end > 0)
+            positionViewAtRow(rows - 1, TableView.AlignBottom)
     }
 
     function applySearch(text) {
@@ -56,6 +100,7 @@ TreeView {
         if (current.valid && (proxy.getName(current) !== name || proxy.getDomain(current) !== domain))
             treeSelection.clearCurrentIndex()
         applyingSearch = false
+        hasSelection = treeSelection.currentIndex.valid
 
         if (text.length > 0)
             expandRecursively()

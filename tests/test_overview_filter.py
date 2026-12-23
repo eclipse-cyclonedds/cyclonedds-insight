@@ -10,9 +10,12 @@
  * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
 """
 
+from types import SimpleNamespace
+
 from PySide6.QtCore import QModelIndex, QStringListModel, Qt
 
 import pytest
+from models import participant_model
 from models.overview_model.tree_filter_proxy_model import TreeFilterProxyModel
 from models.overview_model.tree_model import TreeModel
 from models.participant_model import DisplayLayerEnum, ParticipantTreeModel, ParticipantTreeNode
@@ -26,6 +29,13 @@ class ParticipantSource(ParticipantTreeModel):
         super(ParticipantTreeModel, self).__init__()
         self.rootItem = root
         self.vendorNames = {}
+        self.currentRequests = []
+
+    def removeChild(self, parent, key):
+        row = list(parent.childMap).index(key)
+        self.beginRemoveRows(self.createIndex(parent.row(), 0, parent), row, row)
+        parent.removeChild(row)
+        self.endRemoveRows()
 
     def insert(self, parent, key, layer):
         index = QModelIndex() if parent is self.rootItem else self.createIndex(parent.row(), 0, parent)
@@ -90,6 +100,55 @@ def test_proxy_maps_indexes_to_the_source(participants):
     assert proxy.getIsTopic(topic) and proxy.getName(topic) == "Circle"
     assert proxy.getIsEndpoint(endpoint) and proxy.getEndpointTopicName(endpoint) == "Circle"
     assert proxy.getName(QModelIndex()) == ""
+
+
+def test_removing_encloses_the_removal_of_the_filtered_rows(participants):
+    source, proxy, domain = participants
+    proxy.setFilter("circle")
+    seen, changes = [], []
+    proxy.rowsAboutToBeRemoved.connect(lambda *_: seen.append(proxy.removing))
+    proxy.rowsRemoved.connect(lambda *_: seen.append(proxy.removing))
+    proxy.sourceChanged.connect(lambda: changes.append(1))
+    # The filter hides this one, the other one takes the domain with it.
+    source.removeChild(domain, "Square")
+    assert changes == [1] and seen == []
+    source.removeChild(domain, "Circle")
+    assert seen and all(seen) and not proxy.removing and names(proxy) == {}
+    # Rows that the filter hides have not been removed.
+    proxy.setFilter("")
+    seen.clear()
+    proxy.setFilter("nothing")
+    assert seen and not any(seen)
+
+
+def test_update_keeps_the_row_of_a_participant(monkeypatch):
+    for name in ("Hostname", "AppName", "VendorName"):
+        monkeypatch.setattr(participant_model, "get" + name, lambda p, name=name: getattr(p, name))
+
+    def participant(key, app="app", vendor="old"):
+        return SimpleNamespace(key=key, Hostname="host", AppName=app, VendorName=vendor)
+
+    source = ParticipantSource(ParticipantTreeNode("Root"))
+    source.addDomain(1)
+    source.new_participant_slot(1, participant("a"))
+    source.new_participant_slot(1, participant("b"))
+    app = source.rootItem.childMap[1].childMap["host"].childMap["app"]
+    source.insert(app.childMap["a"], "Topic", DisplayLayerEnum.TOPIC)
+    removed, requests = [], []
+    source.rowsRemoved.connect(lambda *_: removed.append(1))
+    source.request_endpoints_by_participant_key_signal.connect(lambda *args: requests.append(args))
+
+    update = participant("a", vendor="new")
+    source.update_participant_slot(1, update)
+    assert removed == [] and list(app.childMap) == ["a", "b"] and list(app.childMap["a"].childMap) == ["Topic"]
+    assert app.itemData is update and app.childMap["a"].itemData is update
+    assert app.childMap["b"].itemData is not update and source.vendorNames["a"] == "new"
+
+    # Another process name moves it to another row.
+    source.update_participant_slot(1, participant("a", app="other"))
+    assert removed and len(requests) == 1
+    assert {name: list(node.childMap) for name, node in source.rootItem.childMap[1].childMap["host"].childMap.items()} \
+        == {"app": ["b"], "other": ["a"]}
 
 
 def test_topic_filter_accepts_text_while_typing():

@@ -35,7 +35,6 @@ Item {
     }
 
     // Light mode
-    property color lightPressedColor: "lightgrey"
     property color lightBorderColor: "lightgray"
     property color lightCardBackgroundColor: "#f6f6f6"
     property color lightHeaderBackground: "#ebebeb"
@@ -49,7 +48,6 @@ Item {
     property color lightMutedForeground: "#505050"
 
     // Dark mode
-    property color darkPressedColor: "#262626"
     property color darkBorderColor: "black"
     property color darkCardBackgroundColor: "#323232"
     property color darkHeaderBackground: "#323233"

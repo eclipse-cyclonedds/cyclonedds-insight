@@ -41,6 +41,7 @@ Item {
 
     implicitWidth: treeView.width
     implicitHeight: label.implicitHeight * 1.5
+    onImplicitHeightChanged: treeView.entryHeight = implicitHeight
 
     function select() {
         const index = treeView.index(row, column)

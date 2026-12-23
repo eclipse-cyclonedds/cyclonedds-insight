@@ -39,6 +39,12 @@ ColumnLayout {
             clearView()
     }
 
+    // The other list may have opened something else in the meantime.
+    function closeDetails(details) {
+        if (childView === details)
+            clearView()
+    }
+
     // Both lists share the search, so it stays active when switching between them.
     function applySearch(text) {
         topicOverview.applySearch(text)
@@ -163,6 +169,8 @@ ColumnLayout {
     TopicOverview {
         id: topicOverview
         visible: viewSelector.currentIndex === 0
+        onRowSelected: details = childView
+        onSelectionLost: sideView.closeDetails(details)
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.leftMargin: 10
@@ -171,6 +179,8 @@ ColumnLayout {
     ParticipantsOverview {
         id: participantOverview
         visible: viewSelector.currentIndex === 1
+        onRowSelected: details = childView
+        onSelectionLost: sideView.closeDetails(details)
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.leftMargin: 10
