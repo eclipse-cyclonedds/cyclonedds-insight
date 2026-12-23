@@ -775,6 +775,12 @@
     <message id="participant.loading">
         <translation>Wird geladen...</translation>
     </message>
+    <message id="participant.monitor.failed">
+        <translation>Der Debug-Monitor %1 liefert keine Daten: %2</translation>
+    </message>
+    <message id="participant.monitor.save">
+        <translation>Debug-Monitor-Daten speichern</translation>
+    </message>
     <message id="participant.qos">
         <translation>Quality-of-Service-Richtlinien</translation>
     </message>

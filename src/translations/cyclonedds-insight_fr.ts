@@ -775,6 +775,12 @@
     <message id="participant.loading">
         <translation>Chargement...</translation>
     </message>
+    <message id="participant.monitor.failed">
+        <translation>Le moniteur de débogage %1 ne fournit pas de données : %2</translation>
+    </message>
+    <message id="participant.monitor.save">
+        <translation>Enregistrer les données du moniteur de débogage</translation>
+    </message>
     <message id="participant.qos">
         <translation>Policies Quality of Service</translation>
     </message>

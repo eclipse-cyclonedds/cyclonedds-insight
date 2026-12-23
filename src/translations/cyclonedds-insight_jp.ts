@@ -775,6 +775,12 @@
     <message id="participant.loading">
         <translation>読み込み中...</translation>
     </message>
+    <message id="participant.monitor.failed">
+        <translation>デバッグモニター %1 からデータを取得できません：%2</translation>
+    </message>
+    <message id="participant.monitor.save">
+        <translation>デバッグモニターのデータを保存</translation>
+    </message>
     <message id="participant.qos">
         <translation>Quality of Service ポリシー</translation>
     </message>

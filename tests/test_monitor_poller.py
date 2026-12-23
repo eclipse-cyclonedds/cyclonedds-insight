@@ -65,6 +65,8 @@ class Monitor:
             time.sleep(0.5)
         if self.mode == "invalid":
             body = '{"participants": [{"writers": 3}]}'
+        if self.mode == "nonsense":
+            body = "<html>"
         if self.mode != "hanging":
             connection.sendall(b"HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n" + body.encode())
             connection.shutdown(socket.SHUT_WR)
