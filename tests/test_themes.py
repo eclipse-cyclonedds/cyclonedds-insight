@@ -27,6 +27,8 @@ CONSTANTS = (VIEWS / "Constants.qml").read_text(encoding="utf-8")
 # Every color with its light value, dark value and the entry of a theme it uses.
 PICKED = re.findall(r"readonly property color (\w+): pick\(([^,]+), ([^,]+), \"(\w+)\"\)", CONSTANTS)
 
+OPTIONAL = {"name", "field", "titleBar", "titleBarText", "bevelLight", "bevelDark"}
+
 
 @pytest.fixture(scope="module")
 def singletons(application):
@@ -49,11 +51,11 @@ def singletons(application):
 
 def test_themes_have_the_same_valid_colors(singletons):
     _, themes = singletons
-    assert [theme["id"] for theme in themes] == ["signal", "contrast", "synthwave", "forest", "sand"]
+    assert [theme["id"] for theme in themes] == ["contrast", "synthwave", "aurora", "popart", "bubblegum", "classicgray"]
     for theme in themes:
-        assert theme.keys() == themes[0].keys()
+        assert theme.keys() - OPTIONAL == themes[0].keys()
         assert all(QColor(value).isValid() for name, value in theme.items()
-                   if name not in ("id", "dark"))
+                   if name not in ("id", "name", "dark"))
 
 
 def test_constants_follow_the_mode_and_the_theme(singletons):
@@ -74,17 +76,34 @@ def test_constants_follow_the_mode_and_the_theme(singletons):
     constants.setProperty("darkMode", False)
 
 
+def test_only_themes_with_bevels_have_square_corners(singletons):
+    constants, themes = singletons
+    for theme in [None, *themes]:
+        constants.setProperty("themeId", theme["id"] if theme else "")
+        bevels = bool(theme and theme["id"] == "classicgray")
+        assert constants.property("bevels") == bevels
+        assert constants.property("cardRadius") == (0 if bevels else 8)
+        assert constants.property("controlRadius") == (0 if bevels else 6)
+        if bevels:
+            assert {"bevelLight", "bevelDark"} <= theme.keys()
+            assert constants.property("editorColor") == QColor(theme["field"])
+    constants.setProperty("themeId", "")
+
+
 def test_functions_use_existing_entries(singletons):
     _, themes = singletons
+    assert set(re.findall(r"theme\?\.(\w+)", CONSTANTS)) - themes[0].keys() <= OPTIONAL
     assert set(re.findall(r"theme\.(\w+)", CONSTANTS)) <= themes[0].keys()
 
 
-def test_themes_are_translated(singletons):
+def test_themes_have_a_name_or_are_translated(singletons):
     _, themes = singletons
     for catalog in (SRC / "translations").glob("*.ts"):
         text = catalog.read_text(encoding="utf-8")
         for theme in themes:
-            assert f'<message id="settings.theme.{theme["id"]}">' in text, catalog.name
+            # Exactly one of them, so that no unused translation is left.
+            translated = f'<message id="settings.theme.{theme["id"]}">' in text
+            assert translated != bool(theme.get("name")), (catalog.name, theme["id"])
 
 
 def test_colors_are_only_defined_centrally():
@@ -102,6 +121,9 @@ def test_standard_controls_get_the_theme_and_the_system_colors_back(singletons):
 
     utils.setThemeColors(themes[2])
     assert QApplication.palette().color(QPalette.ColorRole.Window) == QColor(themes[2]["background"])
+    assert QApplication.palette().color(QPalette.ColorRole.Base) == QColor(themes[2]["background"])
+    utils.setThemeColors(themes[-1])
+    assert QApplication.palette().color(QPalette.ColorRole.Base) == QColor(themes[-1]["field"])
     utils.setThemeColors({})
     assert QApplication.palette().color(QPalette.ColorRole.Window) == before
 
@@ -113,3 +135,16 @@ def test_views_that_use_the_constants_import_them():
         if path.parent != VIEWS and "Constants." in text and not re.search(r'^import "(qrc:/src/views|\.\.)"', text, re.M):
             missing.append(path.name)
     assert missing == []
+
+
+def test_cards_and_tooltips_use_the_shared_elements():
+    # Otherwise they would miss the edges of a theme.
+    for path in VIEWS.rglob("*.qml"):
+        text = path.read_text(encoding="utf-8")
+        if path.name != "ThemedToolTip.qml":
+            assert not re.search(r"^\s*ToolTip \{", text, re.M), path.name
+        if path.name != "Card.qml":
+            for block in re.findall(r"Rectangle \{\n((?:.*\S.*\n)+)", text):
+                is_card = re.search(r"^\s+color: (\w+\.surfaceColor|Constants\.cardBackgroundColor\(.*)$", block, re.M)
+                assert not (is_card and "radius: Constants.cardRadius" in block and "border.width: 1\n" in block), \
+                    path.name

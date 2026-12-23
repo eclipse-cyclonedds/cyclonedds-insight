@@ -26,8 +26,6 @@ Rectangle {
     id: settingsViewId
     color: Constants.mainContentColor(rootWindow.isDarkMode)
     property int port: 8080
-    readonly property color surfaceColor: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-    readonly property color borderColor: Constants.designBorderColor(rootWindow.isDarkMode)
     readonly property color secondaryTextColor: Constants.secondaryTextColor(rootWindow.isDarkMode)
 
     Settings {
@@ -103,13 +101,9 @@ Rectangle {
                 }
             }
 
-            Rectangle {
+            Card {
                 Layout.fillWidth: true
                 implicitHeight: configurationLayout.implicitHeight + 24
-                radius: Constants.cardRadius
-                color: settingsViewId.surfaceColor
-                border.width: 1
-                border.color: settingsViewId.borderColor
 
                 ColumnLayout {
                     id: configurationLayout
@@ -184,13 +178,9 @@ Rectangle {
                 }
             }
 
-            Rectangle {
+            Card {
                 Layout.fillWidth: true
                 implicitHeight: appearanceLayout.implicitHeight + 24
-                radius: Constants.cardRadius
-                color: settingsViewId.surfaceColor
-                border.width: 1
-                border.color: settingsViewId.borderColor
 
                 ColumnLayout {
                     id: appearanceLayout
@@ -265,7 +255,7 @@ Rectangle {
                                 required property var modelData
 
                                 objectName: "theme-" + modelData.id
-                                text: qsTrId("settings.theme." + modelData.id)
+                                text: modelData.name ?? qsTrId("settings.theme." + modelData.id)
                                 colors: modelData
                                 selected: Constants.themeId === modelData.id
                                 onClicked: settingsViewId.selectTheme(modelData.id)
@@ -300,13 +290,9 @@ Rectangle {
                 }
             }
 
-            Rectangle {
+            Card {
                 Layout.fillWidth: true
                 implicitHeight: proxyLayout.implicitHeight + 24
-                radius: Constants.cardRadius
-                color: settingsViewId.surfaceColor
-                border.width: 1
-                border.color: settingsViewId.borderColor
 
                 ColumnLayout {
                     id: proxyLayout
@@ -385,13 +371,9 @@ Rectangle {
                 }
             }
 
-            Rectangle {
+            Card {
                 Layout.fillWidth: true
                 implicitHeight: domainsLayout.implicitHeight + 24
-                radius: Constants.cardRadius
-                color: settingsViewId.surfaceColor
-                border.width: 1
-                border.color: settingsViewId.borderColor
 
                 ColumnLayout {
                     id: domainsLayout
@@ -438,13 +420,9 @@ Rectangle {
                 }
             }
 
-            Rectangle {
+            Card {
                 Layout.fillWidth: true
                 implicitHeight: appDataLayout.implicitHeight + 24
-                radius: Constants.cardRadius
-                color: settingsViewId.surfaceColor
-                border.width: 1
-                border.color: settingsViewId.borderColor
 
                 ColumnLayout {
                     id: appDataLayout
@@ -477,13 +455,9 @@ Rectangle {
                 }
             }
 
-            Rectangle {
+            Card {
                 Layout.fillWidth: true
                 implicitHeight: settingsFileLayout.implicitHeight + 24
-                radius: Constants.cardRadius
-                color: settingsViewId.surfaceColor
-                border.width: 1
-                border.color: settingsViewId.borderColor
 
                 ColumnLayout {
                     id: settingsFileLayout

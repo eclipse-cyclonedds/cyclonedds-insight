@@ -17,6 +17,7 @@ import QtQuick.Layouts
 
 import org.eclipse.cyclonedds.insight
 import "qrc:/src/views"
+import "qrc:/src/views/elements"
 
 // Two endpoints side by side, with whether they match on top.
 SecondaryWindow {
@@ -155,13 +156,10 @@ SecondaryWindow {
             }
         }
 
-        Rectangle {
+        Card {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Constants.controlRadius
-            color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-            border.width: 1
-            border.color: compareWindow.borderColor
 
             Label {
                 anchors.centerIn: parent

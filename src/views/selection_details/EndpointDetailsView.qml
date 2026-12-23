@@ -18,6 +18,7 @@ import QtQuick.Layouts
 import org.eclipse.cyclonedds.insight
 import "qrc:/src/views/selection_details"
 import "qrc:/src/views"
+import "qrc:/src/views/elements"
 
 
 Rectangle {
@@ -40,7 +41,6 @@ Rectangle {
     property bool hasQosMismatch: false
     property string qosMismatchText: ""
 
-    readonly property color surfaceColor: Constants.cardBackgroundColor(rootWindow.isDarkMode)
     readonly property color borderColor: Constants.designBorderColor(rootWindow.isDarkMode)
     readonly property color secondaryTextColor: Constants.secondaryTextColor(rootWindow.isDarkMode)
 
@@ -142,14 +142,10 @@ Rectangle {
                 width: parent.width
                 spacing: 10
 
-                Rectangle {
+                Card {
                     visible: detailWindow.structured
                     Layout.fillWidth: true
                     implicitHeight: identityGrid.implicitHeight + 20
-                    radius: Constants.cardRadius
-                    color: detailWindow.surfaceColor
-                    border.width: 1
-                    border.color: detailWindow.borderColor
 
                     GridLayout {
                         id: identityGrid
@@ -188,14 +184,10 @@ Rectangle {
                     }
                 }
 
-                Rectangle {
+                Card {
                     visible: detailWindow.structured
                     Layout.fillWidth: true
                     implicitHeight: identifiersColumn.implicitHeight + 20
-                    radius: Constants.cardRadius
-                    color: detailWindow.surfaceColor
-                    border.width: 1
-                    border.color: detailWindow.borderColor
 
                     ColumnLayout {
                         id: identifiersColumn
@@ -228,12 +220,9 @@ Rectangle {
                     }
                 }
 
-                Rectangle {
+                Card {
                     Layout.fillWidth: true
                     implicitHeight: qosColumn.implicitHeight + 20
-                    radius: Constants.cardRadius
-                    color: detailWindow.surfaceColor
-                    border.width: 1
                     border.color: detailWindow.hasQosMismatch
                                   ? Constants.warningColor
                                   : detailWindow.borderColor

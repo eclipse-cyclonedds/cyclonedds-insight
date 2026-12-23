@@ -1078,14 +1078,8 @@
     <message id="settings.theme.light">
         <translation>浅色</translation>
     </message>
-    <message id="settings.theme.forest">
-        <translation>森林</translation>
-    </message>
     <message id="settings.theme.more">
         <translation>更多主题</translation>
-    </message>
-    <message id="settings.theme.sand">
-        <translation>沙色</translation>
     </message>
     <message id="settings.theme.standard">
         <translation>标准</translation>
@@ -1098,9 +1092,6 @@
     </message>
     <message id="settings.theme.system.hint">
         <translation>“自动”会跟随系统在浅色和深色之间切换。</translation>
-    </message>
-    <message id="settings.theme.signal">
-        <translation>信号</translation>
     </message>
 
     <!-- shapes -->

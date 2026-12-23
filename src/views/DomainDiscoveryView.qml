@@ -17,6 +17,7 @@ import "selection_details"
 import "elements"
 
 import org.eclipse.cyclonedds.insight
+import "qrc:/src/views/elements"
 
 Popup {
     id: discoveryPopup
@@ -34,12 +35,7 @@ Popup {
             startButton.forceActiveFocus()
     }
 
-    background: Rectangle {
-        color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-        radius: Constants.cardRadius
-        border.width: 1
-        border.color: Constants.designBorderColor(rootWindow.isDarkMode)
-    }
+    background: Card {}
 
     contentItem: ScrollView {
         id: scrollView

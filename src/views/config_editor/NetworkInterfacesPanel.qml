@@ -14,15 +14,12 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import "qrc:/src/views"
+import "qrc:/src/views/elements"
 
-Rectangle {
+Card {
     id: panel
     property bool expanded: false
     implicitHeight: panelLayout.implicitHeight + 16
-    color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-    radius: Constants.cardRadius
-    border.width: 1
-    border.color: Constants.designBorderColor(rootWindow.isDarkMode)
 
     onExpandedChanged: if (expanded) ddsConfig.refreshNetworkInterfaces()
     onVisibleChanged: if (visible && expanded) ddsConfig.refreshNetworkInterfaces()

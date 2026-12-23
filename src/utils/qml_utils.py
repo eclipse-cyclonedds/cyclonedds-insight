@@ -65,6 +65,8 @@ class QmlUtils(QObject):
                 Role.Accent: "accent", Role.Link: "info",
             }.items():
                 palette.setColor(role, QColor(colors[name]))
+            if "field" in colors:
+                palette.setColor(Role.Base, QColor(colors["field"]))
             for role in (Role.WindowText, Role.Text, Role.ButtonText):
                 disabled = QColor(colors["text"])
                 disabled.setAlphaF(0.4)

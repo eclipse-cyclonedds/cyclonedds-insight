@@ -29,7 +29,6 @@ Rectangle {
     property int maxLength: 10000
     property int removeLength: 2500
     readonly property color secondaryTextColor: Constants.secondaryTextColor(rootWindow.isDarkMode)
-    readonly property color surfaceColor: Constants.cardBackgroundColor(rootWindow.isDarkMode)
     property var viewHost: null
 
     function logClear() {
@@ -158,14 +157,11 @@ Rectangle {
                 }
             }
         }
-        Rectangle {
+        Card {
             Layout.fillHeight: true
             Layout.fillWidth: true
             border.color: logView.autoScrollEnabled ? logView.borderColor : Constants.warningColor
-            border.width: 1
             clip: true
-            color: logView.surfaceColor
-            radius: Constants.cardRadius
 
             ScrollView {
                 id: logScrollView

@@ -18,12 +18,12 @@ import QtQuick.Layouts
 
 import "qrc:/src/views"
 import "qrc:/src/views/selection_details"
+import "qrc:/src/views/elements"
 
 
 SecondaryWindow {
     id: updaterRootWindow
 
-    readonly property color surfaceColor: Constants.cardBackgroundColor(rootWindow.isDarkMode)
     readonly property color borderColor: Constants.designBorderColor(rootWindow.isDarkMode)
     readonly property color secondaryTextColor: Constants.secondaryTextColor(rootWindow.isDarkMode)
 
@@ -115,12 +115,10 @@ SecondaryWindow {
             }
         }
 
-        Rectangle {
+        Card {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: 9
-            color: updaterRootWindow.surfaceColor
-            border.width: 1
+            radius: Constants.rounded(9)
             border.color: updaterRootWindow.isError
                           ? Constants.errorColor : updaterRootWindow.borderColor
 

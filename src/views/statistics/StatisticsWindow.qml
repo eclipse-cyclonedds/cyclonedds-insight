@@ -162,12 +162,7 @@ Rectangle {
                         margins: 8
                         padding: 10
                         focus: true
-                        background: Rectangle {
-                            radius: Constants.cardRadius
-                            color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-                            border.width: 1
-                            border.color: Constants.designBorderColor(rootWindow.isDarkMode)
-                        }
+                        background: Card {}
                         contentItem: ColumnLayout {
                             spacing: 8
 
@@ -242,12 +237,7 @@ Rectangle {
                         margins: 8
                         padding: 10
                         focus: true
-                        background: Rectangle {
-                            radius: Constants.cardRadius
-                            color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-                            border.width: 1
-                            border.color: Constants.designBorderColor(rootWindow.isDarkMode)
-                        }
+                        background: Card {}
                         contentItem: ColumnLayout {
                             spacing: 8
 
@@ -314,12 +304,7 @@ Rectangle {
                             markerTextField.selectAll()
                             markerTextField.forceActiveFocus()
                         }
-                        background: Rectangle {
-                            radius: Constants.cardRadius
-                            color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-                            border.width: 1
-                            border.color: Constants.designBorderColor(rootWindow.isDarkMode)
-                        }
+                        background: Card {}
                         contentItem: RowLayout {
                             spacing: 8
 

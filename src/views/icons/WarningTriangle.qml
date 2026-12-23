@@ -15,6 +15,7 @@ import QtQuick.Controls
 
 import org.eclipse.cyclonedds.insight
 import "qrc:/src/views"
+import "qrc:/src/views/elements"
 
 Item {
     id: warningTriangle
@@ -103,25 +104,11 @@ Item {
         onExited: warningTriangle.showTooltip = false
     }
 
-    ToolTip {
-        id: warningTriangleTooltip
+    ThemedToolTip {
         parent: warningTriangle
         visible: warningTriangle.showTooltip
                  && warningTriangle.enableTooltip
         delay: 300
         text: warningTriangle.tooltipText
-
-        contentItem: Label {
-            text: warningTriangleTooltip.text
-            padding: 5
-            color: Constants.strongTextColor
-        }
-
-        background: Rectangle {
-            radius: 5
-            border.width: 1
-            border.color: Constants.borderColor(rootWindow.isDarkMode)
-            color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-        }
     }
 }

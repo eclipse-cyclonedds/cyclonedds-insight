@@ -14,6 +14,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import "qrc:/src/views/selection_details"
+import "qrc:/src/views/elements"
 
 Rectangle {
     id: replayView
@@ -75,14 +76,10 @@ Rectangle {
         }
 
         // Transport: play/stop, sequence, timing and progress.
-        Rectangle {
+        Card {
             Layout.fillWidth: true
             visible: replayView.hasRecording
             implicitHeight: transport.implicitHeight + 24
-            radius: Constants.cardRadius
-            color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-            border.width: 1
-            border.color: Constants.designBorderColor(rootWindow.isDarkMode)
 
             ColumnLayout {
                 id: transport
@@ -179,14 +176,10 @@ Rectangle {
         }
 
         // Steps of the selected sequence; unchecked steps are skipped.
-        Rectangle {
+        Card {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: replayView.hasRecording
-            radius: Constants.cardRadius
-            color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-            border.width: 1
-            border.color: Constants.designBorderColor(rootWindow.isDarkMode)
             clip: true
 
             ColumnLayout {

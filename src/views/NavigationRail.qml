@@ -66,6 +66,11 @@ Rectangle {
             color: Constants.accentColor
             opacity: Constants.navigationSelectionOpacity
         }
+        Bevel {
+            z: -1
+            sunken: true
+            shown: railButton.selected
+        }
         Rectangle {
             x: -6
             anchors.verticalCenter: parent.verticalCenter

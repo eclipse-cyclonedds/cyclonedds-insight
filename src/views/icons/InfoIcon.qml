@@ -17,6 +17,7 @@ import QtQuick.Layouts
 
 import org.eclipse.cyclonedds.insight
 import "qrc:/src/views"
+import "qrc:/src/views/elements"
 
 
 Item {
@@ -43,20 +44,11 @@ Item {
         }
     }
 
-    ToolTip {
-        id: infoIconTooltip
+    ThemedToolTip {
         parent: ma
         visible: ma.containsMouse && tooltipText.length > 0
         delay: 50
         text: tooltipText
-        contentItem: Label {
-            text: infoIconTooltip.text
-        }
-        background: Rectangle {
-            border.color: Constants.borderColor(rootWindow.isDarkMode)
-            border.width: 1
-            color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-        }
     }
 
     MouseArea {

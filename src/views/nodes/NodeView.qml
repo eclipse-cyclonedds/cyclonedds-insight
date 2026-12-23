@@ -164,12 +164,7 @@ Rectangle {
                         margins: 8
                         padding: 12
                         focus: true
-                        background: Rectangle {
-                            radius: Constants.cardRadius
-                            color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-                            border.width: 1
-                            border.color: Constants.designBorderColor(rootWindow.isDarkMode)
-                        }
+                        background: Card {}
                         contentItem: ColumnLayout {
                             spacing: 10
 
@@ -224,12 +219,7 @@ Rectangle {
                         margins: 8
                         padding: 12
                         focus: true
-                        background: Rectangle {
-                            radius: Constants.cardRadius
-                            color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-                            border.width: 1
-                            border.color: Constants.designBorderColor(rootWindow.isDarkMode)
-                        }
+                        background: Card {}
                         contentItem: ColumnLayout {
                             spacing: 10
 

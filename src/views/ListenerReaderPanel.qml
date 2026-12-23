@@ -17,15 +17,10 @@ import "qrc:/src/views/elements"
 import "qrc:/src/views/icons"
 
 // The listener's readers, grouped by domain.
-Rectangle {
+Card {
     id: panel
 
     signal collapseRequested()
-
-    radius: Constants.cardRadius
-    border.width: 1
-    border.color: Constants.designBorderColor(rootWindow.isDarkMode)
-    color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
 
     component RowButton: SidebarIconButton {
         implicitWidth: 26
@@ -288,12 +283,14 @@ Rectangle {
                         Layout.topMargin: 3
                         implicitWidth: qosLabel.implicitWidth + 12
                         implicitHeight: 18
-                        radius: 4
+                        radius: Constants.rounded(4)
                         color: qosMouseArea.containsMouse
                                ? Constants.chipHoverColor
                                : Constants.chipColor
                         border.width: 1
                         border.color: Constants.controlOutlineColor
+
+                        Bevel {}
 
                         Label {
                             id: qosLabel
@@ -319,7 +316,7 @@ Rectangle {
                                 qosWindow.visible = true
                             }
                         }
-                        ToolTip {
+                        ThemedToolTip {
                             id: qosPreview
                             objectName: "readerQosPreview"
                             visible: qosMouseArea.containsMouse
@@ -329,12 +326,6 @@ Rectangle {
                             contentItem: Label {
                                 text: qosPreview.text
                                 wrapMode: Text.Wrap
-                            }
-                            background: Rectangle {
-                                border.color: Constants.borderColor(rootWindow.isDarkMode)
-                                border.width: 1
-                                color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-                                radius: Constants.controlRadius
                             }
                         }
                     }

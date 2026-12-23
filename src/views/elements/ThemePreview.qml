@@ -26,7 +26,7 @@ Rectangle {
         id: header
         width: parent.width
         height: 9
-        color: preview.colors.header
+        color: preview.colors.titleBar ?? preview.colors.header
 
         Rectangle {
             anchors.right: parent.right

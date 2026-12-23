@@ -112,7 +112,8 @@ Rectangle {
         height: 24
         scale: node.nodeScale
         color: "transparent"
-        iconColor: node.isDomain ? Qt.darker(Constants.graphDomainColor, 3.2) : node.accentColor
+        iconColor: !node.isDomain ? node.accentColor
+                   : Constants.theme ? Constants.textOnStatusColor : Qt.darker(Constants.graphDomainColor, 3.2)
         kind: node.isDomain ? "domain" : "process"
         visible: node.isDomain || (node.vendorShortName === "" && vendorLogo.status !== Image.Ready)
     }

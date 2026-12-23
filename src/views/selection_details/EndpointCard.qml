@@ -201,6 +201,10 @@ Item {
                       ? Constants.warningColor
                       : Constants.designBorderColor(rootWindow.isDarkMode)
 
+        Bevel {
+            shown: !card.pickedForComparison && !card.endpoint_has_qos_mismatch
+        }
+
         Rectangle {
             objectName: "endpointOwnerStripe"
             anchors.left: parent.left

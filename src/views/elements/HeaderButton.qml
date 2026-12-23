@@ -70,6 +70,10 @@ Basic.Button {
         border.width: 1
         border.color: headerButton.visualFocus || headerButton.active ? Constants.accentColor
                                                : Constants.designBorderColor(rootWindow.isDarkMode)
+        Bevel {
+            sunken: headerButton.down || headerButton.active
+            shown: !headerButton.visualFocus
+        }
     }
     HoverHandler {
         cursorShape: Qt.PointingHandCursor

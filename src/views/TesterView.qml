@@ -92,14 +92,10 @@ Rectangle {
         anchors.margins: Constants.pageMargin
         spacing: 10
 
-        Rectangle {
+        Card {
             Layout.fillWidth: true
             implicitHeight: presetConfigLayout.implicitHeight + 20
             enabled: !testerModel.playbackBusy
-            radius: Constants.cardRadius
-            color: listenerTabId.surfaceColor
-            border.width: 1
-            border.color: listenerTabId.borderColor
 
             ColumnLayout {
                 id: presetConfigLayout
@@ -577,7 +573,7 @@ Rectangle {
                         width: Math.max(76, tabNameLabel.implicitWidth + 24)
                         height: selected ? 29 : 26
                         y: selected ? 0 : 3
-                        radius: 5
+                        radius: Constants.rounded(5)
                         color: selected
                                ? listenerTabId.surfaceColor
                                : (Constants.cardBackgroundColor(rootWindow.isDarkMode))
@@ -586,6 +582,8 @@ Rectangle {
                                       ? listenerTabId.borderColor
                                       : (Constants.separatorColor(rootWindow.isDarkMode))
                         opacity: selected || dataItemTabMouseArea.containsMouse ? 1 : 0.75
+
+                        Bevel {}
 
                         Rectangle {
                             visible: selected
@@ -657,20 +655,11 @@ Rectangle {
                             }
                         }
 
-                        ToolTip {
-                            id: dataItemTabTooltip
+                        ThemedToolTip {
                             parent: dataItemTab
                             visible: dataItemTabMouseArea.containsMouse && !tabNameEditor.visible
                             delay: 500
                             text: qsTrId("tester.rename.hint")
-                            contentItem: Label {
-                                text: dataItemTabTooltip.text
-                            }
-                            background: Rectangle {
-                                border.color: Constants.borderColor(rootWindow.isDarkMode)
-                                border.width: 1
-                                color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-                            }
                         }
                     }
                 }
@@ -757,20 +746,11 @@ Rectangle {
                     }
                 }
 
-                ToolTip {
-                    id: duplicateDataItemTooltip
+                ThemedToolTip {
                     parent: duplicateDataItemButton
                     visible: duplicateDataItemButton.hovered
                     delay: 300
                     text: qsTrId("tester.duplicate.item")
-                    contentItem: Label {
-                        text: duplicateDataItemTooltip.text
-                    }
-                    background: Rectangle {
-                        border.color: Constants.borderColor(rootWindow.isDarkMode)
-                        border.width: 1
-                        color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-                    }
                 }
             }
 
@@ -798,14 +778,10 @@ Rectangle {
             }
         }
 
-       Rectangle {
+       Card {
             id: contentRec
-            color: listenerTabId.surfaceColor
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: Constants.cardRadius
-            border.width: 1
-            border.color: listenerTabId.borderColor
             clip: true
             z: 1
 
@@ -1325,14 +1301,11 @@ Rectangle {
             }
         }
 
-        Rectangle {
+        Card {
             Layout.fillWidth: true
             Layout.preferredHeight: playbackControls.implicitHeight + 16
             visible: sequenceModel !== null
-            radius: Constants.cardRadius
-            color: listenerTabId.surfaceColor
-            border.width: 1
-            border.color: listenerTabId.borderColor
+
             ColumnLayout {
                 id: playbackControls
                 anchors.fill: parent
@@ -1402,17 +1375,14 @@ Rectangle {
                 }
             }
         }
-        Rectangle {
+        Card {
             id: testerWriteActions
             readonly property bool started: (testerRev, testerModel.getIsStarted(librariesCombobox.currentSourceIndex))
             Layout.fillWidth: true
             Layout.preferredHeight: 46
             visible: librariesCombobox.currentSourceIndex >= 0 && sequenceModel === null
             enabled: !testerModel.playbackBusy
-            radius: Constants.cardRadius
-            color: listenerTabId.surfaceColor
-            border.width: 1
-            border.color: listenerTabId.borderColor
+
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 8

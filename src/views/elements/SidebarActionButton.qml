@@ -42,5 +42,9 @@ Basic.ToolButton {
         border.width: control.visualFocus || control.hovered ? 1 : 0
         border.color: control.visualFocus ? Constants.accentColor
                      : Constants.designBorderColor(control.isDarkMode)
+        Bevel {
+            sunken: control.down || control.highlighted
+            shown: !control.visualFocus && (control.hovered || control.down || control.highlighted)
+        }
     }
 }

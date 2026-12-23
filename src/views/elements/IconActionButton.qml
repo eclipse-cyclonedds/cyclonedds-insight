@@ -49,6 +49,10 @@ Rectangle {
                   ? Constants.errorColor
                   : Constants.borderColor(rootWindow.isDarkMode)
 
+    Bevel {
+        sunken: iconActionButton.active
+    }
+
     Behavior on color {
         ColorAnimation {
             duration: 100
@@ -261,23 +265,12 @@ Rectangle {
         onContainsMouseChanged: iconCanvas.requestPaint()
     }
 
-    ToolTip {
-        id: actionTooltip
+    ThemedToolTip {
         parent: iconActionButton
         visible: mouseArea.containsMouse
                  && iconActionButton.tooltipText.trim().length > 0
         delay: 300
         text: iconActionButton.tooltipText
-
-        contentItem: Label {
-            text: actionTooltip.text
-        }
-
-        background: Rectangle {
-            color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-            border.width: 1
-            border.color: Constants.borderColor(rootWindow.isDarkMode)
-        }
     }
 
     onIconChanged: iconCanvas.requestPaint()

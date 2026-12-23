@@ -113,7 +113,7 @@ Item {
         onFinished: notification.visible = false
     }
 
-    Rectangle {
+    Card {
         id: notification
         visible: false
         width: Math.min(440, parent.width - 32)
@@ -121,10 +121,6 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: 16
-        radius: Constants.cardRadius
-        color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-        border.width: 1
-        border.color: Constants.designBorderColor(rootWindow.isDarkMode)
 
         Rectangle {
             anchors.left: parent.left
@@ -165,6 +161,8 @@ Item {
                        : "transparent"
                 border.width: 1
                 border.color: Constants.designBorderColor(rootWindow.isDarkMode)
+
+                Bevel {}
 
                 Behavior on color { ColorAnimation { duration: 100 } }
 

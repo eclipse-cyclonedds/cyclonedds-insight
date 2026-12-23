@@ -200,16 +200,12 @@ Item {
                     Layout.maximumWidth: shapeDemoViewId.controlsCollapsed ? 24 : 250
                     Layout.fillHeight: true
 
-                    Rectangle {
+                    Card {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.top: parent.top
                         anchors.topMargin: shapeDemoViewId.controlsCollapsed ? 0 : 29
                         anchors.bottom: parent.bottom
-                        radius: Constants.cardRadius
-                        color: shapeDemoViewId.surfaceColor
-                        border.width: 1
-                        border.color: shapeDemoViewId.borderColor
                     }
 
                     ColumnLayout {
@@ -252,6 +248,8 @@ Item {
                                                   : Constants.separatorColor(rootWindow.isDarkMode)
                                     opacity: selected || tabMouseArea.containsMouse
                                              ? 1 : 0.78
+
+                                    Bevel {}
 
                                     Rectangle {
                                         visible: controlTab.selected
@@ -634,6 +632,8 @@ Item {
                                                 ? Constants.shapeRowHoverBorderColor
                                                 : shapeDemoViewId.borderColor
 
+                                            Bevel {}
+
                                             Label {
                                                 text: manageDelegate.name
                                                 anchors.verticalCenter: parent.verticalCenter
@@ -656,7 +656,7 @@ Item {
                                                 id: detailsButton
                                                 width: detailsLabel.implicitWidth + 16
                                                 height: 28
-                                                radius: 5
+                                                radius: Constants.rounded(5)
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 anchors.right: removeButton.left
                                                 anchors.rightMargin: 5
@@ -667,6 +667,8 @@ Item {
                                                          : Constants.neutralButtonColor
                                                 border.width: 1
                                                 border.color: Constants.controlOutlineColor
+
+                                                Bevel {}
 
                                                 Label {
                                                     id: detailsLabel
@@ -705,7 +707,7 @@ Item {
                                                     }
                                                 }
 
-                                                ToolTip {
+                                                ThemedToolTip {
                                                     id: infoTooltip
                                                     parent: detailsButton
                                                     visible:
@@ -713,14 +715,6 @@ Item {
                                                         .containsMouse
                                                     delay: 200
                                                     text: qsTrId("shapes.qos.value").arg(manageDelegate.qos)
-                                                    contentItem: Label {
-                                                        text: infoTooltip.text
-                                                    }
-                                                    background: Rectangle {
-                                                        border.color: Constants.borderColor(rootWindow.isDarkMode)
-                                                        border.width: 1
-                                                        color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-                                                    }
                                                 }
                                             }
 
@@ -728,7 +722,7 @@ Item {
                                                 id: removeButton
                                                 width: 28
                                                 height: 28
-                                                radius: 5
+                                                radius: Constants.rounded(5)
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 anchors.right: parent.right
                                                 anchors.rightMargin: 7
@@ -740,6 +734,8 @@ Item {
                                                          : "transparent"
                                                 border.width: 1
                                                 border.color: Constants.removeButtonBorderColor
+
+                                                Bevel {}
 
                                                 Item {
                                                     anchors.centerIn: parent
@@ -778,28 +774,13 @@ Item {
                                                             manageDelegate.index)
                                                 }
 
-                                                ToolTip {
-                                                    id: removeTooltip
+                                                ThemedToolTip {
                                                     parent: removeButton
                                                     visible:
                                                         removeMouseArea
                                                         .containsMouse
                                                     delay: 300
                                                     text: qsTrId("shapes.endpoint.remove")
-                                                    contentItem: Label {
-                                                        text: removeTooltip.text
-                                                        padding: 4
-                                                        color:
-                                                            Constants.strongTextColor
-                                                    }
-                                                    background: Rectangle {
-                                                        radius: 4
-                                                        border.width: 1
-                                                        border.color:
-                                                            Constants.borderColor(rootWindow.isDarkMode)
-                                                        color:
-                                                            Constants.cardBackgroundColor(rootWindow.isDarkMode)
-                                                    }
                                                 }
                                             }
 
@@ -867,6 +848,10 @@ Item {
                     border.width: 1
                     border.color: shapeDemoViewId.borderColor
                     clip: true
+
+                    Bevel {
+                        sunken: true
+                    }
 
                     Rectangle {
                         visible: shapeDemoViewId.paused
