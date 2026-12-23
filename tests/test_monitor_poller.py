@@ -126,9 +126,11 @@ def test_endpoints_that_do_not_answer_do_not_delay_or_change_the_others(poller):
     limit = monitor_poller.CONNECT_TIMEOUT
     assert time.monotonic() - started < limit
     waitFor(lambda: "samples_per_second" in client.received[-1]["good0"])
+    # Each round is published within its interval, so three of them can take a bit more or less than 1.5 seconds.
     rounds = len(client.received)
-    wait(1600)
-    assert len(client.received) - rounds in (3, 4)
+    started = time.monotonic()
+    waitFor(lambda: len(client.received) >= rounds + 3)
+    assert 1 < time.monotonic() - started < 2.1
     for values in client.received[-3:]:
         assert set(values) == {monitor.name for monitor in good}
         for entry in values.values():
@@ -273,6 +275,52 @@ print("finished", MonitorPoller.instance().pollingThread.isFinished())
     assert monitor.requests
     assert "QThread" not in result.stderr
     assert (result.returncode, result.stdout.strip()) == (0, "finished True"), result.stderr
+
+
+@pytest.mark.parametrize("form", ["pieces", "length", "end of connection"])
+def test_answers_in_other_forms(poller, form):
+    class OtherMonitor(Monitor):
+        def answer(self, connection):
+            body = b'{"participants": [{"guid": "a", "writers": [{"guid": "wa", "seq": 1}]}]}'
+            if form == "pieces":
+                data = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n"
+                data += b"".join(b"\r\n%x\r\n%s" % (len(part), part) for part in (body[:20], body[20:])) + b"\r\n0\r\n\r\n"
+                for i in range(0, len(data), 7):
+                    connection.sendall(data[i:i + 7])
+                    time.sleep(0.002)
+            else:
+                length = b"Content-Length: %d\r\n" % len(body) if form == "length" else b""
+                connection.sendall(b"HTTP/1.1 200 OK\r\n" + length + b"\r\n" + body)
+                if form == "end of connection":
+                    connection.shutdown(socket.SHUT_WR)
+            while connection.recv(1000):
+                pass
+
+    monitor = OtherMonitor("a")
+    client = connect(poller, [monitor], 0.3)
+    client.start()
+    waitFor(lambda: len(client.received) == 2)
+    assert client.received[-1]["a"]["seq"] == 1
+    assert client.states[-1]["failed"] == {} and monitor.mostOpen == 1
+    client.stop()
+
+
+@pytest.mark.parametrize("answer", [b"HTTP/1.1 500 Error\r\nContent-Length: 2\r\n\r\n{}",
+                                    b"HTTP/1.1 200 OK\r\nContent-Length: 90\r\n\r\n{", b"nonsense"])
+def test_wrong_answers_are_invalid(poller, answer):
+    class WrongMonitor(Monitor):
+        def answer(self, connection):
+            connection.sendall(answer)
+            connection.shutdown(socket.SHUT_WR)
+            while connection.recv(1000):
+                pass
+
+    monitor = WrongMonitor("a")
+    client = connect(poller, [monitor])
+    client.start()
+    waitFor(lambda: client.states and client.states[-1]["failed"])
+    assert client.states[-1]["failed"] == {monitor.address: "invalid"}
+    client.stop()
 
 
 def test_retries_become_rarer():
