@@ -38,6 +38,10 @@ class Monitor:
         self.mostOpen = 0
         self.server = socket.create_server(("127.0.0.1", 0))
         self.address = self.server.getsockname()
+        if mode == "closed":
+            # Before a thread waits in accept(), which on Linux would still get the next connection.
+            self.server.close()
+            return
         threading.Thread(target=self.run, daemon=True).start()
 
     def run(self):
@@ -113,8 +117,7 @@ def waitFor(condition, seconds=5):
 
 def test_endpoints_that_do_not_answer_do_not_delay_or_change_the_others(poller):
     good = [Monitor(f"good{i}") for i in range(60)]
-    bad = [Monitor(f"bad{i}", "hanging") for i in range(80)] + [Monitor("invalid", "invalid"), Monitor("closed")]
-    bad[-1].server.close()
+    bad = [Monitor(f"bad{i}", "hanging") for i in range(80)] + [Monitor("invalid", "invalid"), Monitor("closed", "closed")]
     client = connect(poller, bad + good, 0.5)
     started = time.monotonic()
     client.start()

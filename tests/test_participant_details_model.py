@@ -75,8 +75,6 @@ def test_failures_are_reported(monkeypatch, mode, error):
         # Not for the closed port, which Windows only reports after about two seconds.
         monkeypatch.setattr(participant_details_model, "ANSWER_TIMEOUT", 0.3)
     monitor = Monitor("a", mode)
-    if mode == "closed":
-        monitor.server.close()
     model = createModelFor(monitor)
     model.requestMonitorData()
     waitFor(lambda: model.failures)
