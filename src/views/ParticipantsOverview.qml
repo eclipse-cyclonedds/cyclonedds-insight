@@ -15,8 +15,28 @@ import QtQuick
 import "qrc:/src/views/elements"
 
 EntityTree {
+    id: participantsOverview
     proxy: participantModelProxy
     isTopic: index => participantModelProxy.getIsTopic(index)
+
+    // Keeps the numbers of an open host or process up to date.
+    Connections {
+        target: participantModelProxy
+        function onSourceChanged() {
+            if (!summaryTimer.running)
+                summaryTimer.start()
+        }
+    }
+    Timer {
+        id: summaryTimer
+        interval: 500
+        onTriggered: {
+            const index = participantsOverview.selectionModel.currentIndex
+            if (childView && childView === participantsOverview.details
+                    && (participantModelProxy.getIsHost(index) || participantModelProxy.getIsProcess(index)))
+                childView.summary = participantModelProxy.getNodeSummary(index)
+        }
+    }
 
     delegate: EntityTreeRow {
         kind: model.is_domain ? "domain"

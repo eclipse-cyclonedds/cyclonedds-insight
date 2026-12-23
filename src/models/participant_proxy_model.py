@@ -10,11 +10,12 @@
  * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
 """
 
-from PySide6.QtCore import QModelIndex, QSortFilterProxyModel, Qt, Slot
+from PySide6.QtCore import QModelIndex, Qt, Slot
+from models.overview_model.entity_proxy_model import EntityProxyModel
 from models.participant_model import ParticipantTreeModel
 
 
-class ParticipantProxyModel(QSortFilterProxyModel):
+class ParticipantProxyModel(EntityProxyModel):
     """Filters the participant tree by text, keeping the parents and children of each match."""
 
     def __init__(self, parent=None):
