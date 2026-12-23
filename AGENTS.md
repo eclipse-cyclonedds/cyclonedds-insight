@@ -36,7 +36,7 @@ in editable mode. Installing `requirements.txt` alone is insufficient.
 
 - Routine development: `bash run.sh` on macOS/Linux or `.\run.bat` in Windows
   Command Prompt. These activate the environment, copy the upstream XSD, compile
-  translations, regenerate Qt resources, and launch the app at trace log level.
+  translations, regenerate Qt resources, and launch the app at info log level.
 - Initial native build and packaging: `bash build.sh` or `.\build.bat`. Read the
   script before running it. **`build.sh` starts by deleting `deps/`**, including
   its virtual environment and dependency checkouts; it is not an incremental

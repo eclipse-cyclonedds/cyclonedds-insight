@@ -71,7 +71,9 @@ def test_data_is_requested_once_and_saved(tmp_path):
 
 @pytest.mark.parametrize("mode, error", [("hanging", "timeout"), ("closed", "unreachable"), ("nonsense", "invalid")])
 def test_failures_are_reported(monkeypatch, mode, error):
-    monkeypatch.setattr(participant_details_model, "ANSWER_TIMEOUT", 0.3)
+    if mode == "hanging":
+        # Not for the closed port, which Windows only reports after about two seconds.
+        monkeypatch.setattr(participant_details_model, "ANSWER_TIMEOUT", 0.3)
     monitor = Monitor("a", mode)
     if mode == "closed":
         monitor.server.close()
