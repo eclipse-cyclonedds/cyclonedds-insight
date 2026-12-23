@@ -164,6 +164,29 @@ def test_short_interruptions_are_bridged_and_long_ones_are_reported(poller, monk
     assert client.states[-1]["failed"] == {}
 
 
+def test_values_are_cleared_when_the_last_endpoint_is_gone(poller, monkeypatch):
+    monkeypatch.setattr(monitor_poller, "MIN_BRIDGE_TIME", 0.6)
+    monkeypatch.setattr(monitor_poller, "ANSWER_TIMEOUT", 0.3)
+    monitor = Monitor("a")
+    monitor.released.clear()
+    client = connect(poller, [monitor])
+    client.start()
+    # Nothing is known yet while the first answer is on its way.
+    waitFor(lambda: client.states)
+    assert client.received == []
+    monitor.released.set()
+    waitFor(lambda: client.received and "a" in client.received[-1])
+    monitor.mode = "hanging"
+    waitFor(lambda: client.received[-1] == {})
+    assert client.states[-1] == {"total": 1, "answering": 0, "failed": {monitor.address: "timeout"}}
+    # The same if the participants leave.
+    monitor.mode = "good"
+    waitFor(lambda: "a" in client.received[-1], 9)
+    client.setParticipants({})
+    waitFor(lambda: client.received[-1] == {})
+    client.stop()
+
+
 def test_no_request_right_after_a_late_answer(poller):
     # The rate between two answers right after each other would be wrong.
     monitor = Monitor("a")
