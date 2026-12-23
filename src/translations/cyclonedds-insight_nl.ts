@@ -1078,14 +1078,8 @@
     <message id="settings.theme.light">
         <translation>Licht</translation>
     </message>
-    <message id="settings.theme.forest">
-        <translation>Bos</translation>
-    </message>
     <message id="settings.theme.more">
         <translation>Meer kleurthema's</translation>
-    </message>
-    <message id="settings.theme.sand">
-        <translation>Zand</translation>
     </message>
     <message id="settings.theme.standard">
         <translation>Standaard</translation>
@@ -1098,9 +1092,6 @@
     </message>
     <message id="settings.theme.system.hint">
         <translation>Automatisch volgt het systeem en wisselt tussen licht en donker.</translation>
-    </message>
-    <message id="settings.theme.signal">
-        <translation>Signal</translation>
     </message>
 
     <!-- shapes -->

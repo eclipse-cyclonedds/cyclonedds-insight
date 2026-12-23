@@ -40,7 +40,7 @@ ToolBar {
 
     background: Rectangle {
         anchors.fill: parent
-        color: Constants.headerBackgroundColor(rootWindow.isDarkMode)
+        color: Constants.titleBarColor(rootWindow.isDarkMode)
     }
 
     Connections {
@@ -98,6 +98,7 @@ ToolBar {
 
         Label {
             text: rootWindow.title
+            color: Constants.theme?.titleBarText ?? palette.windowText
             font.pixelSize: 18
             font.weight: Font.DemiBold
             Layout.alignment: Qt.AlignVCenter
@@ -135,6 +136,10 @@ ToolBar {
                 border.color: importReplayButton.visualFocus
                               ? Constants.accentColor
                               : Constants.designBorderColor(rootWindow.isDarkMode)
+                Bevel {
+                    sunken: importReplayButton.down
+                    shown: !importReplayButton.visualFocus
+                }
             }
 
             NavigationIcon {
@@ -173,6 +178,10 @@ ToolBar {
             border.color: rootWindow.problemCount > 0
                           ? Constants.errorColor
                           : Constants.designBorderColor(rootWindow.isDarkMode)
+
+            Bevel {
+                sunken: problemsMouse.pressed
+            }
 
             Behavior on color { ColorAnimation { duration: 100 } }
 

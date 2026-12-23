@@ -1078,14 +1078,8 @@
     <message id="settings.theme.light">
         <translation>ライト</translation>
     </message>
-    <message id="settings.theme.forest">
-        <translation>フォレスト</translation>
-    </message>
     <message id="settings.theme.more">
         <translation>その他のテーマ</translation>
-    </message>
-    <message id="settings.theme.sand">
-        <translation>サンド</translation>
     </message>
     <message id="settings.theme.standard">
         <translation>標準</translation>
@@ -1098,9 +1092,6 @@
     </message>
     <message id="settings.theme.system.hint">
         <translation>「自動」はシステムに合わせてライトとダークを切り替えます。</translation>
-    </message>
-    <message id="settings.theme.signal">
-        <translation>シグナル</translation>
     </message>
 
     <!-- shapes -->

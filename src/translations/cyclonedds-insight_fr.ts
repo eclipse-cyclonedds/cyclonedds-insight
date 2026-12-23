@@ -1078,14 +1078,8 @@
     <message id="settings.theme.light">
         <translation>Clair</translation>
     </message>
-    <message id="settings.theme.forest">
-        <translation>Forêt</translation>
-    </message>
     <message id="settings.theme.more">
         <translation>Autres thèmes</translation>
-    </message>
-    <message id="settings.theme.sand">
-        <translation>Sable</translation>
     </message>
     <message id="settings.theme.standard">
         <translation>Standard</translation>
@@ -1098,9 +1092,6 @@
     </message>
     <message id="settings.theme.system.hint">
         <translation>Automatique suit le système et alterne entre clair et sombre.</translation>
-    </message>
-    <message id="settings.theme.signal">
-        <translation>Signal</translation>
     </message>
 
     <!-- shapes -->

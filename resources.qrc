@@ -70,6 +70,9 @@
         <file>src/views/elements/HeaderButton.qml</file>
         <file>src/views/elements/MonitorHint.qml</file>
         <file>src/views/elements/OptionMenu.qml</file>
+        <file>src/views/elements/Bevel.qml</file>
+        <file>src/views/elements/Card.qml</file>
+        <file>src/views/elements/ThemedToolTip.qml</file>
         <file>src/views/elements/ThemePreview.qml</file>
         <file>src/views/elements/ThemeTile.qml</file>
         <file>src/views/elements/SidebarSearchField.qml</file>

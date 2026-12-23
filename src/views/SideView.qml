@@ -57,10 +57,14 @@ ColumnLayout {
             Layout.preferredHeight: 30
             Layout.leftMargin: 10
             Layout.rightMargin: 4
-            radius: 5
+            radius: Constants.rounded(5)
             color: Constants.segmentTrackColor
             border.width: 1
             border.color: Constants.segmentBorderColor
+
+            Bevel {
+                sunken: true
+            }
 
             Rectangle {
                 id: selectedSegment
@@ -68,10 +72,12 @@ ColumnLayout {
                 y: 2
                 width: (viewSelector.width - 6) / 2
                 height: viewSelector.height - 4
-                radius: 3
+                radius: Constants.rounded(3)
                 color: Constants.segmentSelectedColor
                 border.width: 1
                 border.color: Constants.segmentSelectedBorderColor
+
+                Bevel {}
 
                 Behavior on x {
                     NumberAnimation {
@@ -136,24 +142,12 @@ ColumnLayout {
                                            viewOption.index
                         }
 
-                        ToolTip {
-                            id: viewOptionTooltip
+                        ThemedToolTip {
                             parent: viewOption
                             visible: optionMouseArea.containsMouse
                                      && viewOptionLabel.truncated
                             delay: 400
                             text: viewOption.modelData
-                            contentItem: Label {
-                                text: viewOptionTooltip.text
-                                padding: 4
-                                color: Constants.strongTextColor
-                            }
-                            background: Rectangle {
-                                radius: 5
-                                border.width: 1
-                                border.color: Constants.borderColor(rootWindow.isDarkMode)
-                                color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-                            }
                         }
                     }
                 }

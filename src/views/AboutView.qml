@@ -141,6 +141,8 @@ Rectangle {
                             implicitHeight: branchLayout.implicitHeight + 8
                             radius: Constants.controlRadius
 
+                            Bevel {}
+
                             RowLayout {
                                 id: branchLayout
 

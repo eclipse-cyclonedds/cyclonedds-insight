@@ -30,10 +30,5 @@ Basic.GroupBox {
         elide: Text.ElideRight
     }
 
-    background: Rectangle {
-        radius: Constants.cardRadius
-        color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-        border.width: 1
-        border.color: Constants.designBorderColor(rootWindow.isDarkMode)
-    }
+    background: Card {}
 }

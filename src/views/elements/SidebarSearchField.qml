@@ -54,11 +54,15 @@ Basic.TextField {
 
     background: Rectangle {
         radius: Constants.controlRadius
-        color: Constants.mainContentColor(rootWindow.isDarkMode)
+        color: Constants.fieldColor(rootWindow.isDarkMode)
         border.width: 1
         border.color: control.activeFocus
                       ? Constants.accentColor
                       : Constants.designBorderColor(rootWindow.isDarkMode)
+        Bevel {
+            sunken: true
+            shown: !control.activeFocus
+        }
     }
 
     NavigationIcon {

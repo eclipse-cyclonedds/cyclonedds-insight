@@ -40,22 +40,12 @@ SidebarActionButton {
         iconColor: control.iconColor
     }
 
-    ToolTip {
-        id: buttonToolTip
+    ThemedToolTip {
         x: (control.width - width) / 2
         y: control.toolTipSide === "bottom" ? control.height + 4 : -height - 3
         visible: control.hovered && !control.down && !control.highlighted
                  && control.showToolTip && control.toolTipText.length > 0
         delay: 500
         text: control.toolTipText
-        contentItem: Label {
-            text: buttonToolTip.text
-        }
-        background: Rectangle {
-            radius: Constants.controlRadius
-            border.width: 1
-            border.color: Constants.borderColor(control.isDarkMode)
-            color: Constants.cardBackgroundColor(control.isDarkMode)
-        }
     }
 }

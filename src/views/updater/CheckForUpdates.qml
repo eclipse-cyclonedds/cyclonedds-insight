@@ -17,13 +17,12 @@ import QtQuick.Layouts
 import org.eclipse.cyclonedds.insight
 import "qrc:/src/views"
 import "qrc:/src/views/selection_details"
+import "qrc:/src/views/elements"
 
 
 SecondaryWindow {
     id: checkForUpdatesWindow
 
-    readonly property color surfaceColor: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-    readonly property color borderColor: Constants.designBorderColor(rootWindow.isDarkMode)
     readonly property color secondaryTextColor: Constants.secondaryTextColor(rootWindow.isDarkMode)
     readonly property color statusColor: updateError
                                          ? Constants.errorColor
@@ -116,13 +115,10 @@ SecondaryWindow {
             }
         }
 
-        Rectangle {
+        Card {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: 9
-            color: checkForUpdatesWindow.surfaceColor
-            border.width: 1
-            border.color: checkForUpdatesWindow.borderColor
+            radius: Constants.rounded(9)
 
             RowLayout {
                 anchors.fill: parent

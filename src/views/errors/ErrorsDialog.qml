@@ -43,6 +43,7 @@ Popup {
         border.width: 1
         color: Constants.mainContentColor(rootWindow.isDarkMode)
         radius: Constants.cardRadius
+        Bevel {}
     }
 
     ColumnLayout {
@@ -114,6 +115,8 @@ Popup {
                 implicitWidth: acknowledgeAllContent.implicitWidth + 18
                 opacity: enabled ? 1.0 : 0.4
                 radius: Constants.controlRadius
+
+                Bevel {}
 
                 Behavior on color {
                     ColorAnimation {
@@ -197,6 +200,8 @@ Popup {
                 radius: Constants.cardRadius
                 width: errorsList.width - (errorsScrollBar.visible ? errorsScrollBar.width + 6 : 0)
 
+                Bevel {}
+
                 ColumnLayout {
                     id: errorContent
 
@@ -275,6 +280,8 @@ Popup {
                             implicitHeight: 28
                             implicitWidth: acknowledgeLabel.implicitWidth + 20
                             radius: Constants.controlRadius
+
+                            Bevel {}
 
                             Label {
                                 id: acknowledgeLabel

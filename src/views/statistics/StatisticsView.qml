@@ -301,7 +301,7 @@ Rectangle {
             Repeater {
                 id: chartRepeater
                 model: statisticModel
-                delegate: Rectangle {
+                delegate: Card {
                     id: currentStatUnitId
                     objectName: "statisticsChart-" + name_role
                     Layout.fillWidth: true
@@ -328,9 +328,6 @@ Rectangle {
                         y: currentStatUnitId.dragged ? pointer.y - rootStatViewId.dragOffset.y - currentStatUnitId.y : 0
                     }
                     implicitHeight: Math.max(cardLayout.implicitHeight + 20, maximized ? chartsScroll.height : 0)
-                    radius: Constants.cardRadius
-                    color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-                    border.width: 1
                     border.color: dragged ? Constants.accentColor : Constants.designBorderColor(rootWindow.isDarkMode)
 
                     property var lineSeriesDict: ({})
@@ -546,7 +543,7 @@ Rectangle {
                             legend.visible: false
                             localizeNumbers: true
                             backgroundColor: "transparent"
-                            plotAreaColor: "transparent"
+                            plotAreaColor: Constants.plotColor
                             // The labels of the markers are above the plot.
                             margins { left: 0; right: 0; top: 18; bottom: 0 }
 
@@ -570,7 +567,7 @@ Rectangle {
                                 min: 0
                                 max: 4 * currentStatUnitId.axisStep
                                 color: myChart.lineColor
-                                gridLineColor: Constants.designBorderColor(rootWindow.isDarkMode)
+                                gridLineColor: Constants.chartGridColor(rootWindow.isDarkMode)
                                 labelsColor: myChart.labelColor
                                 labelsFont.pixelSize: Constants.captionFontSize
                             }
@@ -580,7 +577,7 @@ Rectangle {
                                 format: "hh:mm:ss"
                                 tickCount: 4
                                 color: myChart.lineColor
-                                gridLineColor: Constants.designBorderColor(rootWindow.isDarkMode)
+                                gridLineColor: Constants.chartGridColor(rootWindow.isDarkMode)
                                 labelsColor: myChart.labelColor
                                 labelsFont.pixelSize: Constants.captionFontSize
                             }
@@ -770,7 +767,7 @@ Rectangle {
         }
     }
 
-    ToolTip {
+    ThemedToolTip {
         id: tooltip
         visible: false
         delay: 0
@@ -781,11 +778,6 @@ Rectangle {
             text: tooltip.text
             padding: 6
             color: tooltip.textColor
-        }
-        background: Rectangle {
-            border.color: Constants.borderColor(rootWindow.isDarkMode)
-            border.width: 1
-            color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
         }
     }
 }

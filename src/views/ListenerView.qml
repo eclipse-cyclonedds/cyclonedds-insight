@@ -35,7 +35,6 @@ Rectangle {
     property bool resumedByButton: false
     property bool readersExpanded: false
     onFollowingMessagesChanged: scrollToNewest()
-    readonly property color surfaceColor: Constants.cardBackgroundColor(rootWindow.isDarkMode)
     readonly property color borderColor: Constants.designBorderColor(rootWindow.isDarkMode)
 
     component DetailValue: TextEdit {
@@ -79,10 +78,14 @@ Rectangle {
                 id: viewModeSelector
                 Layout.preferredWidth: Math.min(160, listenerTabId.width * 0.34)
                 Layout.preferredHeight: 32
-                radius: 5
+                radius: Constants.rounded(5)
                 color: Constants.segmentTrackColor
                 border.width: 1
                 border.color: Constants.segmentBorderColor
+
+                Bevel {
+                    sunken: true
+                }
 
                 Row {
                     anchors.fill: parent
@@ -116,7 +119,7 @@ Rectangle {
                                 color: Constants.secondaryTextColor(rootWindow.isDarkMode)
                             }
                             background: Rectangle {
-                                radius: 3
+                                radius: Constants.rounded(3)
                                 color: modeOption.selected
                                        ? Constants.modeSelectedColor
                                        : modeOption.hovered
@@ -125,6 +128,9 @@ Rectangle {
                                 border.width: modeOption.selected || modeOption.visualFocus ? 1 : 0
                                 border.color: modeOption.visualFocus ? Constants.accentColor
                                               : Constants.modeSelectedBorderColor
+                                Bevel {
+                                    shown: modeOption.selected && !modeOption.visualFocus
+                                }
                             }
                             HoverHandler {
                                 cursorShape: Qt.PointingHandCursor
@@ -225,11 +231,7 @@ Rectangle {
                 orientation: Qt.Horizontal
                 handle: ResizeHandle {}
 
-                Rectangle {
-                    color: listenerTabId.surfaceColor
-                    radius: Constants.cardRadius
-                    border.width: 1
-                    border.color: listenerTabId.borderColor
+                Card {
                     SplitView.fillWidth: true
                     SplitView.minimumWidth: 200
 
@@ -401,6 +403,10 @@ Rectangle {
                                     color: Constants.sampleInfoColor
                                     border.width: 1
                                     border.color: listenerTabId.borderColor
+
+                                    Bevel {
+                                        sunken: true
+                                    }
 
                                     ColumnLayout {
                                         id: sampleInfoLayout
@@ -605,13 +611,10 @@ Rectangle {
                 Accessible.name: qsTrId("listener.readers.panel.show")
                 onClicked: listenerTabId.readersExpanded = true
 
-                Rectangle {
+                Card {
                     anchors.fill: parent
                     z: -2
                     radius: Constants.controlRadius
-                    color: listenerTabId.surfaceColor
-                    border.width: 1
-                    border.color: listenerTabId.borderColor
                 }
                 NavigationIcon {
                     id: readerStripIcon

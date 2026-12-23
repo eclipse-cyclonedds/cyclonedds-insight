@@ -23,6 +23,13 @@ Item {
     property string themeId: ""
     readonly property var theme: Themes.find(themeId)
 
+    // Raised and sunken edges with square corners, see Bevel.qml.
+    readonly property bool bevels: theme?.bevelLight !== undefined
+
+    function rounded(radius) {
+        return bevels ? 0 : radius
+    }
+
     function pick(light, dark, role) {
         return theme ? theme[role] : darkMode ? dark : light
     }
@@ -159,7 +166,7 @@ Item {
     readonly property color shapeRowHoverColor: pick("#e9edf7", "#3b3f49", "surfaceHover")
     readonly property color shapeRowHoverBorderColor: pick("#c7cee0", "#626a7b", "accent")
     readonly property color shapeLegendColor: pick("#e9e9e9", "#383838", "surface")
-    readonly property color shapeCanvasColor: pick("#ffffff", "#111111", "background")
+    readonly property color shapeCanvasColor: theme?.field ?? pick("#ffffff", "#111111", "background")
     readonly property color shapeOutlineColor: pick("black", "darkgray", "mutedText")
     readonly property color aboutBoxColor: pick("#f3f3f3", "#292929", "surface")
     readonly property color interfacesPanelColor: pick("#f5f6f8", "#292929", "surface")
@@ -167,7 +174,7 @@ Item {
     readonly property color qosFooterColor: pick("#f0f0f0", "#292929", "surface")
     readonly property color dialogBoxColor: pick("#eeeeee", "#303030", "surface")
     readonly property color dialogBorderColor: pick("#d5d5d5", "#505050", "border")
-    readonly property color editorColor: pick("#ffffff", "#191919", "background")
+    readonly property color editorColor: theme?.field ?? pick("#ffffff", "#191919", "background")
     readonly property color editorGutterColor: pick("#f0f0f0", "#242424", "sidebar")
     readonly property color vendorBadgeColor: pick("#e8e8e8", "#444444", "surfaceHover")
     readonly property color statusCircleColor: pick("#e2e2e2", "#3a3a3a", "surface")
@@ -197,6 +204,9 @@ Item {
     // The accent is much brighter in the additional themes.
     readonly property real navigationSelectionOpacity: theme ? 0.25 : darkMode ? 0.45 : 0.12
 
+    // Behind the lines of a chart
+    readonly property color plotColor: theme?.field ?? "transparent"
+
     // Typography
     property int pageTitleFontSize: 20
     property int sectionTitleFontSize: 13
@@ -204,9 +214,9 @@ Item {
     property int captionFontSize: 10
 
     // Shape and spacing
-    property int cardRadius: 8
-    property int controlRadius: 6
-    property int badgeRadius: 7
+    readonly property int cardRadius: rounded(8)
+    readonly property int controlRadius: rounded(6)
+    readonly property int badgeRadius: rounded(7)
     property int pageMargin: 16
 
     // Theme-aware colors
@@ -234,12 +244,26 @@ Item {
         return theme ? theme.header : darkMode ? darkHeaderBackground : lightHeaderBackground
     }
 
+    function titleBarColor(darkMode) {
+        return theme?.titleBar ?? headerBackgroundColor(darkMode)
+    }
+
+    // Input fields and lists
+    function fieldColor(darkMode) {
+        return theme?.field ?? mainContentColor(darkMode)
+    }
+
     function overviewBackgroundColor(darkMode) {
         return theme ? theme.sidebar : darkMode ? darkOverviewBackground : lightOverviewBackground
     }
 
     function borderColor(darkMode) {
         return theme ? theme.border : darkMode ? darkBorderColor : lightBorderColor
+    }
+
+    // The strong borders of some themes would hide the lines of a chart.
+    function chartGridColor(darkMode) {
+        return theme ? Qt.alpha(theme.border, 0.4) : designBorderColor(darkMode)
     }
 
     function designBorderColor(darkMode) {

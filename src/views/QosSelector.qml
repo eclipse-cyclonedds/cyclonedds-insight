@@ -19,6 +19,7 @@ import QtQuick.Dialogs
 
 import org.eclipse.cyclonedds.insight
 import "qrc:/src/views/selection_details"
+import "qrc:/src/views/elements"
 
 
 Popup {
@@ -41,10 +42,11 @@ Popup {
     readonly property color secondaryTextColor: Constants.dialogSecondaryTextColor
 
     background: Rectangle {
-        radius: 10
+        radius: Constants.rounded(10)
         color: Constants.mainContentColor(rootWindow.isDarkMode)
         border.width: 1
         border.color: readerTesterDiaId.borderColor
+        Bevel {}
     }
 
     Component.onCompleted: {
@@ -127,12 +129,9 @@ Popup {
                 }
             }
 
-            Rectangle {
+            Card {
                 width: parent.width
                 implicitHeight: endpointBasics.implicitHeight + 20
-                radius: Constants.cardRadius
-                color: readerTesterDiaId.surfaceColor
-                border.width: 1
                 border.color: readerTesterDiaId.borderColor
 
                 GridLayout {
@@ -220,10 +219,14 @@ Popup {
             Rectangle {
                 width: parent.width
                 height: 38
-                radius: 7
+                radius: Constants.rounded(7)
                 color: Constants.qosSourceColor
                 border.width: 1
                 border.color: readerTesterDiaId.borderColor
+
+                Bevel {
+                    sunken: true
+                }
 
                 Row {
                     anchors.fill: parent
@@ -245,7 +248,7 @@ Popup {
 
                             width: (parent.width - 3) / 2
                             height: parent.height
-                            radius: 5
+                            radius: Constants.rounded(5)
                             color: selected
                                    ? readerTesterDiaId.surfaceColor
                                    : sourceMouseArea.containsMouse
@@ -253,6 +256,10 @@ Popup {
                                      : "transparent"
                             border.width: selected ? 1 : 0
                             border.color: readerTesterDiaId.borderColor
+
+                            Bevel {
+                                shown: sourceOption.selected
+                            }
 
                             Label {
                                 anchors.centerIn: parent
@@ -315,6 +322,8 @@ Popup {
                                           ? readerTesterDiaId.borderColor
                                           : Constants.policyTabBorderColor
 
+                            Bevel {}
+
                             Rectangle {
                                 visible: policyTab.selected
                                 anchors.left: parent.left
@@ -345,12 +354,9 @@ Popup {
                     }
                 }
 
-                Rectangle {
+                Card {
                     width: parent.width
                     implicitHeight: mainLayoutId.height + 20
-                    radius: Constants.cardRadius
-                    color: readerTesterDiaId.surfaceColor
-                    border.width: 1
                     border.color: readerTesterDiaId.borderColor
                     z: 1
 
@@ -1481,13 +1487,10 @@ Popup {
                 }
             }
 
-            Rectangle {
+            Card {
                 visible: readerTesterDiaId.qosSourceIndex === 1
                 width: parent.width
                 implicitHeight: providerContent.implicitHeight + 20
-                radius: Constants.cardRadius
-                color: readerTesterDiaId.surfaceColor
-                border.width: 1
                 border.color: readerTesterDiaId.borderColor
 
                 ColumnLayout {

@@ -53,7 +53,6 @@ Rectangle {
     readonly property bool editorVisible: viewMode !== 2
     readonly property bool documentationVisible: viewMode !== 0
 
-    readonly property color surfaceColor: Constants.cardBackgroundColor(rootWindow.isDarkMode)
     readonly property color borderColor: Constants.designBorderColor(rootWindow.isDarkMode)
     readonly property color secondaryTextColor: Constants.secondaryTextColor(rootWindow.isDarkMode)
 
@@ -149,20 +148,26 @@ Rectangle {
                 Layout.preferredWidth: Math.min(390,
                                                 configEditorView.width * 0.45)
                 Layout.preferredHeight: Qt.platform.os === "osx" ? 30 : 26
-                radius: 5
+                radius: Constants.rounded(5)
                 color: Constants.segmentTrackColor
                 border.width: 1
                 border.color: Constants.segmentBorderColor
+
+                Bevel {
+                    sunken: true
+                }
 
                 Rectangle {
                     x: 2 + configEditorView.viewMode * (width + 2)
                     y: 2
                     width: (configurationViewSelector.width - 8) / 3
                     height: configurationViewSelector.height - 4
-                    radius: 3
+                    radius: Constants.rounded(3)
                     color: Constants.segmentSelectedColor
                     border.width: 1
                     border.color: Constants.segmentSelectedBorderColor
+
+                    Bevel {}
 
                     Behavior on x {
                         NumberAnimation {
@@ -243,13 +248,9 @@ Rectangle {
             Layout.bottomMargin: 10
         }
 
-        Rectangle {
+        Card {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: Constants.cardRadius
-            color: configEditorView.surfaceColor
-            border.width: 1
-            border.color: configEditorView.borderColor
             clip: true
             z: 1
 
@@ -339,6 +340,10 @@ Rectangle {
                             border.width: 1
                             border.color: configEditorView.borderColor
                             clip: true
+
+                            Bevel {
+                                sunken: true
+                            }
 
                             FontMetrics {
                                 id: configEditorFontMetrics
@@ -508,11 +513,8 @@ Rectangle {
                                 focus: false
                                 closePolicy: Popup.NoAutoClose
 
-                                background: Rectangle {
+                                background: Card {
                                     radius: Constants.controlRadius
-                                    color: configEditorView.surfaceColor
-                                    border.width: 1
-                                    border.color: configEditorView.borderColor
                                 }
 
                                 contentItem: ListView {
@@ -591,6 +593,8 @@ Rectangle {
                                                 : completionDelegate.selected
                                                   ? Constants.accentRowButtonBorderColor
                                                   : configEditorView.borderColor
+
+                                            Bevel {}
 
                                             Behavior on scale {
                                                 NumberAnimation { duration: 80 }
@@ -762,6 +766,10 @@ Rectangle {
                             radius: Constants.controlRadius
                             clip: true
 
+                            Bevel {
+                                sunken: true
+                            }
+
                             TreeView {
                                 id: treeView
                                 anchors.fill: parent
@@ -854,6 +862,10 @@ Rectangle {
                             border.color: configEditorView.borderColor
                             radius: Constants.controlRadius
                             clip: true
+
+                            Bevel {
+                                sunken: true
+                            }
 
                             ScrollView {
                                 anchors.fill: parent

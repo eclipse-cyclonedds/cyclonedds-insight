@@ -376,6 +376,10 @@ SplitView {
                                           rootWindow.isDarkMode)
                                     : "transparent"
 
+                    Bevel {
+                        sunken: overviewRoot.splitModeActive
+                    }
+
                     SplitViewIcon {
                         anchors.centerIn: parent
                         width: 18
@@ -394,24 +398,13 @@ SplitView {
                         onClicked: overviewRoot.toggleSplitMode()
                     }
 
-                    ToolTip {
-                        id: sideBySideTooltip
+                    ThemedToolTip {
                         parent: sideBySideButton
                         visible: sideBySideMouseArea.containsMouse
                         delay: 500
                         text: overviewRoot.splitModeActive
                               ? qsTrId("tab.side-by-side.disable")
                               : qsTrId("tab.side-by-side.enable")
-                        contentItem: Label {
-                            text: sideBySideTooltip.text
-                        }
-                        background: Rectangle {
-                            border.width: 1
-                            border.color: Constants.borderColor(
-                                              rootWindow.isDarkMode)
-                            color: Constants.cardBackgroundColor(
-                                       rootWindow.isDarkMode)
-                        }
                     }
 
                 }

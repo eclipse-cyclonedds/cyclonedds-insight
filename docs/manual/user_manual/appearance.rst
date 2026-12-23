@@ -20,10 +20,12 @@ Each choice shows a preview:
 
 - **Light** and **Dark** are the standard colors. **Automatic** follows the system and switches
   between these two.
-- **Signal** has green buttons and a yellow selection on black.
 - **Contrast** is black and white with a yellow accent, for example for projectors.
 - **Synthwave** has neon colors on dark purple.
-- **Forest** is a dark theme with green tones.
-- **Sand** is a light theme with warm paper tones.
+- **Aurora** is a dark blue theme with green and violet.
+- **Pop Art** is a light theme with yellow, red, blue and black frames.
+- **Bubblegum** is a light theme in pink and mint.
+- **Classic Gray** looks like desktop programs of the nineties, with gray windows, a dark blue
+  title bar and raised buttons.
 
-The themes only change colors. The choice takes effect immediately and is remembered.
+Except for the edges of Classic Gray, the themes only change colors. The choice takes effect immediately and is remembered.

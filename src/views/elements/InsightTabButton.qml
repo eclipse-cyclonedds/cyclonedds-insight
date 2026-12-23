@@ -55,7 +55,7 @@ TabButton {
 
     background: Rectangle {
         id: tabBackground
-        radius: 7
+        radius: Constants.rounded(7)
         color: control.checked
                ? Constants.mainContentColor(rootWindow.isDarkMode)
                : control.hovered
@@ -131,7 +131,11 @@ TabButton {
             height: 3
             radius: 1
             color: Constants.accentColor
-            visible: control.checked
+            visible: control.checked && !Constants.bevels
+        }
+        Bevel {
+            z: 4
+            openBottom: true
         }
     }
 
@@ -211,21 +215,12 @@ TabButton {
         }
     }
 
-    ToolTip {
-        id: paneToggleTooltip
+    ThemedToolTip {
         parent: control
         visible: control.hovered
                  && control.paneToggleMode
                  && control.paneToggleToolTip.length > 0
         delay: 500
         text: control.paneToggleToolTip
-        contentItem: Label {
-            text: paneToggleTooltip.text
-        }
-        background: Rectangle {
-            border.width: 1
-            border.color: Constants.borderColor(rootWindow.isDarkMode)
-            color: Constants.cardBackgroundColor(rootWindow.isDarkMode)
-        }
     }
 }
