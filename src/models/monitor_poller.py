@@ -452,7 +452,8 @@ class MonitorPoller(QObject):
                 failed[address] = endpoint.error
         status = {"total": len(state.addresses), "answering": answering, "failed": failed}
         data = None
-        if answering:
+        # Without any answer the last values are outdated, unless the first ones are still on their way.
+        if answering or len(failed) == len(state.addresses):
             try:
                 data = client.process([entry for result in entries for entry in result], state.participants)
             except Exception as error:

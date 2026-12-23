@@ -245,6 +245,16 @@ def test_history_keeps_peaks_of_a_long_line():
     assert history.csv().count("\n") == 1801
 
 
+def test_empty_data_removes_the_current_values():
+    model = StatisticsModel()
+    model._onData((model.aggregateBy, {"sent_bytes": {"a": 5}}))
+    unit = model.unitModels["sent_bytes"]
+    assert unit.rowCount() == 1
+    model._onData((model.aggregateBy, aggregate([], {}, model.aggregateBy)))
+    # The history stays, only the values of now are gone.
+    assert unit.rowCount() == 0 and unit.lineNames() == ["a"]
+
+
 def test_clearing_keeps_the_lines_until_the_next_values():
     model = StatisticsUnitModel("sent_bytes")
     model.onAggregatedData({"a": 1}, {"a": (1, 2, 3)})

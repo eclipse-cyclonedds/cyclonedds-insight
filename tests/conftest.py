@@ -11,6 +11,7 @@
 """
 
 import os
+import sys
 
 import pytest
 
@@ -24,3 +25,7 @@ def application():
     from PySide6.QtWidgets import QApplication
 
     yield QApplication.instance() or QApplication([])
+
+    # Qt aborts the process if a thread is still running at its end.
+    if "dds_access.dds_data" in sys.modules:
+        sys.modules["dds_access.dds_data"].DdsData().join_observer()
