@@ -216,69 +216,16 @@ Popup {
                 font.bold: true
             }
 
-            Rectangle {
+            SegmentedControl {
+                objectName: "qosSourceSelector"
                 width: parent.width
                 height: 38
-                radius: Constants.rounded(7)
-                color: Constants.qosSourceColor
-                border.width: 1
-                border.color: readerTesterDiaId.borderColor
-
-                Bevel {
-                    sunken: true
-                }
-
-                Row {
-                    anchors.fill: parent
-                    anchors.margins: 3
-                    spacing: 3
-
-                    Repeater {
-                        model: [
-                            qsTrId("qos.provider.source.manual"),
-                            qsTrId("qos.provider.source.provider")
-                        ]
-
-                        Rectangle {
-                            id: sourceOption
-                            required property int index
-                            required property string modelData
-                            readonly property bool selected:
-                                readerTesterDiaId.qosSourceIndex === index
-
-                            width: (parent.width - 3) / 2
-                            height: parent.height
-                            radius: Constants.rounded(5)
-                            color: selected
-                                   ? readerTesterDiaId.surfaceColor
-                                   : sourceMouseArea.containsMouse
-                                     ? Constants.sourceTabHoverColor
-                                     : "transparent"
-                            border.width: selected ? 1 : 0
-                            border.color: readerTesterDiaId.borderColor
-
-                            Bevel {
-                                shown: sourceOption.selected
-                            }
-
-                            Label {
-                                anchors.centerIn: parent
-                                text: sourceOption.modelData
-                                font.bold: sourceOption.selected
-                            }
-
-                            MouseArea {
-                                id: sourceMouseArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked:
-                                    readerTesterDiaId.qosSourceIndex =
-                                        sourceOption.index
-                            }
-                        }
-                    }
-                }
+                options: [
+                    qsTrId("qos.provider.source.manual"),
+                    qsTrId("qos.provider.source.provider")
+                ]
+                currentIndex: readerTesterDiaId.qosSourceIndex
+                onActivated: index => readerTesterDiaId.qosSourceIndex = index
             }
 
             Column {

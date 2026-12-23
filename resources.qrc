@@ -72,6 +72,9 @@
         <file>src/views/elements/OptionMenu.qml</file>
         <file>src/views/elements/Bevel.qml</file>
         <file>src/views/elements/Card.qml</file>
+        <file>src/views/elements/EntityTree.qml</file>
+        <file>src/views/elements/EntityTreeRow.qml</file>
+        <file>src/views/elements/SegmentedControl.qml</file>
         <file>src/views/elements/ThemedToolTip.qml</file>
         <file>src/views/elements/ThemePreview.qml</file>
         <file>src/views/elements/ThemeTile.qml</file>

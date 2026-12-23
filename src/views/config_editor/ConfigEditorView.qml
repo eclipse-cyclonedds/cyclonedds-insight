@@ -143,101 +143,21 @@ Rectangle {
                 onClicked: networkInterfacesPanel.expanded = !networkInterfacesPanel.expanded
             }
 
-            Rectangle {
-                id: configurationViewSelector
-                Layout.preferredWidth: Math.min(390,
-                                                configEditorView.width * 0.45)
+            SegmentedControl {
+                objectName: "configurationViewSelector"
+                Layout.preferredWidth: Math.min(390, configEditorView.width * 0.45)
                 Layout.preferredHeight: Qt.platform.os === "osx" ? 30 : 26
-                radius: Constants.rounded(5)
-                color: Constants.segmentTrackColor
-                border.width: 1
-                border.color: Constants.segmentBorderColor
-
-                Bevel {
-                    sunken: true
+                options: [
+                    qsTrId("config.view.editor"),
+                    qsTrId("config.view.side-by-side"),
+                    qsTrId("config.view.documentation")
+                ]
+                icon: ConfigurationViewIcon {
+                    property int index
+                    mode: index
                 }
-
-                Rectangle {
-                    x: 2 + configEditorView.viewMode * (width + 2)
-                    y: 2
-                    width: (configurationViewSelector.width - 8) / 3
-                    height: configurationViewSelector.height - 4
-                    radius: Constants.rounded(3)
-                    color: Constants.segmentSelectedColor
-                    border.width: 1
-                    border.color: Constants.segmentSelectedBorderColor
-
-                    Bevel {}
-
-                    Behavior on x {
-                        NumberAnimation {
-                            duration: 140
-                            easing.type: Easing.OutCubic
-                        }
-                    }
-                }
-
-                Row {
-                    anchors.fill: parent
-                    anchors.margins: 2
-                    spacing: 2
-
-                    Repeater {
-                        model: [
-                            qsTrId("config.view.editor"),
-                            qsTrId("config.view.side-by-side"),
-                            qsTrId("config.view.documentation")
-                        ]
-
-                        Rectangle {
-                            id: configurationViewOption
-                            required property int index
-                            required property string modelData
-                            readonly property bool selected:
-                                configEditorView.viewMode === index
-
-                            width: (parent.width - 4) / 3
-                            height: parent.height
-                            radius: 3
-                            color: !selected && configurationViewMouseArea.containsMouse
-                                   ? Constants.segmentHoverColor
-                                   : "transparent"
-
-                            ConfigurationViewIcon {
-                                id: configurationViewIcon
-                                anchors.left: parent.left
-                                anchors.leftMargin: 6
-                                anchors.verticalCenter: parent.verticalCenter
-                                mode: configurationViewOption.index
-                                iconColor: configurationViewLabel.color
-                            }
-
-                            Label {
-                                id: configurationViewLabel
-                                anchors.left: configurationViewIcon.right
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                anchors.leftMargin: 5
-                                anchors.rightMargin: 6
-                                text: configurationViewOption.modelData
-                                horizontalAlignment: Text.AlignLeft
-                                verticalAlignment: Text.AlignVCenter
-                                elide: Text.ElideRight
-                                color: Constants.segmentTextColor
-                            }
-
-                            MouseArea {
-                                id: configurationViewMouseArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked:
-                                    configEditorView.viewMode =
-                                        configurationViewOption.index
-                            }
-                        }
-                    }
-                }
+                currentIndex: configEditorView.viewMode
+                onActivated: index => configEditorView.viewMode = index
             }
         }
 
