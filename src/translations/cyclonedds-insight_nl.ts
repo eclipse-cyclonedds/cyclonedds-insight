@@ -150,9 +150,6 @@
     <message id="config.create.file">
         <translation>Nieuw configuratiebestand maken</translation>
     </message>
-    <message id="config.documentation.open">
-        <translation>Documentatie openen</translation>
-    </message>
     <message id="config.documentation.short">
         <translation>Documentatie</translation>
     </message>
@@ -164,9 +161,6 @@
     </message>
     <message id="config.tab.configdocumentation">
         <translation>Opties bekijken</translation>
-    </message>
-    <message id="config.tab.file">
-        <translation>Huidige configuratie</translation>
     </message>
     <message id="config.view.documentation">
         <translation>Documentatie</translation>
@@ -242,66 +236,27 @@
     <message id="domain.discover.automatically">
         <translation>Domeinen automatisch detecteren</translation>
     </message>
-    <message id="domain.scan.joined.count">
-        <translation>Al verbonden: %1</translation>
-    </message>
-    <message id="domain.scan.found.prompt">
-        <translation>%1 nieuwe domeinen gevonden. Nu toevoegen?</translation>
-    </message>
-    <message id="domain.scan.select.all">
-        <translation>Alles selecteren</translation>
-    </message>
-    <message id="domain.scan.select.none">
-        <translation>Selectie wissen</translation>
-    </message>
     <message id="domain.scan.joining">
         <translation>Verbinding maken met domeinen… %1 resterend</translation>
     </message>
     <message id="domain.scan.joining.one">
         <translation>Verbinden…</translation>
     </message>
-    <message id="domain.scan.joined">
-        <translation>Verbonden</translation>
-    </message>
     <message id="domain.scan.join.one">
         <translation>Verbinden</translation>
     </message>
-    <message id="domain.scan.join.selected">
-        <translation>Met selectie verbinden (%1)</translation>
-    </message>
     <message id="domain.scan.join.all">
         <translation>Met alle verbinden (%1)</translation>
-    </message>
-    <message id="domain.scan.join.stops">
-        <translation>Verbinding maken stopt de huidige zoekopdracht.</translation>
-    </message>
-    <message id="domain.scan.join.failed">
-        <translation>Met sommige domeinen kon geen verbinding worden gemaakt. Details staan hieronder.</translation>
     </message>
     <message id="domain.scan.join.error">
         <translation>Met %1 domeinen kon geen verbinding worden gemaakt.
 %2</translation>
     </message>
-    <message id="domain.scan.resource.limit">
-        <translation>Onvoldoende bronnen voor meer domeinen. Selecteer minder domeinen of verbreek de verbinding met een bestaand domein.</translation>
-    </message>
     <message id="domain.scan.start">
         <translation>Zoeken starten</translation>
     </message>
-    <message id="domain.scan.ready">
-        <translation>Start een zoekopdracht naar actieve DDS-domeinen.</translation>
-    </message>
-    <message id="domain.scan.range">
-        <translation>Domein-ID’s 0–232. Reeds verbonden domeinen tellen als voltooid.</translation>
-    </message>
-    <message id="domain.scan.background">
-        <translation>Het zoeken gaat door wanneer dit venster wordt gesloten.</translation>
-    </message>
     <message id="domain.scan.quick">
         <translation>Domeinen zoeken…</translation>
-    </message>
-    <message id="domain.scan.extended">
-        <translation>Domeinen zonder antwoord opnieuw controleren…</translation>
     </message>
     <message id="domain.scan.cancelled">
         <translation>Zoeken naar domeinen gestopt</translation>
@@ -317,12 +272,6 @@
     </message>
     <message id="domain.scan.join">
         <translation>Verbinden met domein %1</translation>
-    </message>
-    <message id="domain.scan.hint">
-        <translation>Selecteer een gevonden domein om verbinding te maken. Domeinen zonder antwoord kunnen nog steeds actief zijn.</translation>
-    </message>
-    <message id="domain.scan.errors">
-        <translation>Niet gecontroleerde domeinen: %1. Details hieronder.</translation>
     </message>
     <message id="domain.scan.error">
         <translation>Tijdens het zoeken konden %1 domeinen niet worden gecontroleerd.
@@ -407,9 +356,6 @@
     <message id="entity.endpoint.key">
         <translation>Endpoint-sleutel</translation>
     </message>
-    <message id="entity.endpoint.key.label">
-        <translation>Endpoint-sleutel: </translation>
-    </message>
     <message id="entity.host">
         <translation>Host</translation>
     </message>
@@ -418,9 +364,6 @@
     </message>
     <message id="entity.participant.key">
         <translation>Participant-sleutel</translation>
-    </message>
-    <message id="entity.participant.label.value">
-        <translation>Participant: %1</translation>
     </message>
     <message id="entity.participants">
         <translation>Participants</translation>
@@ -521,9 +464,6 @@
     </message>
     <message id="general.exit">
         <translation>Afsluiten</translation>
-    </message>
-    <message id="general.export">
-        <translation>Exporteren</translation>
     </message>
     <message id="general.export.ddsentities">
         <translation>DDS-entiteiten exporteren (JSON)</translation>
@@ -682,9 +622,6 @@
     <message id="listener.sample.export">
         <translation>Samplelog exporteren</translation>
     </message>
-    <message id="listener.sample.info">
-        <translation>Sample-informatie</translation>
-    </message>
     <message id="listener.sample.invalid">
         <translation>Niet meer aanwezig</translation>
     </message>
@@ -712,12 +649,6 @@
     <message id="listener.sample.group.path">
         <translation>Berichtpad</translation>
     </message>
-    <message id="listener.sample.group.destination">
-        <translation>Bestemming</translation>
-    </message>
-    <message id="listener.sample.group.topic">
-        <translation>Topic</translation>
-    </message>
     <message id="listener.sample.group.timing">
         <translation>Tijd</translation>
     </message>
@@ -726,15 +657,6 @@
     </message>
     <message id="listener.sample.reader.id">
         <translation>Ontvanger-endpoint</translation>
-    </message>
-    <message id="listener.sample.writer.application">
-        <translation>Applicatie</translation>
-    </message>
-    <message id="listener.sample.writer.hostname">
-        <translation>Host</translation>
-    </message>
-    <message id="listener.sample.writer.process.id">
-        <translation>Proces-ID</translation>
     </message>
     <message id="listener.sample.transmission.time">
         <translation>Geschatte overdracht</translation>
@@ -1123,9 +1045,6 @@
     <message id="statistic.monitor.usage.hint">
         <translation>Deze functie is alleen beschikbaar voor Cyclone DDS-endpoints waarbij Internal/MonitorPort is ingeschakeld.</translation>
     </message>
-    <message id="statistic.status">
-        <translation>Status</translation>
-    </message>
 
     <!-- statistics -->
     <message id="statistics.aggregate">
@@ -1248,9 +1167,6 @@
     <message id="tester.description">
         <translation>Beschrijving:</translation>
     </message>
-    <message id="tester.description.collapse">
-        <translation>Beschrijving inklappen</translation>
-    </message>
     <message id="tester.description.placeholder">
         <translation>Beschrijf deze preset...</translation>
     </message>
@@ -1323,9 +1239,6 @@
     </message>
     <message id="errors.count">
         <translation>Fouten (%1)</translation>
-    </message>
-    <message id="errors.window.title">
-        <translation>Toepassingsfouten</translation>
     </message>
     <message id="errors.active.count">
         <translation>%1 actief</translation>
@@ -1487,17 +1400,11 @@
     <message id="listener.error.format">
         <translation>Een tester-preset of opname als JSON-object verwacht</translation>
     </message>
-    <message id="listener.error.preset">
-        <translation>Ongeldige preset</translation>
-    </message>
     <message id="listener.error.preset.id">
         <translation>Ongeldige of dubbele preset-ID</translation>
     </message>
     <message id="listener.error.metadata">
         <translation>Ongeldige domein-, topic- of QoS-metagegevens</translation>
-    </message>
-    <message id="listener.error.messages">
-        <translation>Ongeldige berichtenlijst</translation>
     </message>
     <message id="listener.error.message">
         <translation>Ongeldig preset-bericht</translation>
@@ -1537,9 +1444,6 @@
     </message>
     <message id="listener.error.export">
         <translation>Kan replay niet exporteren: %1</translation>
-    </message>
-    <message id="listener.error.union">
-        <translation>Union-waarden worden niet ondersteund door de preset-gegevensboom</translation>
     </message>
     <message id="listener.error.writer">
         <translation>De writer van de reeks is niet meer beschikbaar</translation>
@@ -1612,9 +1516,6 @@
     </message>
     <message id="tester.sequence.error">
         <translation>Afspelen van de reeks mislukt: %1</translation>
-    </message>
-    <message id="tester.sequence.busy">
-        <translation>Stop het afspelen van de reeks voordat u presets wijzigt.</translation>
     </message>
     <message id="tester.sequence.repeat">
         <translation>Herhalen</translation>

@@ -1,0 +1,140 @@
+"""
+ * Copyright(c) 2026 Sven Trittler
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License v. 2.0 which is available at
+ * http://www.eclipse.org/legal/epl-2.0, or the Eclipse Distribution License
+ * v. 1.0 which is available at
+ * http://www.eclipse.org/org/documents/edl-v10.php.
+ *
+ * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
+"""
+
+# Runs the real application and opens its views. Started by test_views.py in its
+# own process, because src/main.py owns the QApplication and ends the process.
+
+import json
+import runpy
+import sys
+from pathlib import Path
+
+SRC = Path(__file__).resolve().parent.parent / "src"
+resources, work, report = sys.argv[1:4]
+sys.argv = ["main.py", "--loglevel=WARNING"]
+# The resources built by the test win over a possibly outdated src/qrc_file.py.
+sys.path[0:1] = [resources, str(SRC)]
+
+from PySide6 import QtQml
+from PySide6.QtCore import QDirIterator, QEventLoop, QMetaObject, QSettings, QStandardPaths, QTimer, QtMsgType, QUrl, Q_ARG
+from PySide6.QtWidgets import QApplication
+
+import utils.logger_config as logger_config
+
+# Neither read nor change the settings and files of the user.
+QStandardPaths.setTestModeEnabled(True)
+QSettings.setDefaultFormat(QSettings.IniFormat)
+QSettings.setPath(QSettings.IniFormat, QSettings.UserScope, work)
+
+KEY = "01100000-0000-0000-0000-000000000000"
+SUMMARY = {"name": "host", "applications": [], "addresses": [], "participants": 0}
+result = {"files": 0, "opened": [], "problems": []}
+step = "start"
+engines = []
+
+
+def problem(text):
+    result["problems"].append(f"{step}: {text}")
+
+
+def wait(ms):
+    loop = QEventLoop()
+    QTimer.singleShot(ms, loop.quit)
+    loop.exec()
+
+
+class LoggerConfig(logger_config.LoggerConfig):
+    def qt_message_handler(self, mode, context, message):
+        # Problems in QML carry the place in the file, those of Qt itself do not.
+        if mode not in (QtMsgType.QtDebugMsg, QtMsgType.QtInfoMsg) and "src/views/" in message:
+            problem(message)
+        super().qt_message_handler(mode, context, message)
+
+
+class Engine(QtQml.QQmlApplicationEngine):
+    def load(self, url):
+        engines.append(self)
+        super().load(url)
+        QTimer.singleShot(0, run)
+
+
+logger_config.LoggerConfig = LoggerConfig
+QtQml.QQmlApplicationEngine = Engine
+
+
+def call(target, function, *arguments):
+    if not QMetaObject.invokeMethod(target, function, *[Q_ARG("QVariant", value) for value in arguments]):
+        problem(f"{function} is missing")
+    wait(150)
+
+
+def open_views():
+    global step
+    engine = engines[0]
+
+    step = "compile"
+    files = QDirIterator(":/src/views", ["*.qml"], flags=QDirIterator.IteratorFlag.Subdirectories)
+    while files.hasNext():
+        component = QtQml.QQmlComponent(engine, QUrl("qrc" + files.next()))
+        result["files"] += 1
+        if component.isError():
+            problem(component.errorString())
+
+    window = engine.rootObjects()[0]
+    pages = ["openShapesDemo", "openConfigEditor", "openLogs", "openSettings", "openAbout", "openHome"]
+    for page in pages:
+        step = page
+        call(window, page)
+        result["opened"].append(page)
+
+    overview = window.findChild(object, "overview")
+    for tab in range(5):
+        step = f"tab {tab}"
+        call(overview, "showTab", tab)
+        result["opened"].append(step)
+    call(overview, "showTab", 0)
+
+    details = [
+        ("showDomainView", 0),
+        ("showHostView", 0, SUMMARY),
+        ("showProcessView", 0, SUMMARY),
+        ("showParticipantView", 0, KEY, "Vendor"),
+        ("showEndpointView", 0, KEY, "Topic", True),
+        ("showTopicEndpointView", 0, "Topic"),
+        # Opens the dialog with the quality of service.
+        ("createEndpointForTopic", 0, "Topic", 3),
+    ]
+    for function, *arguments in details:
+        step = function
+        call(overview, function, *arguments)
+        if overview.property("childView") is None:
+            problem("the view was not created")
+        result["opened"].append(function)
+
+    step = "openProblems"
+    call(window, "openProblems")
+    result["opened"].append(step)
+
+
+def run():
+    global step
+    try:
+        open_views()
+    except Exception as error:
+        problem(repr(error))
+    step = "quit"
+    # The report comes first, so that it exists even if quitting fails.
+    Path(report).write_text(json.dumps(result), encoding="utf-8")
+    QApplication.quit()
+
+
+runpy.run_path(str(SRC / "main.py"), run_name="__main__")

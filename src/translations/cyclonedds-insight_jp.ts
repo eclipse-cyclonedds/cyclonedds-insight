@@ -150,9 +150,6 @@
     <message id="config.create.file">
         <translation>新しい構成ファイルを作成</translation>
     </message>
-    <message id="config.documentation.open">
-        <translation>ドキュメントを開く</translation>
-    </message>
     <message id="config.documentation.short">
         <translation>ドキュメント</translation>
     </message>
@@ -164,9 +161,6 @@
     </message>
     <message id="config.tab.configdocumentation">
         <translation>オプションを参照</translation>
-    </message>
-    <message id="config.tab.file">
-        <translation>現在の構成</translation>
     </message>
     <message id="config.view.documentation">
         <translation>ドキュメント</translation>
@@ -242,66 +236,27 @@
     <message id="domain.discover.automatically">
         <translation>ドメインを自動検出</translation>
     </message>
-    <message id="domain.scan.joined.count">
-        <translation>参加済み: %1</translation>
-    </message>
-    <message id="domain.scan.found.prompt">
-        <translation>新しいドメインを %1 件検出しました。今すぐ追加しますか？</translation>
-    </message>
-    <message id="domain.scan.select.all">
-        <translation>すべて選択</translation>
-    </message>
-    <message id="domain.scan.select.none">
-        <translation>選択を解除</translation>
-    </message>
     <message id="domain.scan.joining">
         <translation>ドメインに参加中… 残り %1 件</translation>
     </message>
     <message id="domain.scan.joining.one">
         <translation>参加中…</translation>
     </message>
-    <message id="domain.scan.joined">
-        <translation>参加済み</translation>
-    </message>
     <message id="domain.scan.join.one">
         <translation>参加</translation>
     </message>
-    <message id="domain.scan.join.selected">
-        <translation>選択したドメインに参加 (%1)</translation>
-    </message>
     <message id="domain.scan.join.all">
         <translation>すべてに参加 (%1)</translation>
-    </message>
-    <message id="domain.scan.join.stops">
-        <translation>参加を開始すると、現在の検索は停止します。</translation>
-    </message>
-    <message id="domain.scan.join.failed">
-        <translation>一部のドメインに参加できませんでした。詳細は以下をご確認ください。</translation>
     </message>
     <message id="domain.scan.join.error">
         <translation>%1 件のドメインに参加できませんでした。
 %2</translation>
     </message>
-    <message id="domain.scan.resource.limit">
-        <translation>さらにドメインに参加するためのリソースが不足しています。選択するドメインを減らすか、参加済みのドメインから退出してください。</translation>
-    </message>
     <message id="domain.scan.start">
         <translation>検索を開始</translation>
     </message>
-    <message id="domain.scan.ready">
-        <translation>動作中の DDS ドメインを検索します。</translation>
-    </message>
-    <message id="domain.scan.range">
-        <translation>ドメイン ID は 0–232 です。参加済みのドメインは完了として数えます。</translation>
-    </message>
-    <message id="domain.scan.background">
-        <translation>このウィンドウを閉じても検索は続行されます。</translation>
-    </message>
     <message id="domain.scan.quick">
         <translation>ドメインを検索中…</translation>
-    </message>
-    <message id="domain.scan.extended">
-        <translation>応答のないドメインを再確認中…</translation>
     </message>
     <message id="domain.scan.cancelled">
         <translation>ドメイン検索を停止しました</translation>
@@ -317,12 +272,6 @@
     </message>
     <message id="domain.scan.join">
         <translation>ドメイン %1 に参加</translation>
-    </message>
-    <message id="domain.scan.hint">
-        <translation>検出されたドメインを選択して参加してください。応答がないドメインも動作中の可能性があります。</translation>
-    </message>
-    <message id="domain.scan.errors">
-        <translation>確認できなかったドメイン数: %1。詳細は以下をご確認ください。</translation>
     </message>
     <message id="domain.scan.error">
         <translation>ドメイン検索で %1 件のドメインを確認できませんでした。
@@ -407,9 +356,6 @@
     <message id="entity.endpoint.key">
         <translation>Endpoint キー</translation>
     </message>
-    <message id="entity.endpoint.key.label">
-        <translation>Endpoint キー: </translation>
-    </message>
     <message id="entity.host">
         <translation>Host</translation>
     </message>
@@ -418,9 +364,6 @@
     </message>
     <message id="entity.participant.key">
         <translation>Participant キー</translation>
-    </message>
-    <message id="entity.participant.label.value">
-        <translation>Participant: %1</translation>
     </message>
     <message id="entity.participants">
         <translation>Participants</translation>
@@ -521,9 +464,6 @@
     </message>
     <message id="general.exit">
         <translation>終了</translation>
-    </message>
-    <message id="general.export">
-        <translation>エクスポート</translation>
     </message>
     <message id="general.export.ddsentities">
         <translation>DDS エンティティをエクスポート（JSON）</translation>
@@ -682,9 +622,6 @@
     <message id="listener.sample.export">
         <translation>Sample ログをエクスポート</translation>
     </message>
-    <message id="listener.sample.info">
-        <translation>Sample 情報</translation>
-    </message>
     <message id="listener.sample.invalid">
         <translation>存在しません</translation>
     </message>
@@ -712,12 +649,6 @@
     <message id="listener.sample.group.path">
         <translation>メッセージ経路</translation>
     </message>
-    <message id="listener.sample.group.destination">
-        <translation>受信先</translation>
-    </message>
-    <message id="listener.sample.group.topic">
-        <translation>Topic</translation>
-    </message>
     <message id="listener.sample.group.timing">
         <translation>タイミング</translation>
     </message>
@@ -726,15 +657,6 @@
     </message>
     <message id="listener.sample.reader.id">
         <translation>受信側エンドポイント</translation>
-    </message>
-    <message id="listener.sample.writer.application">
-        <translation>アプリケーション</translation>
-    </message>
-    <message id="listener.sample.writer.hostname">
-        <translation>ホスト</translation>
-    </message>
-    <message id="listener.sample.writer.process.id">
-        <translation>プロセス ID</translation>
     </message>
     <message id="listener.sample.transmission.time">
         <translation>推定転送時間</translation>
@@ -1123,9 +1045,6 @@
     <message id="statistic.monitor.usage.hint">
         <translation>この機能は Internal/MonitorPort が有効な Cyclone DDS エンドポイントでのみ使用できます。</translation>
     </message>
-    <message id="statistic.status">
-        <translation>Status</translation>
-    </message>
 
     <!-- statistics -->
     <message id="statistics.aggregate">
@@ -1248,9 +1167,6 @@
     <message id="tester.description">
         <translation>説明:</translation>
     </message>
-    <message id="tester.description.collapse">
-        <translation>説明を折りたたむ</translation>
-    </message>
     <message id="tester.description.placeholder">
         <translation>このプリセットの説明を入力...</translation>
     </message>
@@ -1323,9 +1239,6 @@
     </message>
     <message id="errors.count">
         <translation>エラー (%1)</translation>
-    </message>
-    <message id="errors.window.title">
-        <translation>アプリケーションエラー</translation>
     </message>
     <message id="errors.active.count">
         <translation>%1 件が未確認</translation>
@@ -1487,17 +1400,11 @@
     <message id="listener.error.format">
         <translation>テスタープリセットまたは記録のJSONオブジェクトが必要です</translation>
     </message>
-    <message id="listener.error.preset">
-        <translation>無効なプリセット</translation>
-    </message>
     <message id="listener.error.preset.id">
         <translation>プリセットIDが無効または重複しています</translation>
     </message>
     <message id="listener.error.metadata">
         <translation>ドメイン、トピック、QoSのメタデータが無効です</translation>
-    </message>
-    <message id="listener.error.messages">
-        <translation>メッセージ一覧が無効です</translation>
     </message>
     <message id="listener.error.message">
         <translation>プリセットのメッセージが無効です</translation>
@@ -1537,9 +1444,6 @@
     </message>
     <message id="listener.error.export">
         <translation>リプレイをエクスポートできません: %1</translation>
-    </message>
-    <message id="listener.error.union">
-        <translation>プリセットのデータツリーはunion値に対応していません</translation>
     </message>
     <message id="listener.error.writer">
         <translation>シーケンスの Writer は利用できなくなりました</translation>
@@ -1612,9 +1516,6 @@
     </message>
     <message id="tester.sequence.error">
         <translation>シーケンスの再生に失敗しました: %1</translation>
-    </message>
-    <message id="tester.sequence.busy">
-        <translation>プリセットを変更する前にシーケンスの再生を停止してください。</translation>
     </message>
     <message id="tester.sequence.repeat">
         <translation>繰り返す</translation>

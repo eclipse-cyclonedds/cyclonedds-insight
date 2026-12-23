@@ -150,9 +150,6 @@
     <message id="config.create.file">
         <translation>创建新配置文件</translation>
     </message>
-    <message id="config.documentation.open">
-        <translation>打开文档</translation>
-    </message>
     <message id="config.documentation.short">
         <translation>文档</translation>
     </message>
@@ -164,9 +161,6 @@
     </message>
     <message id="config.tab.configdocumentation">
         <translation>浏览选项</translation>
-    </message>
-    <message id="config.tab.file">
-        <translation>当前配置</translation>
     </message>
     <message id="config.view.documentation">
         <translation>文档</translation>
@@ -242,66 +236,27 @@
     <message id="domain.discover.automatically">
         <translation>自动发现 Domain</translation>
     </message>
-    <message id="domain.scan.joined.count">
-        <translation>已加入：%1</translation>
-    </message>
-    <message id="domain.scan.found.prompt">
-        <translation>发现 %1 个新域。现在添加吗？</translation>
-    </message>
-    <message id="domain.scan.select.all">
-        <translation>全选</translation>
-    </message>
-    <message id="domain.scan.select.none">
-        <translation>清除选择</translation>
-    </message>
     <message id="domain.scan.joining">
         <translation>正在加入域… 剩余 %1 个</translation>
     </message>
     <message id="domain.scan.joining.one">
         <translation>正在加入…</translation>
     </message>
-    <message id="domain.scan.joined">
-        <translation>已加入</translation>
-    </message>
     <message id="domain.scan.join.one">
         <translation>加入</translation>
     </message>
-    <message id="domain.scan.join.selected">
-        <translation>加入所选域 (%1)</translation>
-    </message>
     <message id="domain.scan.join.all">
         <translation>加入全部 (%1)</translation>
-    </message>
-    <message id="domain.scan.join.stops">
-        <translation>加入域将停止当前搜索。</translation>
-    </message>
-    <message id="domain.scan.join.failed">
-        <translation>部分域无法加入。详情如下。</translation>
     </message>
     <message id="domain.scan.join.error">
         <translation>无法加入 %1 个域。
 %2</translation>
     </message>
-    <message id="domain.scan.resource.limit">
-        <translation>没有足够的资源加入更多域。请选择更少的域，或退出已加入的域。</translation>
-    </message>
     <message id="domain.scan.start">
         <translation>开始搜索</translation>
     </message>
-    <message id="domain.scan.ready">
-        <translation>搜索活动的 DDS 域。</translation>
-    </message>
-    <message id="domain.scan.range">
-        <translation>域 ID 为 0–232。已加入的域计入已完成数量。</translation>
-    </message>
-    <message id="domain.scan.background">
-        <translation>关闭此窗口后，搜索仍会继续。</translation>
-    </message>
     <message id="domain.scan.quick">
         <translation>正在搜索域…</translation>
-    </message>
-    <message id="domain.scan.extended">
-        <translation>正在重新检查未响应的域…</translation>
     </message>
     <message id="domain.scan.cancelled">
         <translation>域搜索已停止</translation>
@@ -317,12 +272,6 @@
     </message>
     <message id="domain.scan.join">
         <translation>加入域 %1</translation>
-    </message>
-    <message id="domain.scan.hint">
-        <translation>请选择已发现的域以加入。未响应的域仍可能处于活动状态。</translation>
-    </message>
-    <message id="domain.scan.errors">
-        <translation>未检查的域：%1。详情如下。</translation>
     </message>
     <message id="domain.scan.error">
         <translation>域搜索无法检查 %1 个域。
@@ -407,9 +356,6 @@
     <message id="entity.endpoint.key">
         <translation>Endpoint 键</translation>
     </message>
-    <message id="entity.endpoint.key.label">
-        <translation>Endpoint 键：</translation>
-    </message>
     <message id="entity.host">
         <translation>Host</translation>
     </message>
@@ -418,9 +364,6 @@
     </message>
     <message id="entity.participant.key">
         <translation>Participant 键</translation>
-    </message>
-    <message id="entity.participant.label.value">
-        <translation>Participant: %1</translation>
     </message>
     <message id="entity.participants">
         <translation>Participants</translation>
@@ -521,9 +464,6 @@
     </message>
     <message id="general.exit">
         <translation>退出</translation>
-    </message>
-    <message id="general.export">
-        <translation>导出</translation>
     </message>
     <message id="general.export.ddsentities">
         <translation>导出 DDS 实体（JSON）</translation>
@@ -682,9 +622,6 @@
     <message id="listener.sample.export">
         <translation>导出 Sample 日志</translation>
     </message>
-    <message id="listener.sample.info">
-        <translation>Sample 信息</translation>
-    </message>
     <message id="listener.sample.invalid">
         <translation>已不存在</translation>
     </message>
@@ -712,12 +649,6 @@
     <message id="listener.sample.group.path">
         <translation>消息路径</translation>
     </message>
-    <message id="listener.sample.group.destination">
-        <translation>目标</translation>
-    </message>
-    <message id="listener.sample.group.topic">
-        <translation>Topic</translation>
-    </message>
     <message id="listener.sample.group.timing">
         <translation>时间</translation>
     </message>
@@ -726,15 +657,6 @@
     </message>
     <message id="listener.sample.reader.id">
         <translation>接收端点</translation>
-    </message>
-    <message id="listener.sample.writer.application">
-        <translation>应用程序</translation>
-    </message>
-    <message id="listener.sample.writer.hostname">
-        <translation>主机</translation>
-    </message>
-    <message id="listener.sample.writer.process.id">
-        <translation>进程 ID</translation>
     </message>
     <message id="listener.sample.transmission.time">
         <translation>预计传输时间</translation>
@@ -1123,9 +1045,6 @@
     <message id="statistic.monitor.usage.hint">
         <translation>此功能仅适用于已启用 Internal/MonitorPort 的 Cyclone DDS Endpoint。</translation>
     </message>
-    <message id="statistic.status">
-        <translation>Status</translation>
-    </message>
 
     <!-- statistics -->
     <message id="statistics.aggregate">
@@ -1248,9 +1167,6 @@
     <message id="tester.description">
         <translation>说明：</translation>
     </message>
-    <message id="tester.description.collapse">
-        <translation>收起说明</translation>
-    </message>
     <message id="tester.description.placeholder">
         <translation>描述此预设...</translation>
     </message>
@@ -1323,9 +1239,6 @@
     </message>
     <message id="errors.count">
         <translation>错误 (%1)</translation>
-    </message>
-    <message id="errors.window.title">
-        <translation>应用程序错误</translation>
     </message>
     <message id="errors.active.count">
         <translation>%1 个未确认</translation>
@@ -1487,17 +1400,11 @@
     <message id="listener.error.format">
         <translation>需要测试器预设或录制的 JSON 对象</translation>
     </message>
-    <message id="listener.error.preset">
-        <translation>无效预设</translation>
-    </message>
     <message id="listener.error.preset.id">
         <translation>预设 ID 无效或重复</translation>
     </message>
     <message id="listener.error.metadata">
         <translation>域、主题或 QoS 元数据无效</translation>
-    </message>
-    <message id="listener.error.messages">
-        <translation>消息列表无效</translation>
     </message>
     <message id="listener.error.message">
         <translation>预设消息无效</translation>
@@ -1537,9 +1444,6 @@
     </message>
     <message id="listener.error.export">
         <translation>无法导出回放：%1</translation>
-    </message>
-    <message id="listener.error.union">
-        <translation>预设数据树不支持联合类型值</translation>
     </message>
     <message id="listener.error.writer">
         <translation>序列 Writer 已不可用</translation>
@@ -1612,9 +1516,6 @@
     </message>
     <message id="tester.sequence.error">
         <translation>序列播放失败：%1</translation>
-    </message>
-    <message id="tester.sequence.busy">
-        <translation>修改预设前请先停止序列播放。</translation>
     </message>
     <message id="tester.sequence.repeat">
         <translation>重复播放</translation>
