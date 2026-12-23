@@ -45,6 +45,29 @@ def getMonitorAddress(participant):
     return host.strip("[]"), int(port)
 
 
+def createMonitorRequest(address):
+    host, port = address
+    url = QUrl()
+    url.setScheme("http")
+    url.setHost(host)
+    url.setPort(port)
+    url.setPath("/")
+    request = QNetworkRequest(url)
+    # Cyclone DDS serves the next one only after the connection is closed.
+    request.setRawHeader(b"Connection", b"close")
+    request.setAttribute(QNetworkRequest.Attribute.Http2AllowedAttribute, False)
+    request.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute,
+                         QNetworkRequest.RedirectPolicy.ManualRedirectPolicy)
+    return request
+
+
+def createMonitorManager(parent):
+    manager = QNetworkAccessManager(parent)
+    # The monitors are in the same network as DDS.
+    manager.setProxy(QNetworkProxy(QNetworkProxy.ProxyType.NoProxy))
+    return manager
+
+
 @dataclass
 class MonitorEntry:
     """The values of one writer or reader."""
@@ -269,9 +292,7 @@ class MonitorPoller(QObject):
             self.endpoints[address] = MonitorEndpoint(address)
 
         if self.clients and self.timer is None:
-            self.manager = QNetworkAccessManager(self)
-            # The monitors are in the same network as DDS.
-            self.manager.setProxy(QNetworkProxy(QNetworkProxy.ProxyType.NoProxy))
+            self.manager = createMonitorManager(self)
             self.timer = QTimer(self)
             self.timer.setInterval(50)
             self.timer.timeout.connect(self._tick)
@@ -349,21 +370,11 @@ class MonitorPoller(QObject):
         return 0
 
     def _start(self, endpoint):
-        url = QUrl()
-        url.setScheme("http")
-        url.setHost(endpoint.address[0])
-        url.setPort(endpoint.address[1])
-        url.setPath("/")
-        request = QNetworkRequest(url)
-        request.setRawHeader(b"Connection", b"close")
-        request.setAttribute(QNetworkRequest.Attribute.Http2AllowedAttribute, False)
-        request.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute,
-                             QNetworkRequest.RedirectPolicy.ManualRedirectPolicy)
         endpoint.wanted = False
         endpoint.connected = False
         endpoint.answeredAt = None
         endpoint.startedAt = time.monotonic()
-        reply = self.manager.get(request)
+        reply = self.manager.get(createMonitorRequest(endpoint.address))
         endpoint.reply = reply
         reply.requestSent.connect(lambda: self._onConnected(endpoint, reply))
         reply.metaDataChanged.connect(lambda: self._onAnswered(endpoint, reply))

@@ -12,7 +12,9 @@
 
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
+import QtCore
 
 import org.eclipse.cyclonedds.insight
 import "qrc:/src/views"
@@ -47,6 +49,31 @@ Rectangle {
                     : qos
             participantViewId.qosLoaded = true
         }
+        function onMonitorDataReceived(fileName) {
+            monitorDataDialog.selectedFile = monitorDataDialog.currentFolder + "/" + fileName
+            monitorDataDialog.open()
+        }
+        function onMonitorFailed(address, error) {
+            const reasons = {
+                "unreachable": qsTrId("statistics.endpoint.unreachable"),
+                "timeout": qsTrId("statistics.endpoint.timeout"),
+                "invalid": qsTrId("statistics.endpoint.invalid")
+            }
+            rootWindow.showOperationError(qsTrId("participant.monitor.failed").arg(address).arg(reasons[error]))
+        }
+        function onOperationError(message) {
+            rootWindow.showOperationError(message)
+        }
+    }
+
+    FileDialog {
+        id: monitorDataDialog
+        title: qsTrId("participant.monitor.save")
+        fileMode: FileDialog.SaveFile
+        currentFolder: StandardPaths.standardLocations(StandardPaths.DownloadLocation)[0]
+        defaultSuffix: "json"
+        nameFilters: ["JSON (*.json)"]
+        onAccepted: participantModel.saveMonitorData(selectedFile)
     }
 
     ColumnLayout {
@@ -74,6 +101,15 @@ Rectangle {
 
                 Item {
                     Layout.fillWidth: true
+                }
+
+                HeaderButton {
+                    objectName: "participantMonitorSave"
+                    visible: participantModel.hasMonitor
+                    enabled: !participantModel.monitorLoading
+                    symbol: "import"
+                    text: participantModel.monitorLoading ? qsTrId("participant.loading") : qsTrId("participant.monitor.save")
+                    onClicked: participantModel.requestMonitorData()
                 }
             }
 

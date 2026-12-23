@@ -775,6 +775,12 @@
     <message id="participant.loading">
         <translation>正在加载...</translation>
     </message>
+    <message id="participant.monitor.failed">
+        <translation>调试监视器 %1 未提供数据：%2</translation>
+    </message>
+    <message id="participant.monitor.save">
+        <translation>保存调试监视器数据</translation>
+    </message>
     <message id="participant.qos">
         <translation>Quality of Service 策略</translation>
     </message>

@@ -775,6 +775,12 @@
     <message id="participant.loading">
         <translation>Laden...</translation>
     </message>
+    <message id="participant.monitor.failed">
+        <translation>De debugmonitor %1 levert geen gegevens: %2</translation>
+    </message>
+    <message id="participant.monitor.save">
+        <translation>Gegevens van debugmonitor opslaan</translation>
+    </message>
     <message id="participant.qos">
         <translation>Quality of Service-policies</translation>
     </message>

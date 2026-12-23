@@ -23,3 +23,8 @@ Tree organized by Domain/hostname/process:pid/participant-key.
 2. Expand the tree to see the participants
 
 .. image:: ../_static/images/participant_view.png
+
+3. Select a participant to see its details
+
+If the debug monitor of a |var-core-project-short| participant is enabled ("Internal/MonitorPort"), "Save debug
+monitor data" requests its current data once and saves it as a JSON file.

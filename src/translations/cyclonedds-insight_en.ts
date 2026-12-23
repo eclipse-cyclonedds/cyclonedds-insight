@@ -775,6 +775,12 @@
     <message id="participant.loading">
         <translation>Loading...</translation>
     </message>
+    <message id="participant.monitor.failed">
+        <translation>The debug monitor %1 provides no data: %2</translation>
+    </message>
+    <message id="participant.monitor.save">
+        <translation>Save debug monitor data</translation>
+    </message>
     <message id="participant.qos">
         <translation>Quality of Service policies</translation>
     </message>
