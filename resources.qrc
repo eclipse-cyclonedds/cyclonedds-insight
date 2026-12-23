@@ -16,7 +16,6 @@
         <file>src/views/SecondaryWindow.qml</file>
         <file>src/views/DetachableView.qml</file>
         <file>src/views/elements/DetachViewButton.qml</file>
-        <file>src/views/elements/ExpandButton.qml</file>
         <file>src/views/elements/DetailGroup.qml</file>
         <file>src/views/elements/ResizeHandle.qml</file>
         <file>src/views/icons/WindowActionIcon.qml</file>
@@ -115,7 +114,6 @@
         <file>src/views/nodes/SpeedFormat.js</file>
         <file>src/views/nodes/Node.qml</file>
         <file>src/views/nodes/Edge.qml</file>
-        <file>src/views/icons/InfoIcon.qml</file>
         <file>src/views/updater/UpdaterView.qml</file>
         <file>src/views/updater/UpdaterMain.qml</file>
         <file>src/views/updater/ProxyAuthWindow.qml</file>

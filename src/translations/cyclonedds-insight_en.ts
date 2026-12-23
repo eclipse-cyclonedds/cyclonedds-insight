@@ -150,9 +150,6 @@
     <message id="config.create.file">
         <translation>Create New Configuration File</translation>
     </message>
-    <message id="config.documentation.open">
-        <translation>Open documentation</translation>
-    </message>
     <message id="config.documentation.short">
         <translation>Docs</translation>
     </message>
@@ -164,9 +161,6 @@
     </message>
     <message id="config.tab.configdocumentation">
         <translation>Browse Options</translation>
-    </message>
-    <message id="config.tab.file">
-        <translation>Current Configuration</translation>
     </message>
     <message id="config.view.documentation">
         <translation>Documentation</translation>
@@ -242,66 +236,27 @@
     <message id="domain.discover.automatically">
         <translation>Automatically discover domains</translation>
     </message>
-    <message id="domain.scan.joined.count">
-        <translation>Already joined: %1</translation>
-    </message>
-    <message id="domain.scan.found.prompt">
-        <translation>%1 new domains found. Add them now?</translation>
-    </message>
-    <message id="domain.scan.select.all">
-        <translation>Select all</translation>
-    </message>
-    <message id="domain.scan.select.none">
-        <translation>Clear selection</translation>
-    </message>
     <message id="domain.scan.joining">
         <translation>Joining domains… %1 remaining</translation>
     </message>
     <message id="domain.scan.joining.one">
         <translation>Joining…</translation>
     </message>
-    <message id="domain.scan.joined">
-        <translation>Joined</translation>
-    </message>
     <message id="domain.scan.join.one">
         <translation>Join</translation>
     </message>
-    <message id="domain.scan.join.selected">
-        <translation>Join selected (%1)</translation>
-    </message>
     <message id="domain.scan.join.all">
         <translation>Join all (%1)</translation>
-    </message>
-    <message id="domain.scan.join.stops">
-        <translation>Joining stops the current search.</translation>
-    </message>
-    <message id="domain.scan.join.failed">
-        <translation>Some domains could not be joined. Details are shown below.</translation>
     </message>
     <message id="domain.scan.join.error">
         <translation>Could not join %1 domain(s).
 %2</translation>
     </message>
-    <message id="domain.scan.resource.limit">
-        <translation>Not enough resources to join more domains. Join fewer domains or remove an existing domain.</translation>
-    </message>
     <message id="domain.scan.start">
         <translation>Start search</translation>
     </message>
-    <message id="domain.scan.ready">
-        <translation>Start a search for active DDS domains.</translation>
-    </message>
-    <message id="domain.scan.range">
-        <translation>Domain IDs 0–232. Already joined domains count as completed.</translation>
-    </message>
-    <message id="domain.scan.background">
-        <translation>The search continues when this window is closed.</translation>
-    </message>
     <message id="domain.scan.quick">
         <translation>Finding domains…</translation>
-    </message>
-    <message id="domain.scan.extended">
-        <translation>Checking domains without a response…</translation>
     </message>
     <message id="domain.scan.cancelled">
         <translation>Domain search stopped</translation>
@@ -317,12 +272,6 @@
     </message>
     <message id="domain.scan.join">
         <translation>Join domain %1</translation>
-    </message>
-    <message id="domain.scan.hint">
-        <translation>Select a found domain to join. Domains without a response may still be active.</translation>
-    </message>
-    <message id="domain.scan.errors">
-        <translation>Domains not checked: %1. Details below.</translation>
     </message>
     <message id="domain.scan.error">
         <translation>Domain discovery could not check %1 domain(s).
@@ -407,9 +356,6 @@
     <message id="entity.endpoint.key">
         <translation>Endpoint Key</translation>
     </message>
-    <message id="entity.endpoint.key.label">
-        <translation>Endpoint key: </translation>
-    </message>
     <message id="entity.host">
         <translation>Host</translation>
     </message>
@@ -418,9 +364,6 @@
     </message>
     <message id="entity.participant.key">
         <translation>Participant Key</translation>
-    </message>
-    <message id="entity.participant.label.value">
-        <translation>Participant: %1</translation>
     </message>
     <message id="entity.participants">
         <translation>Participants</translation>
@@ -521,9 +464,6 @@
     </message>
     <message id="general.exit">
         <translation>Exit</translation>
-    </message>
-    <message id="general.export">
-        <translation>Export</translation>
     </message>
     <message id="general.export.ddsentities">
         <translation>Export DDS Entities (JSON)</translation>
@@ -682,9 +622,6 @@
     <message id="listener.sample.export">
         <translation>Export Sample Log</translation>
     </message>
-    <message id="listener.sample.info">
-        <translation>Sample Info</translation>
-    </message>
     <message id="listener.sample.invalid">
         <translation>Not Alive</translation>
     </message>
@@ -712,12 +649,6 @@
     <message id="listener.sample.group.path">
         <translation>Message path</translation>
     </message>
-    <message id="listener.sample.group.destination">
-        <translation>Destination</translation>
-    </message>
-    <message id="listener.sample.group.topic">
-        <translation>Topic</translation>
-    </message>
     <message id="listener.sample.group.timing">
         <translation>Timing</translation>
     </message>
@@ -726,15 +657,6 @@
     </message>
     <message id="listener.sample.reader.id">
         <translation>Receiver endpoint</translation>
-    </message>
-    <message id="listener.sample.writer.application">
-        <translation>Application</translation>
-    </message>
-    <message id="listener.sample.writer.hostname">
-        <translation>Host</translation>
-    </message>
-    <message id="listener.sample.writer.process.id">
-        <translation>Process ID</translation>
     </message>
     <message id="listener.sample.transmission.time">
         <translation>Approx. transmission</translation>
@@ -1123,9 +1045,6 @@
     <message id="statistic.monitor.usage.hint">
         <translation>This feature is only available for Cyclone DDS endpoints which have enabled Internal/MonitorPort.</translation>
     </message>
-    <message id="statistic.status">
-        <translation>Status</translation>
-    </message>
 
     <!-- statistics -->
     <message id="statistics.aggregate">
@@ -1248,9 +1167,6 @@
     <message id="tester.description">
         <translation>Description:</translation>
     </message>
-    <message id="tester.description.collapse">
-        <translation>Collapse description</translation>
-    </message>
     <message id="tester.description.placeholder">
         <translation>Describe this preset...</translation>
     </message>
@@ -1323,9 +1239,6 @@
     </message>
     <message id="errors.count">
         <translation>Errors (%1)</translation>
-    </message>
-    <message id="errors.window.title">
-        <translation>Application errors</translation>
     </message>
     <message id="errors.active.count">
         <translation>%1 active</translation>
@@ -1487,17 +1400,11 @@
     <message id="listener.error.format">
         <translation>Expected a tester preset or recording JSON object</translation>
     </message>
-    <message id="listener.error.preset">
-        <translation>Invalid preset</translation>
-    </message>
     <message id="listener.error.preset.id">
         <translation>Invalid or duplicate preset ID</translation>
     </message>
     <message id="listener.error.metadata">
         <translation>Invalid domain, topic or QoS metadata</translation>
-    </message>
-    <message id="listener.error.messages">
-        <translation>Invalid messages list</translation>
     </message>
     <message id="listener.error.message">
         <translation>Invalid preset message</translation>
@@ -1537,9 +1444,6 @@
     </message>
     <message id="listener.error.export">
         <translation>Cannot export replay: %1</translation>
-    </message>
-    <message id="listener.error.union">
-        <translation>Union values are not supported by the preset data tree</translation>
     </message>
     <message id="listener.error.writer">
         <translation>Sequence writer is no longer available</translation>
@@ -1612,9 +1516,6 @@
     </message>
     <message id="tester.sequence.error">
         <translation>Sequence playback failed: %1</translation>
-    </message>
-    <message id="tester.sequence.busy">
-        <translation>Stop sequence playback before changing presets.</translation>
     </message>
     <message id="tester.sequence.repeat">
         <translation>Repeat</translation>

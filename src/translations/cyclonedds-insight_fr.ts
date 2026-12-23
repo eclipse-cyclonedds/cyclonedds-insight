@@ -150,9 +150,6 @@
     <message id="config.create.file">
         <translation>Créer un fichier de configuration</translation>
     </message>
-    <message id="config.documentation.open">
-        <translation>Ouvrir la documentation</translation>
-    </message>
     <message id="config.documentation.short">
         <translation>Documentation</translation>
     </message>
@@ -164,9 +161,6 @@
     </message>
     <message id="config.tab.configdocumentation">
         <translation>Parcourir les options</translation>
-    </message>
-    <message id="config.tab.file">
-        <translation>Configuration actuelle</translation>
     </message>
     <message id="config.view.documentation">
         <translation>Documentation</translation>
@@ -242,66 +236,27 @@
     <message id="domain.discover.automatically">
         <translation>Détecter automatiquement les domaines</translation>
     </message>
-    <message id="domain.scan.joined.count">
-        <translation>Déjà rejoints : %1</translation>
-    </message>
-    <message id="domain.scan.found.prompt">
-        <translation>%1 nouveaux domaines trouvés. Les ajouter maintenant ?</translation>
-    </message>
-    <message id="domain.scan.select.all">
-        <translation>Tout sélectionner</translation>
-    </message>
-    <message id="domain.scan.select.none">
-        <translation>Effacer la sélection</translation>
-    </message>
     <message id="domain.scan.joining">
         <translation>Connexion aux domaines… %1 restants</translation>
     </message>
     <message id="domain.scan.joining.one">
         <translation>Connexion…</translation>
     </message>
-    <message id="domain.scan.joined">
-        <translation>Rejoint</translation>
-    </message>
     <message id="domain.scan.join.one">
         <translation>Rejoindre</translation>
     </message>
-    <message id="domain.scan.join.selected">
-        <translation>Rejoindre la sélection (%1)</translation>
-    </message>
     <message id="domain.scan.join.all">
         <translation>Tout rejoindre (%1)</translation>
-    </message>
-    <message id="domain.scan.join.stops">
-        <translation>Rejoindre des domaines arrête la recherche en cours.</translation>
-    </message>
-    <message id="domain.scan.join.failed">
-        <translation>Certains domaines n’ont pas pu être rejoints. Les détails figurent ci-dessous.</translation>
     </message>
     <message id="domain.scan.join.error">
         <translation>Impossible de rejoindre %1 domaines.
 %2</translation>
     </message>
-    <message id="domain.scan.resource.limit">
-        <translation>Ressources insuffisantes pour rejoindre d’autres domaines. Sélectionnez moins de domaines ou quittez un domaine existant.</translation>
-    </message>
     <message id="domain.scan.start">
         <translation>Lancer la recherche</translation>
     </message>
-    <message id="domain.scan.ready">
-        <translation>Lancez une recherche de domaines DDS actifs.</translation>
-    </message>
-    <message id="domain.scan.range">
-        <translation>Identifiants de domaine 0–232. Les domaines déjà rejoints sont comptés comme traités.</translation>
-    </message>
-    <message id="domain.scan.background">
-        <translation>La recherche continue lorsque cette fenêtre est fermée.</translation>
-    </message>
     <message id="domain.scan.quick">
         <translation>Recherche de domaines…</translation>
-    </message>
-    <message id="domain.scan.extended">
-        <translation>Nouvelle vérification des domaines sans réponse…</translation>
     </message>
     <message id="domain.scan.cancelled">
         <translation>Recherche de domaines arrêtée</translation>
@@ -317,12 +272,6 @@
     </message>
     <message id="domain.scan.join">
         <translation>Rejoindre le domaine %1</translation>
-    </message>
-    <message id="domain.scan.hint">
-        <translation>Sélectionnez un domaine trouvé pour le rejoindre. Les domaines sans réponse peuvent être actifs.</translation>
-    </message>
-    <message id="domain.scan.errors">
-        <translation>Domaines non vérifiés : %1. Détails ci-dessous.</translation>
     </message>
     <message id="domain.scan.error">
         <translation>La recherche n’a pas pu vérifier %1 domaines.
@@ -407,9 +356,6 @@
     <message id="entity.endpoint.key">
         <translation>Clé de l’Endpoint</translation>
     </message>
-    <message id="entity.endpoint.key.label">
-        <translation>Clé de l’Endpoint : </translation>
-    </message>
     <message id="entity.host">
         <translation>Host</translation>
     </message>
@@ -418,9 +364,6 @@
     </message>
     <message id="entity.participant.key">
         <translation>Clé du Participant</translation>
-    </message>
-    <message id="entity.participant.label.value">
-        <translation>Participant: %1</translation>
     </message>
     <message id="entity.participants">
         <translation>Participants</translation>
@@ -521,9 +464,6 @@
     </message>
     <message id="general.exit">
         <translation>Quitter</translation>
-    </message>
-    <message id="general.export">
-        <translation>Exporter</translation>
     </message>
     <message id="general.export.ddsentities">
         <translation>Exporter les entités DDS (JSON)</translation>
@@ -682,9 +622,6 @@
     <message id="listener.sample.export">
         <translation>Exporter le journal des samples</translation>
     </message>
-    <message id="listener.sample.info">
-        <translation>Informations du sample</translation>
-    </message>
     <message id="listener.sample.invalid">
         <translation>N’existe plus</translation>
     </message>
@@ -712,12 +649,6 @@
     <message id="listener.sample.group.path">
         <translation>Parcours du message</translation>
     </message>
-    <message id="listener.sample.group.destination">
-        <translation>Destination</translation>
-    </message>
-    <message id="listener.sample.group.topic">
-        <translation>Topic</translation>
-    </message>
     <message id="listener.sample.group.timing">
         <translation>Temps</translation>
     </message>
@@ -726,15 +657,6 @@
     </message>
     <message id="listener.sample.reader.id">
         <translation>Endpoint récepteur</translation>
-    </message>
-    <message id="listener.sample.writer.application">
-        <translation>Application</translation>
-    </message>
-    <message id="listener.sample.writer.hostname">
-        <translation>Hôte</translation>
-    </message>
-    <message id="listener.sample.writer.process.id">
-        <translation>ID du processus</translation>
     </message>
     <message id="listener.sample.transmission.time">
         <translation>Transmission approx.</translation>
@@ -1123,9 +1045,6 @@
     <message id="statistic.monitor.usage.hint">
         <translation>Cette fonctionnalité est uniquement disponible pour les endpoints Cyclone DDS dont Internal/MonitorPort est activé.</translation>
     </message>
-    <message id="statistic.status">
-        <translation>Status</translation>
-    </message>
 
     <!-- statistics -->
     <message id="statistics.aggregate">
@@ -1248,9 +1167,6 @@
     <message id="tester.description">
         <translation>Description :</translation>
     </message>
-    <message id="tester.description.collapse">
-        <translation>Réduire la description</translation>
-    </message>
     <message id="tester.description.placeholder">
         <translation>Décrivez ce preset...</translation>
     </message>
@@ -1323,9 +1239,6 @@
     </message>
     <message id="errors.count">
         <translation>Erreurs (%1)</translation>
-    </message>
-    <message id="errors.window.title">
-        <translation>Erreurs de l’application</translation>
     </message>
     <message id="errors.active.count">
         <translation>%1 active(s)</translation>
@@ -1487,17 +1400,11 @@
     <message id="listener.error.format">
         <translation>Un objet JSON de préréglage du testeur ou d’enregistrement est attendu</translation>
     </message>
-    <message id="listener.error.preset">
-        <translation>Préréglage invalide</translation>
-    </message>
     <message id="listener.error.preset.id">
         <translation>ID de préréglage invalide ou en double</translation>
     </message>
     <message id="listener.error.metadata">
         <translation>Métadonnées de domaine, de topic ou de QoS invalides</translation>
-    </message>
-    <message id="listener.error.messages">
-        <translation>Liste de messages invalide</translation>
     </message>
     <message id="listener.error.message">
         <translation>Message de préréglage invalide</translation>
@@ -1537,9 +1444,6 @@
     </message>
     <message id="listener.error.export">
         <translation>Impossible d’exporter la relecture : %1</translation>
-    </message>
-    <message id="listener.error.union">
-        <translation>Les valeurs union ne sont pas prises en charge par l’arbre de données des préréglages</translation>
     </message>
     <message id="listener.error.writer">
         <translation>Le writer de la séquence n’est plus disponible</translation>
@@ -1612,9 +1516,6 @@
     </message>
     <message id="tester.sequence.error">
         <translation>Échec de la lecture de la séquence : %1</translation>
-    </message>
-    <message id="tester.sequence.busy">
-        <translation>Arrêtez la lecture de la séquence avant de modifier les préréglages.</translation>
     </message>
     <message id="tester.sequence.repeat">
         <translation>Répéter</translation>

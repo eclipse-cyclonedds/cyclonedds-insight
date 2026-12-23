@@ -49,6 +49,10 @@ in editable mode. Installing `requirements.txt` alone is insufficient.
   selects the offscreen Qt platform. Add or update tests in `tests/` with
   behavior changes and keep the suite passing; CI runs it on all three platforms
   before packaging and publishes test results and coverage (`.coveragerc`).
+- `tests/test_views.py` starts the application offscreen with temporary settings,
+  loads every QML file, opens the pages, tabs, and detail views, and fails on QML
+  warnings. Add new pages and views to `tests/open_views.py`.
+  `tests/test_translations.py` fails on missing and on unused texts.
 - The scripts require Python, Git, CMake, and a native compiler. Windows installer
   creation additionally requires Inno Setup. Consult `.github/workflows/build.yml`
   for the full build sequence and platform packaging steps.
@@ -104,6 +108,18 @@ before the first CycloneDDS import in the entry points.
   existing components under `elements/`, `icons/`, and `selection_details/`.
   Preserve light/dark mode behavior, layout resizing, and native platform styling.
   `src/views/qmldir` declares the `Constants` singleton.
+- Use the shared controls instead of building the same thing again:
+
+  | Need | Use |
+  | --- | --- |
+  | Framed area on a page | `elements/Card.qml` |
+  | Tooltip | `elements/ThemedToolTip.qml` |
+  | Switch between a few views | `elements/SegmentedControl.qml` |
+  | Tree in the sidebar | `elements/EntityTree.qml` with `elements/EntityTreeRow.qml` |
+  | Raised or sunken edge of the Classic Gray theme | `elements/Bevel.qml`, and `Constants.rounded(...)` for the radius |
+
+  Extend such a control when something is missing, as long as it stays useful for
+  its other users. New themes only need an entry in `Themes.qml`.
 - Use `qsTrId("section.key")` for UI text. Catalog entries use `<message id="...">`
   in an unnamed context, rather than source-text translation keys. Reuse existing
   IDs when the meaning matches; add or update corresponding entries in all six
