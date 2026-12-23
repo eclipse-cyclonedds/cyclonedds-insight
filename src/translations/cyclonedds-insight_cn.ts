@@ -312,6 +312,9 @@
     <message id="compare.verdict.match">
         <translation>匹配</translation>
     </message>
+    <message id="compare.verdict.unclear">
+        <translation>类型不同。仅当类型兼容时端点才会匹配。</translation>
+    </message>
     <message id="compare.verdict.blocked">
         <translation>不匹配：%1</translation>
     </message>

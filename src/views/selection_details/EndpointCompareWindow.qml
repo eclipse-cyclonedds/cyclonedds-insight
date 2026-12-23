@@ -31,7 +31,9 @@ SecondaryWindow {
     readonly property color secondaryColor: Constants.secondaryTextColor(rootWindow.isDarkMode)
     readonly property color borderColor: Constants.designBorderColor(rootWindow.isDarkMode)
     readonly property bool blocked: hasResult && result.conflicts.length > 0
-    readonly property color verdictColor: blocked ? Constants.errorColor : Constants.successColor
+    readonly property bool unclear: hasResult && !blocked && result.typeUnclear
+    readonly property color verdictColor: blocked ? Constants.errorColor
+                                          : unclear ? Constants.warningColor : Constants.successColor
     readonly property int nameWidth: Math.min(210, width * 0.27)
 
     visible: false
@@ -129,7 +131,8 @@ SecondaryWindow {
                 text: compareWindow.blocked
                       ? qsTrId("compare.verdict.blocked")
                         .arg(compareWindow.result.conflicts.map(compareWindow.rowName).join(", "))
-                      : qsTrId("compare.verdict.match")
+                      : compareWindow.unclear ? qsTrId("compare.verdict.unclear")
+                                              : qsTrId("compare.verdict.match")
             }
         }
 

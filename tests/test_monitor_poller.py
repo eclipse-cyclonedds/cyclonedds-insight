@@ -198,6 +198,18 @@ def test_two_clients_share_the_requests(poller):
     assert len(monitor.requests) == requests
 
 
+def test_refreshing_publishes_the_last_values_at_once(poller):
+    monitor = Monitor("a")
+    client = connect(poller, [monitor], 60)
+    client.start()
+    waitFor(lambda: client.received)
+    client.refresh()
+    waitFor(lambda: len(client.received) == 2, 1)
+    assert client.received[0] == client.received[1]
+    assert len(monitor.requests) == 1
+    client.stop()
+
+
 def test_a_restart_does_not_count_the_time_in_between(poller):
     monitor = Monitor("a")
     client = connect(poller, [monitor])

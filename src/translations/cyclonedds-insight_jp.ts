@@ -312,6 +312,9 @@
     <message id="compare.verdict.match">
         <translation>マッチします</translation>
     </message>
+    <message id="compare.verdict.unclear">
+        <translation>型が異なります。型に互換性がある場合にのみマッチします。</translation>
+    </message>
     <message id="compare.verdict.blocked">
         <translation>マッチしません: %1</translation>
     </message>
