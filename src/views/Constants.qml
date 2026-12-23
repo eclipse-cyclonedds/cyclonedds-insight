@@ -142,9 +142,6 @@ Item {
     readonly property color segmentSelectedColor: pick("#fafafa", "#414141", "control")
     readonly property color segmentSelectedBorderColor: pick("#d5d5d5", "#535353", "border")
     readonly property color segmentHoverColor: pick("#e0e0e0", "#333333", "surfaceHover")
-    readonly property color modeSelectedColor: pick("#ffffff", "#484848", "control")
-    readonly property color modeSelectedBorderColor: pick("#c6c6c6", "#747474", "border")
-    readonly property color modeHoverColor: pick("#dddddd", "#363636", "surfaceHover")
     readonly property color tabColor: pick("#dcdcdc", "#383838", "surface")
     readonly property color tabBorderColor: pick("#d8d8d8", "#424242", "border")
     readonly property color tabSelectedBorderColor: pick("#d2d2d2", "#555555", "border")
@@ -154,7 +151,6 @@ Item {
     readonly property color policyTabColor: pick("#ebebeb", "#303030", "header")
     readonly property color policyTabHoverColor: pick("#e1e1e1", "#3b3b3b", "surfaceHover")
     readonly property color policyTabBorderColor: pick("#d3d3d3", "#454545", "border")
-    readonly property color sourceTabHoverColor: pick("#dfdfdf", "#3a3a3a", "surfaceHover")
 
     // Surfaces
     readonly property color messageRowColor: pick("#fafafa", "#292929", "surface")
@@ -170,7 +166,6 @@ Item {
     readonly property color shapeOutlineColor: pick("black", "darkgray", "mutedText")
     readonly property color aboutBoxColor: pick("#f3f3f3", "#292929", "surface")
     readonly property color interfacesPanelColor: pick("#f5f6f8", "#292929", "surface")
-    readonly property color qosSourceColor: pick("#ededed", "#292929", "header")
     readonly property color qosFooterColor: pick("#f0f0f0", "#292929", "surface")
     readonly property color dialogBoxColor: pick("#eeeeee", "#303030", "surface")
     readonly property color dialogBorderColor: pick("#d5d5d5", "#505050", "border")

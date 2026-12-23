@@ -49,109 +49,18 @@ ColumnLayout {
         spacing: 0
         Layout.topMargin: 8
 
-        Rectangle {
+        SegmentedControl {
             id: viewSelector
-            property int currentIndex: 0
-
+            objectName: "sidebarViewSelector"
             Layout.fillWidth: true
-            Layout.preferredHeight: 30
             Layout.leftMargin: 10
             Layout.rightMargin: 4
-            radius: Constants.rounded(5)
-            color: Constants.segmentTrackColor
-            border.width: 1
-            border.color: Constants.segmentBorderColor
-
-            Bevel {
-                sunken: true
+            options: [qsTrId("entity.topics"), qsTrId("entity.participants")]
+            icon: EntityIcon {
+                property int index
+                symbol: index === 0 ? "topic" : "participant"
             }
-
-            Rectangle {
-                id: selectedSegment
-                x: 2 + viewSelector.currentIndex * (width + 2)
-                y: 2
-                width: (viewSelector.width - 6) / 2
-                height: viewSelector.height - 4
-                radius: Constants.rounded(3)
-                color: Constants.segmentSelectedColor
-                border.width: 1
-                border.color: Constants.segmentSelectedBorderColor
-
-                Bevel {}
-
-                Behavior on x {
-                    NumberAnimation {
-                        duration: 140
-                        easing.type: Easing.OutCubic
-                    }
-                }
-            }
-
-            Row {
-                anchors.fill: parent
-                anchors.margins: 2
-                spacing: 2
-
-                Repeater {
-                    model: [qsTrId("entity.topics"), qsTrId("entity.participants")]
-
-                    Rectangle {
-                        id: viewOption
-
-                        required property int index
-                        required property string modelData
-                        readonly property bool selected:
-                            viewSelector.currentIndex === index
-
-                        width: (parent.width - 2) / 2
-                        height: parent.height
-                        radius: 3
-                        color: !selected && optionMouseArea.containsMouse
-                               ? Constants.segmentHoverColor
-                               : "transparent"
-
-                        EntityIcon {
-                            id: viewOptionIcon
-                            anchors.left: parent.left
-                            anchors.leftMargin: 6
-                            anchors.verticalCenter: parent.verticalCenter
-                            symbol: viewOption.index === 0 ? "topic" : "participant"
-                            iconColor: viewOptionLabel.color
-                        }
-
-                        Label {
-                            id: viewOptionLabel
-                            anchors.left: viewOptionIcon.right
-                            anchors.right: parent.right
-                            anchors.verticalCenter: parent.verticalCenter
-                            anchors.leftMargin: 5
-                            anchors.rightMargin: 6
-                            text: viewOption.modelData
-                            horizontalAlignment: Text.AlignLeft
-                            verticalAlignment: Text.AlignVCenter
-                            elide: Text.ElideRight
-                            color: Constants.segmentTextColor
-                        }
-
-                        MouseArea {
-                            id: optionMouseArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: viewSelector.currentIndex =
-                                           viewOption.index
-                        }
-
-                        ThemedToolTip {
-                            parent: viewOption
-                            visible: optionMouseArea.containsMouse
-                                     && viewOptionLabel.truncated
-                            delay: 400
-                            text: viewOption.modelData
-                        }
-                    }
-                }
-            }
+            onActivated: index => currentIndex = index
         }
 
         SidebarIconButton {

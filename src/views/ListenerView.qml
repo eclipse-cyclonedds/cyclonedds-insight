@@ -74,70 +74,14 @@ Rectangle {
             Layout.preferredHeight: 30
             spacing: 9
 
-            Rectangle {
-                id: viewModeSelector
+            SegmentedControl {
+                objectName: "listenerViewSelector"
                 Layout.preferredWidth: Math.min(160, listenerTabId.width * 0.34)
                 Layout.preferredHeight: 32
-                radius: Constants.rounded(5)
-                color: Constants.segmentTrackColor
-                border.width: 1
-                border.color: Constants.segmentBorderColor
-
-                Bevel {
-                    sunken: true
-                }
-
-                Row {
-                    anchors.fill: parent
-                    anchors.margins: 2
-                    spacing: 2
-
-                    Repeater {
-                        model: [qsTrId("listener.view.log.short"),
-                                qsTrId("listener.view.instances.short")]
-
-                        Basic.ToolButton {
-                            id: modeOption
-                            required property int index
-                            required property string modelData
-                            readonly property bool selected: receiverModel.instanceView === (index === 1)
-                            width: (parent.width - parent.spacing) / 2
-                            height: parent.height
-                            padding: 4
-                            hoverEnabled: true
-                            Accessible.name: index === 0 ? qsTrId("listener.view.log")
-                                                       : qsTrId("listener.view.instances")
-                            Accessible.checkable: true
-                            Accessible.checked: selected
-                            onClicked: receiverModel.instanceView = index === 1
-
-                            contentItem: Label {
-                                text: modeOption.modelData
-                                horizontalAlignment: Text.AlignHCenter
-                                verticalAlignment: Text.AlignVCenter
-                                elide: Text.ElideRight
-                                color: Constants.secondaryTextColor(rootWindow.isDarkMode)
-                            }
-                            background: Rectangle {
-                                radius: Constants.rounded(3)
-                                color: modeOption.selected
-                                       ? Constants.modeSelectedColor
-                                       : modeOption.hovered
-                                         ? Constants.modeHoverColor
-                                         : "transparent"
-                                border.width: modeOption.selected || modeOption.visualFocus ? 1 : 0
-                                border.color: modeOption.visualFocus ? Constants.accentColor
-                                              : Constants.modeSelectedBorderColor
-                                Bevel {
-                                    shown: modeOption.selected && !modeOption.visualFocus
-                                }
-                            }
-                            HoverHandler {
-                                cursorShape: Qt.PointingHandCursor
-                            }
-                        }
-                    }
-                }
+                options: [qsTrId("listener.view.log.short"), qsTrId("listener.view.instances.short")]
+                descriptions: [qsTrId("listener.view.log"), qsTrId("listener.view.instances")]
+                currentIndex: receiverModel.instanceView ? 1 : 0
+                onActivated: index => receiverModel.instanceView = index === 1
             }
 
             SidebarSearchField {
