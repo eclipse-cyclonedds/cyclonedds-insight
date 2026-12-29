@@ -779,11 +779,20 @@
     <message id="qos.create.writer">
         <translation>创建 Writer</translation>
     </message>
+    <message id="qos.copied.from">
+        <translation>QoS 复制自 %1。未公布的策略使用默认值。主题的策略不会被复制。</translation>
+    </message>
     <message id="qos.reset">
         <translation>恢复默认值</translation>
     </message>
     <message id="qos.reset.all">
         <translation>全部重置</translation>
+    </message>
+    <message id="qos.source">
+        <translation>使用以下端点的 QoS</translation>
+    </message>
+    <message id="qos.source.same">
+        <translation>%1（另有 %2 个 QoS 相同）</translation>
     </message>
     <message id="qos.unlimited">
         <translation>无限制</translation>

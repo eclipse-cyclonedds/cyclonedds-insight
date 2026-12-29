@@ -779,11 +779,20 @@
     <message id="qos.create.writer">
         <translation>Créer un Writer</translation>
     </message>
+    <message id="qos.copied.from">
+        <translation>QoS copiée depuis %1. Les politiques qu'il n'annonce pas ont leur valeur par défaut. Les politiques du topic ne sont pas copiées.</translation>
+    </message>
     <message id="qos.reset">
         <translation>Rétablir la valeur par défaut</translation>
     </message>
     <message id="qos.reset.all">
         <translation>Tout réinitialiser</translation>
+    </message>
+    <message id="qos.source">
+        <translation>Utiliser la QoS de</translation>
+    </message>
+    <message id="qos.source.same">
+        <translation>%1 (+%2 avec la même QoS)</translation>
     </message>
     <message id="qos.unlimited">
         <translation>illimité</translation>

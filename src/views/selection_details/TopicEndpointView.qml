@@ -49,11 +49,13 @@ Rectangle {
         createEndpoint(entityType)
     }
 
-    function createEndpoint(entityType) {
-        const topicTypes = endpointWriterModel.getAllTopicTypes()
-            .concat(endpointReaderModel.getAllTopicTypes())
+    // With an endpoint, the dialog starts with its type and QoS.
+    function createEndpoint(entityType, endpointType, endpointKey) {
+        const topicTypes = (endpointType ? [endpointType] : [])
+            .concat(endpointWriterModel.getAllTopicTypes(), endpointReaderModel.getAllTopicTypes())
         const uniqueTypes = topicTypes.filter((type, index) => topicTypes.indexOf(type) === index)
         readerTesterDialogId.setTypes(domainId, topicName, uniqueTypes, entityType)
+        readerTesterDialogId.setQosSources(endpointWriterModel, endpointReaderModel, endpointKey ?? "")
         readerTesterDialogId.open()
     }
 
@@ -257,7 +259,8 @@ Rectangle {
 
                         delegate: EndpointCard {
                             domainId: topicEndpointView.domainId
-                            onCreateEndpointRequested: (entityType) => topicEndpointView.createEndpoint(entityType)
+                            onCreateEndpointRequested: (entityType) => topicEndpointView.createEndpoint(
+                                entityType, endpoint_topic_type, endpoint_key)
                             isWriter: true
                             readerModel: endpointReaderModel
                             writerModel: endpointWriterModel
@@ -313,7 +316,8 @@ Rectangle {
 
                         delegate: EndpointCard {
                             domainId: topicEndpointView.domainId
-                            onCreateEndpointRequested: (entityType) => topicEndpointView.createEndpoint(entityType)
+                            onCreateEndpointRequested: (entityType) => topicEndpointView.createEndpoint(
+                                entityType, endpoint_topic_type, endpoint_key)
                             isWriter: false
                             readerModel: endpointReaderModel
                             writerModel: endpointWriterModel

@@ -28,6 +28,8 @@ QosField {
         value: field.value ?? 0
         editable: true
         live: true
+        // Without group separators, 1.500 could be read as one and a half.
+        locale: Qt.locale("C")
         Accessible.name: field.caption
         // Not onValueModified, which is not emitted while the user types.
         onValueChanged: {
