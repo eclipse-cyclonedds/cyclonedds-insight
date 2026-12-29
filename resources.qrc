@@ -85,6 +85,15 @@
         <file>src/views/Overview.qml</file>
         <file>src/views/DataModelOverview.qml</file>
         <file>src/views/QosSelector.qml</file>
+        <file>src/views/qos/QosChoice.qml</file>
+        <file>src/views/qos/QosDuration.qml</file>
+        <file>src/views/qos/QosField.qml</file>
+        <file>src/views/qos/QosFlag.qml</file>
+        <file>src/views/qos/QosNumber.qml</file>
+        <file>src/views/qos/QosPartitions.qml</file>
+        <file>src/views/qos/QosPolicies.qml</file>
+        <file>src/views/qos/QosPolicy.qml</file>
+        <file>src/views/qos/QosText.qml</file>
         <file>src/views/ListenerView.qml</file>
         <file>src/views/ListenerReaderPanel.qml</file>
         <file>src/views/MessageTree.qml</file>

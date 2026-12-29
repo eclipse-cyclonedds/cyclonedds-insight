@@ -25,6 +25,10 @@ through Listener or Tester, the menu also offers **Delete endpoint**. Deleting a
 endpoint here also removes it from Listener or Tester, including writer sequence
 references. Endpoints from the Shapes demo or other applications cannot be deleted.
 
+The creation dialog lists the QoS policies with the most used ones first. Policies that
+differ from their default are highlighted. The arrow next to a policy resets it, **Reset all**
+resets every policy.
+
 Endpoints that |var-project| itself has created, in Listener, Tester or the Shapes demo,
 have a violet accent and a **This process** badge.
 These markers are also visible without hovering. QoS mismatch warnings remain

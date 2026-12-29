@@ -13,9 +13,11 @@
 # Runs the real application and opens its views. Started by test_views.py in its
 # own process, because src/main.py owns the QApplication and ends the process.
 
+import inspect
 import json
 import runpy
 import sys
+import traceback
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parent.parent / "src"
@@ -25,10 +27,11 @@ sys.argv = ["main.py", "--loglevel=WARNING"]
 sys.path[0:1] = [resources, str(SRC)]
 
 from PySide6 import QtQml
-from PySide6.QtCore import QDirIterator, QEventLoop, QMetaObject, QSettings, QStandardPaths, QTimer, QtMsgType, QUrl, Q_ARG
+from PySide6.QtCore import QDirIterator, QEventLoop, QMetaObject, QObject, QSettings, Slot, QStandardPaths, QTimer, QtMsgType, QUrl, Q_ARG
 from PySide6.QtWidgets import QApplication
 
 import utils.logger_config as logger_config
+from models.datamodel_model.datamodel_model import DatamodelModel
 from models.statistics_model import VALUE_UNITS, StatisticsModel
 
 # Neither read nor change the settings and files of the user.
@@ -100,6 +103,65 @@ def draw_lines(window):
         problem(f"{drawn} of {len(names)} lines are drawn")
 
 
+QOS_PARAMETERS = list(inspect.signature(DatamodelModel.setQosSelection).parameters)[1:]
+
+
+class QosRecorder(QObject):
+    """Takes the place of the model, to see what the dialog submits."""
+
+    @Slot(*["QVariant"] * len(QOS_PARAMETERS))
+    def setQosSelection(self, *values):
+        self.values = dict(zip(QOS_PARAMETERS, values))
+
+
+def expect(what, actual, expected):
+    if actual != expected:
+        problem(f"{what} is {actual} instead of {expected}")
+
+
+def child_item(item, name):
+    items = [item]
+    for item in items:
+        if item.objectName() == name:
+            return item
+        items += item.childItems()
+    raise LookupError(name)
+
+
+def submit_qos(window):
+    dialog = window.findChild(QObject, "createEndpointDialog")
+    model, recorder = dialog.property("model"), QosRecorder()
+    dialog.setProperty("model", recorder)
+
+    def submit():
+        call(dialog, "open")
+        call(dialog.findChild(QObject, "createEndpointButton"), "clicked")
+        return recorder.values
+
+    for entity_type in (3, 4):
+        call(dialog, "setType", "Module::Type", entity_type)
+        values = submit()
+        expect("topic_name", values["topic_name"], "Module_Type")
+        expect("q_rel", values["q_rel"], "DDS_RELIABILITY_BEST_EFFORT")
+        expect("deadline_seconds", values["deadline_seconds"], -1)
+        expect("limit_max_samples", values["limit_max_samples"], -1)
+        expect("topicQosHistory", values["topicQosHistory"], "KeepLast")
+        expect("changed", dialog.property("changed"), False)
+
+    # Only the policy of the endpoint changes, not the one of the topic with the same name.
+    reliability = child_item(dialog.property("contentItem"), "qosReliability")
+    child_item(reliability, "qosChoiceBox").setProperty("currentIndex", 1)
+    expect("changed", dialog.property("changed"), True)
+    values = submit()
+    expect("q_rel", values["q_rel"], "DDS_RELIABILITY_RELIABLE")
+    expect("q_rel_max_block_msec", values["q_rel_max_block_msec"], 100)
+    expect("topicQosRel", values["topicQosRel"], "DDS_RELIABILITY_BEST_EFFORT")
+    call(dialog, "resetPolicies")
+    expect("changed after the reset", dialog.property("changed"), False)
+    expect("q_rel after the reset", submit()["q_rel"], "DDS_RELIABILITY_BEST_EFFORT")
+    dialog.setProperty("model", model)
+
+
 def open_views():
     global step
     engine = engines[0]
@@ -147,6 +209,10 @@ def open_views():
             problem("the view was not created")
         result["opened"].append(function)
 
+    step = "submit qos"
+    submit_qos(window)
+    result["opened"].append(step)
+
     step = "openProblems"
     call(window, "openProblems")
     result["opened"].append(step)
@@ -158,6 +224,7 @@ def run():
         open_views()
     except Exception as error:
         problem(repr(error))
+        traceback.print_exc()
     step = "quit"
     # The report comes first, so that it exists even if quitting fails.
     Path(report).write_text(json.dumps(result), encoding="utf-8")

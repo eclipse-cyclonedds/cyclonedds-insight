@@ -272,6 +272,7 @@ ApplicationWindow {
 
     QosSelector {
         id: readerTesterDialogId
+        objectName: "createEndpointDialog"
         parent: rootWindow.contentItem
         model: datamodelRepoModel
     }

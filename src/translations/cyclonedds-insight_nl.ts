@@ -770,23 +770,23 @@
     <message id="prevent_type_widening">
         <translation>Typeverbreding voorkomen</translation>
     </message>
-    <message id="qos.autopurge.disposed.min">
-        <translation>autopurge_disposed_samples_delay in minuten: </translation>
-    </message>
-    <message id="qos.autopurge.nowriter.min">
-        <translation>autopurge_nowriter_samples_delay in minuten: </translation>
-    </message>
     <message id="qos.binary.property">
         <translation>BinaryProperty</translation>
-    </message>
-    <message id="qos.cleanup.minutes">
-        <translation>cleanup_delay in minuten: </translation>
     </message>
     <message id="qos.create.reader">
         <translation>Reader maken</translation>
     </message>
     <message id="qos.create.writer">
         <translation>Writer maken</translation>
+    </message>
+    <message id="qos.reset">
+        <translation>Terugzetten naar standaard</translation>
+    </message>
+    <message id="qos.reset.all">
+        <translation>Alles terugzetten</translation>
+    </message>
+    <message id="qos.unlimited">
+        <translation>onbeperkt</translation>
     </message>
     <message id="qos.data.representation">
         <translation>DataRepresentation</translation>
@@ -806,14 +806,8 @@
     <message id="qos.durability.service">
         <translation>DurabilityService</translation>
     </message>
-    <message id="qos.entity.factory">
-        <translation>EntityFactory</translation>
-    </message>
     <message id="qos.entity.name">
         <translation>EntityName</translation>
-    </message>
-    <message id="qos.filter.seconds">
-        <translation>filter_fn in seconden: </translation>
     </message>
     <message id="qos.full.name">
         <translation>Quality of Service</translation>
@@ -836,20 +830,11 @@
     <message id="qos.liveliness">
         <translation>Liveliness</translation>
     </message>
-    <message id="qos.max.blocking.ms">
-        <translation>max_blocking_time in milliseconden: </translation>
-    </message>
     <message id="qos.ownership">
         <translation>Ownership</translation>
     </message>
     <message id="qos.ownership.strength">
         <translation>OwnershipStrength</translation>
-    </message>
-    <message id="qos.participant.default">
-        <translation>De standaardparticipant gebruiken (anders een nieuwe maken)</translation>
-    </message>
-    <message id="qos.participant.handling">
-        <translation>Participant Handling</translation>
     </message>
     <message id="qos.partition.add">
         <translation>Partition toevoegen</translation>
@@ -919,9 +904,6 @@
     </message>
     <message id="qos.resource.limits">
         <translation>ResourceLimits</translation>
-    </message>
-    <message id="qos.seconds">
-        <translation>Seconden: </translation>
     </message>
     <message id="qos.time.filter">
         <translation>TimeBasedFilter</translation>
