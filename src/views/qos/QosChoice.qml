@@ -14,24 +14,19 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-// Selection of one option: {text: shown name, value: value of the option}. The first is the default.
+// Selection of one of the options, which are the values themselves.
 QosField {
     id: field
 
     property var options: []
-    readonly property var value: options[Math.max(0, comboBox.currentIndex)].value
-
-    function reset() {
-        comboBox.currentIndex = 0
-    }
-
-    changed: comboBox.currentIndex > 0
 
     ComboBox {
         id: comboBox
         objectName: "qosChoiceBox"
         Layout.preferredWidth: 220
-        model: field.options.map(option => option.text)
+        model: field.options.map(option => option === "Default" ? qsTrId("general.default") : option)
+        currentIndex: field.options.indexOf(field.value)
         Accessible.name: field.caption
+        onActivated: index => field.edit(field.options[index])
     }
 }

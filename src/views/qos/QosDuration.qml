@@ -15,38 +15,48 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "qrc:/src/views"
 
-// Duration that can also be infinite, which is the value -1.
+// Duration, which the model holds in nanoseconds. -1 is infinite.
 QosField {
     id: field
 
-    property int defaultValue: 0
-    property bool defaultInfinite: false
     property string unit: "s"
-    readonly property int value: infiniteCheckBox.checked ? -1 : spinBox.value
+    property bool canBeInfinite: true
+    // Shown while the duration is infinite, in the unit of the field
+    property int suggestion: 0
+    readonly property real factor: ({"ms": 1e6, "s": 1e9, "min": 6e10})[unit]
+    readonly property bool infinite: value === -1
+    property real finiteValue: suggestion * factor
 
-    function reset() {
-        spinBox.value = defaultValue
-        infiniteCheckBox.checked = defaultInfinite
+    readonly property int shownValue: Math.min(spinBox.to, Math.round(finiteValue / factor))
+
+    onValueChanged: {
+        if (value >= 0)
+            finiteValue = value
     }
-
-    changed: value !== (defaultInfinite ? -1 : defaultValue)
 
     SpinBox {
         id: spinBox
-        to: 1e9
-        value: field.defaultValue
+        objectName: "qosSpinBox"
+        to: 2147483647
+        value: field.shownValue
         editable: true
         live: true
-        enabled: !infiniteCheckBox.checked
+        enabled: !field.infinite
         Accessible.name: field.caption
+        // Not onValueModified, which is not emitted while the user types.
+        onValueChanged: {
+            if (value !== field.shownValue)
+                field.edit(value * field.factor)
+        }
     }
     Label {
         text: field.unit
         color: Constants.dialogSecondaryTextColor
     }
     CheckBox {
-        id: infiniteCheckBox
-        checked: field.defaultInfinite
+        visible: field.canBeInfinite
+        checked: field.infinite
         text: qsTrId("infinite")
+        onToggled: field.edit(checked ? -1 : field.finiteValue)
     }
 }

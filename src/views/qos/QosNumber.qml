@@ -15,33 +15,29 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "qrc:/src/views"
 
-// Number with an optional unit. A minimum of -1 stands for unlimited.
+// Number. With a minimum of -1, this value stands for unlimited.
 QosField {
     id: field
 
-    property int defaultValue: 0
     property int minimum: 0
-    property string unit: ""
-    readonly property int value: spinBox.value
-
-    function reset() {
-        spinBox.value = defaultValue
-    }
-
-    changed: value !== defaultValue
 
     SpinBox {
         id: spinBox
         from: field.minimum
-        to: 1e9
-        value: field.defaultValue
+        to: 2147483647
+        value: field.value ?? 0
         editable: true
         live: true
         Accessible.name: field.caption
+        // Not onValueModified, which is not emitted while the user types.
+        onValueChanged: {
+            if (field.value !== undefined && value !== field.value)
+                field.edit(value)
+        }
     }
     Label {
-        visible: text.length > 0
-        text: field.value < 0 ? qsTrId("qos.unlimited") : field.unit
+        visible: field.minimum === -1 && field.value === -1
+        text: qsTrId("qos.unlimited")
         color: Constants.dialogSecondaryTextColor
     }
 }

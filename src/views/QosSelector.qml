@@ -88,10 +88,9 @@ Popup {
         buttonName = readerTesterDiaId.entityType === 3 ? qsTrId("listener.create.reader") : qsTrId("tester.create.writer")
     }
 
-    function resetPolicies() {
-        endpointPolicies.reset()
-        pubSubPolicies.reset()
-        topicPolicies.reset()
+    QosModel {
+        id: qosModel
+        objectName: "qosModel"
     }
 
     ScrollView {
@@ -328,44 +327,40 @@ Popup {
 
                         QosPolicies {
                             id: endpointPolicies
+                            section: qosModel.endpoint
                             visible: readerTesterDiaId.qosPolicyIndex === 0
                             kind: readerTesterDiaId.entityType === 3 ? "reader" : "writer"
                         }
 
                         Column {
                             id: pubSubPolicies
+                            readonly property var section: qosModel.group
                             readonly property bool changed: partitionPolicy.changed || presentationPolicy.changed
                                                             || groupDataPolicy.changed
                             visible: readerTesterDiaId.qosPolicyIndex === 1
                             width: parent.width
                             spacing: 2
 
-                            function reset() {
-                                partitionPolicy.reset()
-                                presentationPolicy.reset()
-                                groupDataPolicy.reset()
-                            }
-
                             QosPolicy {
                                 id: partitionPolicy
                                 name: qsTrId("qos.partitions")
                                 QosPartitions {
-                                    id: partitionsField
+                                    key: "Partition_partitions"
                                 }
                             }
                             QosPolicy {
                                 id: presentationPolicy
                                 name: qsTrId("qos.presentation")
                                 QosChoice {
-                                    id: accessScopeChoice
-                                    options: topicPolicies.names(["Instance", "Topic", "Group"])
+                                    key: "PresentationAccessScope_kind"
+                                    options: ["Instance", "Topic", "Group"]
                                 }
                                 QosFlag {
-                                    id: coherentAccessFlag
+                                    key: "PresentationAccessScope_coherent_access"
                                     text: qsTrId("coherent_access")
                                 }
                                 QosFlag {
-                                    id: orderedAccessFlag
+                                    key: "PresentationAccessScope_ordered_access"
                                     text: qsTrId("ordered_access")
                                 }
                             }
@@ -373,7 +368,7 @@ Popup {
                                 id: groupDataPolicy
                                 name: qsTrId("qos.group.data")
                                 QosText {
-                                    id: groupDataField
+                                    key: "Groupdata_data"
                                     placeholder: qsTrId("placeholder.groupdata")
                                 }
                             }
@@ -381,6 +376,7 @@ Popup {
 
                         QosPolicies {
                             id: topicPolicies
+                            section: qosModel.topic
                             visible: readerTesterDiaId.qosPolicyIndex === 2
                             kind: "topic"
                         }
@@ -501,7 +497,7 @@ Popup {
                 visible: readerTesterDiaId.qosSourceIndex === 0 && readerTesterDiaId.changed
                 symbol: "reset"
                 text: qsTrId("qos.reset.all")
-                onClicked: readerTesterDiaId.resetPolicies()
+                onClicked: qosModel.reset()
             }
 
             Item {
@@ -555,97 +551,11 @@ Popup {
                     }
 
                     model.setQosSelection(
-                        // General
                         domainIdTextField.text,
                         topicNameTextFieldId.text,
                         topicType,
                         entityType,
-
-                        // Reader/Writer
-                        endpointPolicies.ownership,
-                        endpointPolicies.durability,
-                        endpointPolicies.reliability,
-                        endpointPolicies.maxBlockingTime,
-                        endpointPolicies.xcdr1,
-                        endpointPolicies.xcdr2,
-                        endpointPolicies.typeConsistency,
-                        endpointPolicies.ignoreSequenceBounds,
-                        endpointPolicies.ignoreStringBounds,
-                        endpointPolicies.ignoreMemberNames,
-                        endpointPolicies.preventTypeWidening,
-                        endpointPolicies.allowForceTypeValidation,
-                        endpointPolicies.disallowForceTypeValidation,
-                        endpointPolicies.history,
-                        endpointPolicies.historyDepth,
-                        endpointPolicies.destinationOrder,
-                        endpointPolicies.liveliness,
-                        endpointPolicies.leaseDuration,
-                        endpointPolicies.lifespan,
-                        endpointPolicies.deadline,
-                        endpointPolicies.latencyBudget,
-                        endpointPolicies.ownershipStrength,
-                        endpointPolicies.autodispose,
-                        endpointPolicies.autopurgeNoWriterDelay,
-                        endpointPolicies.autopurgeDisposedDelay,
-                        endpointPolicies.transportPriority,
-                        endpointPolicies.maxSamples,
-                        endpointPolicies.maxInstances,
-                        endpointPolicies.maxSamplesPerInstance,
-                        endpointPolicies.minimumSeparation,
-                        endpointPolicies.ignoreLocal,
-                        endpointPolicies.userData,
-                        endpointPolicies.entityName,
-                        endpointPolicies.propertyKey,
-                        endpointPolicies.propertyValue,
-                        endpointPolicies.propertyPropagate,
-                        endpointPolicies.binaryPropertyKey,
-                        endpointPolicies.binaryPropertyValue,
-                        endpointPolicies.binaryPropertyPropagate,
-                        endpointPolicies.serviceCleanupDelay,
-                        endpointPolicies.serviceHistory,
-                        endpointPolicies.serviceHistoryDepth,
-                        endpointPolicies.serviceMaxSamples,
-                        endpointPolicies.serviceMaxInstances,
-                        endpointPolicies.serviceMaxSamplesPerInstance,
-
-                        // Pub/Sub
-                        partitionsField.names(),
-                        accessScopeChoice.value,
-                        coherentAccessFlag.value,
-                        orderedAccessFlag.value,
-                        groupDataField.value,
-
-                        // Topic
-                        topicPolicies.ownership,
-                        topicPolicies.durability,
-                        topicPolicies.reliability,
-                        topicPolicies.maxBlockingTime,
-                        topicPolicies.xcdr1,
-                        topicPolicies.xcdr2,
-                        topicPolicies.history,
-                        topicPolicies.historyDepth,
-                        topicPolicies.destinationOrder,
-                        topicPolicies.liveliness,
-                        topicPolicies.leaseDuration,
-                        topicPolicies.lifespan,
-                        topicPolicies.deadline,
-                        topicPolicies.latencyBudget,
-                        topicPolicies.transportPriority,
-                        topicPolicies.maxSamples,
-                        topicPolicies.maxInstances,
-                        topicPolicies.maxSamplesPerInstance,
-                        topicPolicies.userData,
-                        topicPolicies.serviceCleanupDelay,
-                        topicPolicies.serviceHistory,
-                        topicPolicies.serviceHistoryDepth,
-                        topicPolicies.serviceMaxSamples,
-                        topicPolicies.serviceMaxInstances,
-                        topicPolicies.serviceMaxSamplesPerInstance,
-
-                        // Participant: always the default one
-                        true,
-                        "",
-                        true
+                        qosModel
                     )
                     readerTesterDiaId.close()
                 }

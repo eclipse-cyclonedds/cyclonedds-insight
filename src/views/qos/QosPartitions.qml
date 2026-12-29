@@ -18,18 +18,34 @@ import QtQuick.Layouts
 Column {
     id: field
 
+    property string key: ""
     readonly property bool available: true
-    readonly property bool changed: partitionModel.count > 0
+    readonly property var section: parent ? parent.section : null
+    readonly property var value: section ? section.values[key] : []
+    readonly property bool changed: value.length > 0
+    // The rows stay while the user types, so that the text field keeps the focus.
+    property bool editing: false
+
+    function edit() {
+        const names = []
+        for (let i = 0; i < partitionModel.count; ++i)
+            names.push(partitionModel.get(i).partition)
+        editing = true
+        section.values[key] = names
+        editing = false
+    }
 
     function reset() {
         partitionModel.clear()
+        edit()
     }
 
-    function names() {
-        const partitions = []
-        for (let i = 0; i < partitionModel.count; ++i)
-            partitions.push(partitionModel.get(i).partition)
-        return partitions
+    onValueChanged: {
+        if (editing)
+            return
+        partitionModel.clear()
+        for (let i = 0; i < value.length; ++i)
+            partitionModel.append({"partition": value[i]})
     }
 
     width: parent ? parent.width : implicitWidth
@@ -56,17 +72,26 @@ Column {
                 placeholderText: qsTrId("placeholder.partition")
                 text: partitionRow.partition
                 selectByMouse: true
-                onTextEdited: partitionModel.setProperty(partitionRow.index, "partition", text)
+                onTextEdited: {
+                    partitionModel.setProperty(partitionRow.index, "partition", text)
+                    field.edit()
+                }
             }
             Button {
                 text: qsTrId("general.remove")
-                onClicked: partitionModel.remove(partitionRow.index)
+                onClicked: {
+                    partitionModel.remove(partitionRow.index)
+                    field.edit()
+                }
             }
         }
     }
 
     Button {
         text: qsTrId("qos.partition.add")
-        onClicked: partitionModel.append({"partition": ""})
+        onClicked: {
+            partitionModel.append({"partition": ""})
+            field.edit()
+        }
     }
 }

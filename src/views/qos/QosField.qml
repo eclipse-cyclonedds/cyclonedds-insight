@@ -15,22 +15,34 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import "qrc:/src/views"
 
-// One value of a policy, with an optional caption. The types based on it know
-// their default, so that a policy can show and undo what was changed.
+// One value of a policy, with an optional caption. The types based on it show the
+// value and call edit() when the user changes it.
 Item {
     id: field
 
+    // <policy>_<field>, see QosModel
+    property string key: ""
     property string caption: ""
     // Fields that do not apply to the current selection are hidden and do not count as changed.
     property bool available: true
-    property bool changed: false
+    // The section of the QosModel that the policy belongs to
+    readonly property var section: parent ? parent.section : null
+    readonly property var value: section ? section.values[key] : undefined
+    readonly property var defaultValue: section ? section.defaults[key] : undefined
+    readonly property bool changed: value !== defaultValue
     // True for fields that use the whole width.
     property bool stretched: false
     // True for short fields, of which two share a row where there is space.
     property bool half: false
     default property alias content: row.data
 
-    function reset() {}
+    function edit(newValue) {
+        section.values[key] = newValue
+    }
+
+    function reset() {
+        edit(defaultValue)
+    }
 
     width: !parent ? implicitWidth : half && parent.width >= 420 ? Math.floor((parent.width - 6) / 2) : parent.width
     implicitWidth: row.implicitWidth

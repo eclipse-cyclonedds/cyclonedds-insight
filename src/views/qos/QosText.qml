@@ -18,21 +18,16 @@ QosField {
     id: field
 
     property string placeholder: ""
-    readonly property string value: textField.text
 
-    function reset() {
-        textField.clear()
-    }
-
-    changed: value.length > 0
     stretched: true
 
     TextField {
-        id: textField
         Layout.fillWidth: true
         leftPadding: 10
+        text: field.value ?? ""
         placeholderText: field.placeholder
         selectByMouse: true
         Accessible.name: field.placeholder
+        onTextEdited: field.edit(text)
     }
 }

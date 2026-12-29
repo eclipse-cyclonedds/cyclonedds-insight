@@ -15,10 +15,11 @@ import "qrc:/src/views"
 
 // The policies of a reader, a writer or a topic. They are ordered by how often they are
 // used, the most common ones first. Keep this order when adding a policy.
-// The values are those that DatamodelModel.setQosSelection() expects.
 Column {
     id: policies
 
+    // Section of the QosModel
+    property var section: null
     // reader, writer or topic
     property string kind: "reader"
     readonly property bool isReader: kind === "reader"
@@ -31,62 +32,6 @@ Column {
         return result
     }
 
-    readonly property alias reliability: reliabilityChoice.value
-    readonly property alias maxBlockingTime: maxBlockingTimeField.value
-    readonly property alias durability: durabilityChoice.value
-    readonly property alias history: historyChoice.value
-    readonly property alias historyDepth: historyDepthField.value
-    readonly property alias ownership: ownershipChoice.value
-    readonly property alias ownershipStrength: ownershipStrengthField.value
-    readonly property alias destinationOrder: destinationOrderChoice.value
-    readonly property alias ignoreLocal: ignoreLocalChoice.value
-    readonly property alias deadline: deadlineField.value
-    readonly property alias latencyBudget: latencyBudgetField.value
-    readonly property alias lifespan: lifespanField.value
-    readonly property alias liveliness: livelinessChoice.value
-    readonly property alias leaseDuration: leaseDurationField.value
-    readonly property alias minimumSeparation: minimumSeparationField.value
-    readonly property alias transportPriority: transportPriorityField.value
-    readonly property bool xcdr1: representationChoice.value.includes(1)
-    readonly property bool xcdr2: representationChoice.value.includes(2)
-    readonly property alias typeConsistency: typeConsistencyChoice.value
-    readonly property alias ignoreSequenceBounds: ignoreSequenceBoundsFlag.value
-    readonly property alias ignoreStringBounds: ignoreStringBoundsFlag.value
-    readonly property alias ignoreMemberNames: ignoreMemberNamesFlag.value
-    readonly property alias preventTypeWidening: preventTypeWideningFlag.value
-    readonly property alias allowForceTypeValidation: allowForceTypeValidationFlag.value
-    readonly property alias disallowForceTypeValidation: disallowForceTypeValidationFlag.value
-    readonly property alias maxSamples: maxSamplesField.value
-    readonly property alias maxInstances: maxInstancesField.value
-    readonly property alias maxSamplesPerInstance: maxSamplesPerInstanceField.value
-    readonly property alias autodispose: autodisposeFlag.value
-    readonly property alias autopurgeNoWriterDelay: autopurgeNoWriterField.value
-    readonly property alias autopurgeDisposedDelay: autopurgeDisposedField.value
-    readonly property alias serviceCleanupDelay: serviceCleanupField.value
-    readonly property alias serviceHistory: serviceHistoryChoice.value
-    readonly property alias serviceHistoryDepth: serviceDepthField.value
-    readonly property alias serviceMaxSamples: serviceMaxSamplesField.value
-    readonly property alias serviceMaxInstances: serviceMaxInstancesField.value
-    readonly property alias serviceMaxSamplesPerInstance: serviceMaxSamplesPerInstanceField.value
-    // User data of an endpoint or topic data
-    readonly property alias userData: userDataField.value
-    readonly property alias entityName: entityNameField.value
-    readonly property alias propertyKey: propertyKeyField.value
-    readonly property alias propertyValue: propertyValueField.value
-    readonly property alias propertyPropagate: propertyPropagateFlag.value
-    readonly property alias binaryPropertyKey: binaryPropertyKeyField.value
-    readonly property alias binaryPropertyValue: binaryPropertyValueField.value
-    readonly property alias binaryPropertyPropagate: binaryPropertyPropagateFlag.value
-
-    function reset() {
-        for (let i = 0; i < children.length; ++i)
-            children[i].reset()
-    }
-
-    function names(values) {
-        return values.map(value => ({text: value, value: value}))
-    }
-
     width: parent ? parent.width : implicitWidth
     spacing: 2
 
@@ -94,55 +39,39 @@ Column {
         name: qsTrId("qos.reliability")
         QosChoice {
             id: reliabilityChoice
+            key: "Reliability_kind"
             objectName: "qosReliability"
-            options: [
-                {text: "BestEffort", value: "DDS_RELIABILITY_BEST_EFFORT"},
-                {text: "Reliable", value: "DDS_RELIABILITY_RELIABLE"}
-            ]
+            options: ["BestEffort", "Reliable"]
         }
         QosDuration {
-            id: maxBlockingTimeField
-            available: reliabilityChoice.value === "DDS_RELIABILITY_RELIABLE"
+            key: "Reliability_max_blocking_time"
+            available: reliabilityChoice.value === "Reliable"
             caption: "max_blocking_time"
             unit: "ms"
-            defaultValue: 100
         }
     }
 
     QosPolicy {
         name: qsTrId("qos.durability")
         QosChoice {
-            id: durabilityChoice
-            options: [
-                {text: "Volatile", value: "DDS_DURABILITY_VOLATILE"},
-                {text: "TransientLocal", value: "DDS_DURABILITY_TRANSIENT_LOCAL"},
-                {text: "Transient", value: "DDS_DURABILITY_TRANSIENT"},
-                {text: "Persistent", value: "DDS_DURABILITY_PERSISTENT"}
-            ]
+            key: "Durability_kind"
+            options: ["Volatile", "TransientLocal", "Transient", "Persistent"]
         }
     }
 
     QosPolicy {
         name: qsTrId("qos.ownership")
         QosChoice {
-            id: ownershipChoice
-            options: [
-                {text: "Shared", value: "DDS_OWNERSHIP_SHARED"},
-                {text: "Exclusive", value: "DDS_OWNERSHIP_EXCLUSIVE"}
-            ]
+            key: "Ownership_kind"
+            options: ["Shared", "Exclusive"]
         }
     }
 
     QosPolicy {
         name: qsTrId("qos.data.representation")
         QosChoice {
-            id: representationChoice
-            options: [
-                {text: qsTrId("general.default"), value: []},
-                {text: "XCDR1", value: [1]},
-                {text: "XCDR2", value: [2]},
-                {text: "XCDR1 + XCDR2", value: [1, 2]}
-            ]
+            key: "DataRepresentation_kind"
+            options: ["Default", "XCDR1", "XCDR2", "XCDR1 + XCDR2"]
         }
     }
 
@@ -151,38 +80,31 @@ Column {
         name: qsTrId("qos.type.consistency")
         QosChoice {
             id: typeConsistencyChoice
-            options: policies.names(["AllowTypeCoercion", "DisallowTypeCoercion"])
+            key: "TypeConsistency_kind"
+            options: ["AllowTypeCoercion", "DisallowTypeCoercion"]
         }
         QosFlag {
-            id: ignoreSequenceBoundsFlag
+            key: "TypeConsistency_ignore_sequence_bounds"
             available: typeConsistencyChoice.value === "AllowTypeCoercion"
             text: qsTrId("ignore_sequence_bounds")
-            defaultValue: true
         }
         QosFlag {
-            id: ignoreStringBoundsFlag
+            key: "TypeConsistency_ignore_string_bounds"
             available: typeConsistencyChoice.value === "AllowTypeCoercion"
             text: qsTrId("ignore_string_bounds")
-            defaultValue: true
         }
         QosFlag {
-            id: ignoreMemberNamesFlag
+            key: "TypeConsistency_ignore_member_names"
             available: typeConsistencyChoice.value === "AllowTypeCoercion"
             text: qsTrId("ignore_member_names")
         }
         QosFlag {
-            id: preventTypeWideningFlag
+            key: "TypeConsistency_prevent_type_widening"
             available: typeConsistencyChoice.value === "AllowTypeCoercion"
             text: qsTrId("prevent_type_widening")
         }
         QosFlag {
-            id: allowForceTypeValidationFlag
-            available: typeConsistencyChoice.value === "AllowTypeCoercion"
-            text: qsTrId("force_type_validation")
-        }
-        QosFlag {
-            id: disallowForceTypeValidationFlag
-            available: typeConsistencyChoice.value === "DisallowTypeCoercion"
+            key: "TypeConsistency_force_type_validation"
             text: qsTrId("force_type_validation")
         }
     }
@@ -191,36 +113,35 @@ Column {
         name: qsTrId("qos.history")
         QosChoice {
             id: historyChoice
-            options: policies.names(["KeepLast", "KeepAll"])
+            key: "History_kind"
+            options: ["KeepLast", "KeepAll"]
         }
         QosNumber {
-            id: historyDepthField
+            key: "History_depth"
             available: historyChoice.value === "KeepLast"
             caption: "depth"
             minimum: 1
-            defaultValue: 1
         }
     }
 
     QosPolicy {
         name: qsTrId("qos.destination.order")
         QosChoice {
-            id: destinationOrderChoice
-            options: policies.names(["ByReceptionTimestamp", "BySourceTimestamp"])
+            key: "DestinationOrder_kind"
+            options: ["ByReceptionTimestamp", "BySourceTimestamp"]
         }
     }
 
     QosPolicy {
         name: qsTrId("qos.liveliness")
         QosChoice {
-            id: livelinessChoice
-            options: policies.names(["Automatic", "ManualByParticipant", "ManualByTopic"])
+            key: "Liveliness_kind"
+            options: ["Automatic", "ManualByParticipant", "ManualByTopic"]
         }
         QosDuration {
-            id: leaseDurationField
+            key: "Liveliness_lease_duration"
             caption: "lease_duration"
-            defaultValue: 1
-            defaultInfinite: true
+            suggestion: 1
         }
     }
 
@@ -228,25 +149,24 @@ Column {
         available: !policies.isReader
         name: qsTrId("qos.lifespan")
         QosDuration {
-            id: lifespanField
-            defaultValue: 2
-            defaultInfinite: true
+            key: "Lifespan_lifespan"
+            suggestion: 2
         }
     }
 
     QosPolicy {
         name: qsTrId("qos.deadline")
         QosDuration {
-            id: deadlineField
-            defaultValue: 2
-            defaultInfinite: true
+            key: "Deadline_deadline"
+            suggestion: 2
         }
     }
 
     QosPolicy {
         name: qsTrId("qos.latency.budget")
         QosDuration {
-            id: latencyBudgetField
+            key: "LatencyBudget_budget"
+            objectName: "qosLatencyBudget"
         }
     }
 
@@ -254,7 +174,7 @@ Column {
         available: policies.isWriter
         name: qsTrId("qos.ownership.strength")
         QosNumber {
-            id: ownershipStrengthField
+            key: "OwnershipStrength_strength"
         }
     }
 
@@ -262,9 +182,8 @@ Column {
         available: policies.isWriter
         name: qsTrId("qos.writer.lifecycle")
         QosFlag {
-            id: autodisposeFlag
+            key: "WriterDataLifecycle_autodispose"
             text: qsTrId("autodispose")
-            defaultValue: true
         }
     }
 
@@ -272,54 +191,49 @@ Column {
         available: policies.isReader
         name: qsTrId("qos.reader.lifecycle")
         QosDuration {
-            id: autopurgeNoWriterField
+            key: "ReaderDataLifecycle_autopurge_nowriter_samples_delay"
             caption: "autopurge_nowriter_samples_delay"
-            defaultValue: 1
-            defaultInfinite: true
+            suggestion: 1
         }
         QosDuration {
-            id: autopurgeDisposedField
+            key: "ReaderDataLifecycle_autopurge_disposed_samples_delay"
             caption: "autopurge_disposed_samples_delay"
-            defaultValue: 1
-            defaultInfinite: true
+            suggestion: 1
         }
     }
 
     QosPolicy {
         name: qsTrId("qos.transport.priority")
         QosNumber {
-            id: transportPriorityField
+            key: "TransportPriority_priority"
         }
     }
 
     QosPolicy {
         name: qsTrId("qos.resource.limits")
         QosNumber {
-            id: maxSamplesField
+            key: "ResourceLimits_max_samples"
             caption: "max_samples"
             minimum: -1
-            defaultValue: -1
         }
         QosNumber {
-            id: maxInstancesField
+            key: "ResourceLimits_max_instances"
             caption: "max_instances"
             minimum: -1
-            defaultValue: -1
         }
         QosNumber {
-            id: maxSamplesPerInstanceField
+            key: "ResourceLimits_max_samples_per_instance"
             caption: "max_samples_per_instance"
             minimum: -1
-            defaultValue: -1
         }
     }
 
     QosPolicy {
         available: policies.isReader
         name: qsTrId("qos.time.filter")
-        QosNumber {
-            id: minimumSeparationField
-            unit: "s"
+        QosDuration {
+            key: "TimeBasedFilter_filter_time"
+            canBeInfinite: false
         }
     }
 
@@ -327,8 +241,8 @@ Column {
         available: !policies.isTopic
         name: qsTrId("qos.ignore.local")
         QosChoice {
-            id: ignoreLocalChoice
-            options: policies.names(["Nothing", "Participant", "Process"])
+            key: "IgnoreLocal_kind"
+            options: ["Nothing", "Participant", "Process"]
         }
     }
 
@@ -336,46 +250,43 @@ Column {
         available: !policies.isReader
         name: qsTrId("qos.durability.service")
         QosDuration {
-            id: serviceCleanupField
+            key: "DurabilityService_cleanup_delay"
             caption: "cleanup_delay"
             unit: "min"
         }
         QosChoice {
             id: serviceHistoryChoice
+            key: "DurabilityService_kind"
             caption: qsTrId("qos.history")
-            options: policies.names(["KeepLast", "KeepAll"])
+            options: ["KeepLast", "KeepAll"]
         }
         QosNumber {
-            id: serviceDepthField
+            key: "DurabilityService_depth"
             available: serviceHistoryChoice.value === "KeepLast"
             caption: "depth"
             minimum: 1
-            defaultValue: 1
         }
         QosNumber {
-            id: serviceMaxSamplesField
+            key: "DurabilityService_max_samples"
             caption: "max_samples"
             minimum: -1
-            defaultValue: -1
         }
         QosNumber {
-            id: serviceMaxInstancesField
+            key: "DurabilityService_max_instances"
             caption: "max_instances"
             minimum: -1
-            defaultValue: -1
         }
         QosNumber {
-            id: serviceMaxSamplesPerInstanceField
+            key: "DurabilityService_max_samples_per_instance"
             caption: "max_samples_per_instance"
             minimum: -1
-            defaultValue: -1
         }
     }
 
     QosPolicy {
         name: policies.isTopic ? qsTrId("qos.topic.data") : qsTrId("qos.user.data")
         QosText {
-            id: userDataField
+            key: policies.isTopic ? "Topicdata_data" : "Userdata_data"
             placeholder: policies.isTopic ? qsTrId("placeholder.topicdata") : qsTrId("placeholder.userdata")
         }
     }
@@ -384,7 +295,7 @@ Column {
         available: !policies.isTopic
         name: qsTrId("qos.entity.name")
         QosText {
-            id: entityNameField
+            key: "EntityName_name"
             placeholder: qsTrId("placeholder.entity.name")
         }
     }
@@ -393,15 +304,15 @@ Column {
         available: !policies.isTopic
         name: qsTrId("qos.property")
         QosText {
-            id: propertyKeyField
+            key: "Property_key"
             placeholder: qsTrId("placeholder.key")
         }
         QosText {
-            id: propertyValueField
+            key: "Property_value"
             placeholder: qsTrId("placeholder.value")
         }
         QosFlag {
-            id: propertyPropagateFlag
+            key: "Property_propagate"
             text: qsTrId("qos.propagate")
         }
     }
@@ -410,15 +321,15 @@ Column {
         available: !policies.isTopic
         name: qsTrId("qos.binary.property")
         QosText {
-            id: binaryPropertyKeyField
+            key: "BinaryProperty_key"
             placeholder: qsTrId("placeholder.key")
         }
         QosText {
-            id: binaryPropertyValueField
+            key: "BinaryProperty_value"
             placeholder: qsTrId("placeholder.value")
         }
         QosFlag {
-            id: binaryPropertyPropagateFlag
+            key: "BinaryProperty_propagate"
             text: qsTrId("qos.propagate")
         }
     }
