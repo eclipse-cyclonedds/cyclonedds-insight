@@ -61,7 +61,37 @@ Popup {
     property string qosProviderFilePath: ""
     property var qosProviderKeys: []
 
+    // Offers the QoS of the endpoints of the topic, call it after setTypes(). With the key of
+    // an endpoint, the dialog starts with the QoS of this endpoint.
+    function setQosSources(writerModel, readerModel, key) {
+        qosModel.setSources(writerModel, readerModel, key, entityType)
+        if (key.length > 0) {
+            qosSourceIndex = 0
+            qosPolicyIndex = 0
+            qosModel.copyFrom(0)
+        }
+    }
+
+    function describeSource(source) {
+        const parts = [
+            source.isWriter ? qsTrId("entity.writer") : qsTrId("entity.reader"),
+            source.process.length > 0 ? source.process : qsTrId("entity.process.unknown")
+        ]
+        if (source.pid.length > 0)
+            parts.push(qsTrId("entity.pid.value").arg(source.pid))
+        // The host only matters if there are several.
+        if (qosModel.sources.some(other => other.host !== source.host))
+            parts.push(source.host)
+        if (source.differences.length > 0)
+            parts.push(source.differences)
+        if (source.summary.length > 0)
+            parts.push(source.summary)
+        const text = parts.join(" · ")
+        return source.others > 0 ? qsTrId("qos.source.same").arg(text).arg(source.others) : text
+    }
+
     function setType(topicType, entityType) {
+        qosModel.clearSources()
         topicTypeNameList = []
         topicName = topicType.replace(/::/g, "_");
         readerTesterDiaId.topicType = topicType
@@ -71,9 +101,13 @@ Popup {
     }
 
     function setTypes(domain, name, typeList, entityType) {
+        qosModel.clearSources()
         readerTesterDiaId.domainId = domain
         readerTesterDiaId.topicName = name
         readerTesterDiaId.topicTypeNameList = typeList
+        // The box keeps its selection if the list is the same as before.
+        typeComboBox.currentIndex = typeList.length > 0 ? 0 : -1
+        readerTesterDiaId.topicType = typeList[0] ?? ""
         readerTesterDiaId.entityType = entityType
         domainIdTextField.text = domain
 
@@ -179,6 +213,7 @@ Popup {
                     }
                     ComboBox {
                         id: typeComboBox
+                        objectName: "typeComboBox"
                         Layout.row: 1
                         Layout.column: 1
                         Layout.fillWidth: true
@@ -236,6 +271,69 @@ Popup {
                     ]
                     currentIndex: readerTesterDiaId.qosSourceIndex
                     onActivated: index => readerTesterDiaId.qosSourceIndex = index
+                }
+            }
+
+            Card {
+                visible: qosModel.sources.length > 0 && readerTesterDiaId.qosSourceIndex === 0
+                width: parent.width
+                implicitHeight: sourceContent.implicitHeight + 20
+                border.color: readerTesterDiaId.borderColor
+
+                ColumnLayout {
+                    id: sourceContent
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 10
+                    spacing: 7
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 12
+
+                        Label {
+                            text: qsTrId("qos.source")
+                            color: readerTesterDiaId.secondaryTextColor
+                        }
+                        ComboBox {
+                            id: qosSourceBox
+                            objectName: "qosSourceBox"
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            model: [qsTrId("general.default")].concat(
+                                       qosModel.sources.map(readerTesterDiaId.describeSource))
+                            Accessible.name: qsTrId("qos.source")
+                            // A new model selects the first entry.
+                            onModelChanged: showSource()
+                            Component.onCompleted: showSource()
+                            onActivated: index => qosModel.copyFrom(index - 1)
+
+                            function showSource() {
+                                currentIndex = qosModel.sourceIndex + 1
+                            }
+
+                            Connections {
+                                target: qosModel
+                                function onSourceChanged() { qosSourceBox.showSource() }
+                            }
+                        }
+                    }
+
+                    Label {
+                        objectName: "qosSourceLabel"
+                        readonly property var source: qosModel.source
+                        readonly property bool copied: source.key !== undefined
+                        visible: copied
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        color: readerTesterDiaId.secondaryTextColor
+                        text: copied
+                              ? qsTrId("qos.copied.from").arg(
+                                    (source.isWriter ? qsTrId("entity.writer.value")
+                                                     : qsTrId("entity.reader.value")).arg(source.key))
+                              : ""
+                    }
                 }
             }
 
@@ -494,7 +592,8 @@ Popup {
 
             HeaderButton {
                 objectName: "qosResetButton"
-                visible: readerTesterDiaId.qosSourceIndex === 0 && readerTesterDiaId.changed
+                visible: readerTesterDiaId.qosSourceIndex === 0
+                         && (readerTesterDiaId.changed || qosModel.source.key !== undefined)
                 symbol: "reset"
                 text: qsTrId("qos.reset.all")
                 onClicked: qosModel.reset()

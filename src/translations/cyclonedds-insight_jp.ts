@@ -779,11 +779,20 @@
     <message id="qos.create.writer">
         <translation>Writer を作成</translation>
     </message>
+    <message id="qos.copied.from">
+        <translation>%1 から QoS をコピーしました。通知されないポリシーは既定値です。トピックのポリシーはコピーされません。</translation>
+    </message>
     <message id="qos.reset">
         <translation>既定値に戻す</translation>
     </message>
     <message id="qos.reset.all">
         <translation>すべて戻す</translation>
+    </message>
+    <message id="qos.source">
+        <translation>QoS の取得元</translation>
+    </message>
+    <message id="qos.source.same">
+        <translation>%1（同じ QoS がほかに %2 件）</translation>
     </message>
     <message id="qos.unlimited">
         <translation>無制限</translation>

@@ -20,10 +20,17 @@ mark all matching readers and writers. Point at the info button to preview all i
 settings, or click the reader or writer to open it in a window.
 
 Right-click a reader or writer to create a reader or writer for the selected
-topic. The creation dialog uses the topic's discovered types. For endpoints added
+topic. The creation dialog uses the topic's discovered types. It starts with the
+QoS of the endpoint, including its partitions. Policies that the endpoint does not announce have
+their default value, and **Reset all** returns to the defaults. For endpoints added
 through Listener or Tester, the menu also offers **Delete endpoint**. Deleting an
 endpoint here also removes it from Listener or Tester, including writer sequence
 references. Endpoints from the Shapes demo or other applications cannot be deleted.
+
+If you open the creation dialog for a topic instead, it starts with the default QoS. Select one
+of the topic's endpoints under **Use QoS of** to use its QoS, or **Default** to return to the
+default values. The policies on the **Topic** tab stay as they are. Endpoints with the same QoS
+share one entry.
 
 The creation dialog lists the QoS policies with the most used ones first. Policies that
 differ from their default are highlighted. The arrow next to a policy resets it, **Reset all**

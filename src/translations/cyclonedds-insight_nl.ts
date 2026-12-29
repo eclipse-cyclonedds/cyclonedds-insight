@@ -779,11 +779,20 @@
     <message id="qos.create.writer">
         <translation>Writer maken</translation>
     </message>
+    <message id="qos.copied.from">
+        <translation>QoS overgenomen van %1. Policies die niet bekend worden gemaakt, hebben hun standaardwaarde. De policies van het topic worden niet overgenomen.</translation>
+    </message>
     <message id="qos.reset">
         <translation>Terugzetten naar standaard</translation>
     </message>
     <message id="qos.reset.all">
         <translation>Alles terugzetten</translation>
+    </message>
+    <message id="qos.source">
+        <translation>QoS gebruiken van</translation>
+    </message>
+    <message id="qos.source.same">
+        <translation>%1 (+%2 met dezelfde QoS)</translation>
     </message>
     <message id="qos.unlimited">
         <translation>onbeperkt</translation>

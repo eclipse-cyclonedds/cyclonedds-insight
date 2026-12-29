@@ -57,7 +57,10 @@ Item {
         Label {
             visible: field.caption.length > 0
             text: field.caption
+            // Gives way to the field where space is short
+            Layout.fillWidth: true
             Layout.preferredWidth: 225
+            Layout.maximumWidth: 225
             Layout.minimumWidth: 60
             elide: Text.ElideRight
             color: Constants.dialogSecondaryTextColor

@@ -18,6 +18,7 @@ import runpy
 import sys
 import traceback
 from pathlib import Path
+from types import SimpleNamespace
 
 SRC = Path(__file__).resolve().parent.parent / "src"
 resources, work, report = sys.argv[1:4]
@@ -28,9 +29,12 @@ sys.path[0:1] = [resources, str(SRC)]
 from PySide6 import QtQml
 from PySide6.QtCore import QDirIterator, QEventLoop, QMetaObject, QObject, QSettings, Slot, QStandardPaths, QTimer, QtMsgType, QUrl, Q_ARG
 from PySide6.QtWidgets import QApplication
-from cyclonedds.core import Policy
+from cyclonedds.core import Policy, Qos
+from cyclonedds.util import duration
 
 import utils.logger_config as logger_config
+from dds_access.datatypes.entity_type import EntityType
+from dds_access.dds_data import DataEndpoint
 from models.statistics_model import VALUE_UNITS, StatisticsModel
 
 # Neither read nor change the settings and files of the user.
@@ -165,6 +169,53 @@ def submit_qos(window):
     call(dialog.findChild(QObject, "qosModel"), "reset")
     expect("changed after the reset", dialog.property("changed"), False)
     expect("the shown reliability after the reset", reliability.property("currentText"), "BestEffort")
+
+    # A copied QoS is shown, is submitted and does not stay for the next endpoint.
+    writers, readers = QObject(), QObject()
+    readers.endpoints = {}
+    deadline = Policy.Deadline(1_500_000)
+    writers.endpoints = {"key": DataEndpoint(SimpleNamespace(key="key", qos=Qos(deadline)), EntityType.WRITER)}
+    call(dialog, "setQosSources", writers, readers, "")
+    source_box = child_item(dialog.property("contentItem"), "qosSourceBox")
+
+    def select_source(index):
+        source_box.setProperty("currentIndex", index)
+        QMetaObject.invokeMethod(source_box, "activated", Q_ARG(int, index))
+        wait(150)
+
+    expect("changed before a source is selected", dialog.property("changed"), False)
+    expect("the source before one is selected", source_box.property("currentIndex"), 0)
+    select_source(1)
+    expect("the source", "key" in child_item(dialog.property("contentItem"), "qosSourceLabel").property("text"), True)
+    submit()
+    expect("the copied deadline", recorder.endpoint_qos[Policy.Deadline], deadline)
+    field = child_item(dialog.property("contentItem"), "qosDeadline")
+    number, unit = child_item(field, "qosSpinBox"), child_item(field, "qosUnitBox")
+    expect("the copied number", (number.property("value"), unit.property("currentText")), (1500, "µs"))
+    QMetaObject.invokeMethod(unit, "activated", Q_ARG(int, 0))
+    number.setProperty("value", 5)
+    submit()
+    expect("the deadline in seconds", recorder.endpoint_qos[Policy.Deadline], Policy.Deadline(5 * 10**9))
+    call(dialog.findChild(QObject, "qosModel"), "reset")
+    expect("the source after the reset", source_box.property("currentIndex"), 0)
+    expect("the number after the reset", (number.property("value"), unit.property("currentText")), (2, "s"))
+    select_source(1)
+    select_source(0)
+    submit()
+    expect("the default deadline", recorder.endpoint_qos[Policy.Deadline], Policy.Deadline(duration(infinite=True)))
+    call(dialog, "setQosSources", writers, readers, "key")
+    submit()
+    expect("the deadline of the clicked endpoint", recorder.endpoint_qos[Policy.Deadline], deadline)
+    expect("the source of the clicked endpoint", source_box.property("currentIndex"), 1)
+    # The dialog starts with the first type, also if the user selected another one last time.
+    type_box = child_item(dialog.property("contentItem"), "typeComboBox")
+    for _ in range(2):
+        call(dialog, "setTypes", 0, "topic", ["A", "B"], 4)
+        expect("the type", (type_box.property("currentText"), dialog.property("topicType")), ("A", "A"))
+        type_box.setProperty("currentIndex", 1)
+        expect("the selected type", dialog.property("topicType"), "B")
+    call(dialog, "setType", "Module::Type", 4)
+    expect("changed for the next endpoint", dialog.property("changed"), False)
     dialog.setProperty("model", model)
 
 

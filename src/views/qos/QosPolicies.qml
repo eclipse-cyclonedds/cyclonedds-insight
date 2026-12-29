@@ -48,6 +48,7 @@ Column {
             available: reliabilityChoice.value === "Reliable"
             caption: "max_blocking_time"
             unit: "ms"
+            suggestion: 100
         }
     }
 
@@ -158,6 +159,7 @@ Column {
         name: qsTrId("qos.deadline")
         QosDuration {
             key: "Deadline_deadline"
+            objectName: "qosDeadline"
             suggestion: 2
         }
     }
@@ -175,6 +177,7 @@ Column {
         name: qsTrId("qos.ownership.strength")
         QosNumber {
             key: "OwnershipStrength_strength"
+            minimum: -2147483648
         }
     }
 
@@ -206,6 +209,7 @@ Column {
         name: qsTrId("qos.transport.priority")
         QosNumber {
             key: "TransportPriority_priority"
+            minimum: -2147483648
         }
     }
 
