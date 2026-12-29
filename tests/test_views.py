@@ -58,7 +58,10 @@ class ViewsTest(unittest.TestCase):
             target = Path(folder)
             build_resources(target)
             report = target / "report.json"
-            environment = dict(os.environ, HOME=folder, CYCLONEDDS_URI=LOOPBACK, QT_QPA_PLATFORM="offscreen")
+            # macOS takes the home folder from CFFIXED_USER_HOME. With only HOME set, Qt would use the
+            # data of the user in spite of its test mode.
+            environment = dict(os.environ, HOME=folder, CFFIXED_USER_HOME=folder,
+                               CYCLONEDDS_URI=LOOPBACK, QT_QPA_PLATFORM="offscreen")
             process = subprocess.run(
                 [sys.executable, str(ROOT / "tests" / "open_views.py"), folder, folder, str(report)],
                 env=environment, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
