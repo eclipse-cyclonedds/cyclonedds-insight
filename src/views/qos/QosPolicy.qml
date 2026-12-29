@@ -24,6 +24,7 @@ Rectangle {
     // False for policies that the kind of endpoint does not have.
     property bool available: true
     default property alias fields: fieldColumn.data
+    readonly property var section: parent ? parent.section : null
     readonly property bool changed: {
         let result = false
         for (let i = 0; i < fieldColumn.children.length; ++i) {
@@ -77,6 +78,7 @@ Rectangle {
 
     Flow {
         id: fieldColumn
+        readonly property var section: policy.section
         x: policy.stacked ? 12 : 170
         y: policy.stacked ? nameLabel.y + nameLabel.height + 4 : 6
         width: policy.width - x - 40

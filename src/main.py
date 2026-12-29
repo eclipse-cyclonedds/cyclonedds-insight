@@ -50,6 +50,7 @@ from models.overview_model.tree_filter_proxy_model import TreeFilterProxyModel
 from models.overview_model.tree_model import TreeModel
 from models.overview_model.tree_node import TreeNode
 from models.endpoint_model import EndpointModel
+from models.qos_model import QosModel
 from models.endpoint_compare_model import EndpointCompareModel
 from models.datamodel_model.datamodel_model import DatamodelModel
 from models.datamodel_model.datamodel_proxy_model import DatamodelProxyModel
@@ -233,6 +234,7 @@ if __name__ == "__main__":
     engine.rootContext().setContextProperty("IS_MOBILE", IS_MOBILE)
 
     qmlRegisterType(SampleTreeModel, "org.eclipse.cyclonedds.insight", 1, 0, "SampleTreeModel")
+    qmlRegisterType(QosModel, "org.eclipse.cyclonedds.insight", 1, 0, "QosModel")
     qmlRegisterType(EndpointModel, "org.eclipse.cyclonedds.insight", 1, 0, "EndpointModel")
     qmlRegisterType(StatisticsModel, "org.eclipse.cyclonedds.insight", 1, 0, "StatisticsModel")
     qmlRegisterType(StatisticsUnitModel, "org.eclipse.cyclonedds.insight", 1, 0, "StatisticsUnitModel")

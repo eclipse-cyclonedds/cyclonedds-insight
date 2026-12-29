@@ -17,19 +17,12 @@ QosField {
     id: field
 
     property string text: ""
-    property bool defaultValue: false
-    readonly property bool value: checkBox.checked
 
-    function reset() {
-        checkBox.checked = defaultValue
-    }
-
-    changed: value !== defaultValue
     half: true
 
     CheckBox {
-        id: checkBox
-        checked: field.defaultValue
+        checked: field.value === true
         text: field.text
+        onToggled: field.edit(checked)
     }
 }
