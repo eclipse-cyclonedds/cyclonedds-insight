@@ -303,34 +303,17 @@ Column {
     QosPolicy {
         available: !policies.isTopic
         name: qsTrId("qos.property")
-        QosText {
-            key: "Property_key"
-            placeholder: qsTrId("placeholder.key")
-        }
-        QosText {
-            key: "Property_value"
-            placeholder: qsTrId("placeholder.value")
-        }
-        QosFlag {
-            key: "Property_propagate"
-            text: qsTrId("qos.propagate")
+        QosProperties {
+            key: "Property_entries"
+            objectName: "qosProperties"
         }
     }
 
     QosPolicy {
         available: !policies.isTopic
         name: qsTrId("qos.binary.property")
-        QosText {
-            key: "BinaryProperty_key"
-            placeholder: qsTrId("placeholder.key")
-        }
-        QosText {
-            key: "BinaryProperty_value"
-            placeholder: qsTrId("placeholder.value")
-        }
-        QosFlag {
-            key: "BinaryProperty_propagate"
-            text: qsTrId("qos.propagate")
+        QosProperties {
+            key: "BinaryProperty_entries"
         }
     }
 }

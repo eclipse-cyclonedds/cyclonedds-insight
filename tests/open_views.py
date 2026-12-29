@@ -154,6 +154,14 @@ def submit_qos(window):
     latency.setProperty("value", 25)
     submit()
     expect("the typed latency", recorder.endpoint_qos[Policy.LatencyBudget], Policy.LatencyBudget(25 * 10**9))
+    properties = child_item(dialog.property("contentItem"), "qosProperties")
+    for row, name in enumerate(("a", "b")):
+        call(child_item(properties, "qosAddButton"), "clicked")
+        call(properties, "change", row, "propertyKey", name)
+        call(properties, "change", row, "propertyValue", "value")
+    submit()
+    for name in ("a", "b"):
+        expect("the property", recorder.endpoint_qos[Policy.Property(name, "")], Policy.Property(name, "value"))
     call(dialog.findChild(QObject, "qosModel"), "reset")
     expect("changed after the reset", dialog.property("changed"), False)
     expect("the shown reliability after the reset", reliability.property("currentText"), "BestEffort")

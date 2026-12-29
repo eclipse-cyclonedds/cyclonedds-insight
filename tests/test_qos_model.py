@@ -54,16 +54,20 @@ def test_defaults(model):
     ({"DurabilityService_kind": "KeepAll", "DurabilityService_max_samples": 5},
      Policy.DurabilityService(0, Policy.History.KeepAll, 5, -1, -1)),
     ({"Userdata_data": "\u00e4"}, Policy.Userdata("\u00e4".encode("utf-8"))),
-    ({"BinaryProperty_key": "a", "BinaryProperty_value": "b"}, Policy.BinaryProperty("a", b"b", False)),
+    ({"BinaryProperty_entries": [{"key": "a", "value": "b", "propagate": True}]}, Policy.BinaryProperty("a", b"b", True)),
 ])
 def test_values_become_policies(model, values, policy):
     set_values(model.endpoint, **values)
     assert policy in model.endpoint.toQos().policies
 
 
-def test_property_needs_key_and_value(model):
-    set_values(model.endpoint, Property_key="a")
-    assert not any(policy.__scope__.startswith("Property") for policy in model.endpoint.toQos())
+def test_several_properties(model):
+    entries = [("a", "1"), ("b", "2"), ("a", "3"), ("c", ""), ("", "4")]
+    set_values(model.endpoint, Property_entries=[
+        {"key": key, "value": value, "propagate": False} for key, value in entries])
+    properties = [policy for policy in model.endpoint.toQos() if policy.__scope__.startswith("Property")]
+    # The last one with the same key counts, and a property needs a key and a value.
+    assert properties == [Policy.Property("a", "3", False), Policy.Property("b", "2", False)]
 
 
 def test_sections_are_independent_and_reset_together(model):

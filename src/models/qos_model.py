@@ -51,9 +51,13 @@ ENDPOINT_DEFAULTS = _COMMON_DEFAULTS | {
     "IgnoreLocal": {"kind": "Nothing"},
     "Userdata": {"data": ""},
     "EntityName": {"name": ""},
-    "Property": {"key": "", "value": "", "propagate": False},
-    "BinaryProperty": {"key": "", "value": "", "propagate": False},
+    "Property": {"entries": []},
+    "BinaryProperty": {"entries": []},
 }
+
+# An endpoint can have several of these, each with its own key. The entries have the fields
+# key, value and propagate.
+REPEATED_POLICIES = {"Property", "BinaryProperty"}
 
 # The QoS of the publisher or subscriber
 GROUP_DEFAULTS = {
@@ -129,9 +133,15 @@ class QosSection(QObject):
             result[field] = value.toVariant() if isinstance(value, QJSValue) else value
         return result
 
+    def policyEntries(self, policy: str) -> list:
+        """Returns the values of each policy with this name, which are several for properties."""
+        values = self.policyValues(policy)
+        return values["entries"] if policy in REPEATED_POLICIES else [values]
+
     def toQos(self) -> Qos:
-        policies = (create_policy(policy, self.policyValues(policy)) for policy in self._policies)
-        return Qos(*(policy for policy in policies if policy is not None))
+        policies = (create_policy(name, values) for name in self._policies for values in self.policyEntries(name))
+        # Of several properties with the same key, the last one counts.
+        return Qos(*{policy.__scope__: policy for policy in policies if policy is not None}.values())
 
 
 class QosModel(QObject):

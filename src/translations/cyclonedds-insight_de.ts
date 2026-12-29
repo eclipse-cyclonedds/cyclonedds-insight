@@ -899,6 +899,9 @@
     <message id="qos.reader.lifecycle">
         <translation>ReaderDataLifecycle</translation>
     </message>
+    <message id="qos.property.add">
+        <translation>Property hinzufügen</translation>
+    </message>
     <message id="qos.reliability">
         <translation>Reliability</translation>
     </message>
