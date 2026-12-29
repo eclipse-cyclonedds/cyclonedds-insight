@@ -15,83 +15,33 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 // List of partition names
-Column {
+QosList {
     id: field
 
-    property string key: ""
-    readonly property bool available: true
-    readonly property var section: parent ? parent.section : null
-    readonly property var value: section ? section.values[key] : []
-    readonly property bool changed: value.length > 0
-    // The rows stay while the user types, so that the text field keeps the focus.
-    property bool editing: false
+    function toRow(value) { return {partition: value} }
+    function toValue(row) { return row.partition }
 
-    function edit() {
-        const names = []
-        for (let i = 0; i < partitionModel.count; ++i)
-            names.push(partitionModel.get(i).partition)
-        editing = true
-        section.values[key] = names
-        editing = false
-    }
+    addText: qsTrId("qos.partition.add")
 
-    function reset() {
-        partitionModel.clear()
-        edit()
-    }
+    delegate: RowLayout {
+        id: row
+        required property int index
+        required property string partition
 
-    onValueChanged: {
-        if (editing)
-            return
-        partitionModel.clear()
-        for (let i = 0; i < value.length; ++i)
-            partitionModel.append({"partition": value[i]})
-    }
+        width: field.width
+        spacing: 8
 
-    width: parent ? parent.width : implicitWidth
-    spacing: 6
-
-    ListModel {
-        id: partitionModel
-    }
-
-    Repeater {
-        model: partitionModel
-
-        RowLayout {
-            id: partitionRow
-            required property int index
-            required property string partition
-
-            width: field.width
-            spacing: 8
-
-            TextField {
-                Layout.fillWidth: true
-                leftPadding: 10
-                placeholderText: qsTrId("placeholder.partition")
-                text: partitionRow.partition
-                selectByMouse: true
-                onTextEdited: {
-                    partitionModel.setProperty(partitionRow.index, "partition", text)
-                    field.edit()
-                }
-            }
-            Button {
-                text: qsTrId("general.remove")
-                onClicked: {
-                    partitionModel.remove(partitionRow.index)
-                    field.edit()
-                }
-            }
+        TextField {
+            Layout.fillWidth: true
+            leftPadding: 10
+            placeholderText: qsTrId("placeholder.partition")
+            text: row.partition
+            selectByMouse: true
+            onTextEdited: field.change(row.index, "partition", text)
         }
-    }
-
-    Button {
-        text: qsTrId("qos.partition.add")
-        onClicked: {
-            partitionModel.append({"partition": ""})
-            field.edit()
+        Button {
+            text: qsTrId("general.remove")
+            onClicked: field.remove(row.index)
         }
     }
 }
