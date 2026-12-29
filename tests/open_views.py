@@ -29,6 +29,7 @@ from PySide6.QtCore import QDirIterator, QEventLoop, QMetaObject, QSettings, QSt
 from PySide6.QtWidgets import QApplication
 
 import utils.logger_config as logger_config
+from models.statistics_model import VALUE_UNITS, StatisticsModel
 
 # Neither read nor change the settings and files of the user.
 QStandardPaths.setTestModeEnabled(True)
@@ -77,6 +78,28 @@ def call(target, function, *arguments):
     wait(150)
 
 
+def draw_lines(window):
+    # Topics can have the names of what every JavaScript object has.
+    names = ["constructor", "toString", "Square"]
+    model = window.findChild(StatisticsModel)
+    unit = next(iter(VALUE_UNITS))
+    # The charts come from a Repeater, findChild() does not find those.
+    items = [window.contentItem()]
+    for item in items:
+        items += item.childItems()
+    chart = next(item for item in items if item.objectName() == "statisticsChart-" + unit)
+    model._onData((model.aggregateBy, {unit: {name: 1 for name in names}}))
+    # The view shows the charts with the first data, and draws them when they are visible.
+    drawn = 0
+    for _ in range(50):
+        wait(100)
+        drawn = chart.property("lineSeriesDict").property("size").toInt()
+        if drawn == len(names):
+            break
+    if drawn != len(names):
+        problem(f"{drawn} of {len(names)} lines are drawn")
+
+
 def open_views():
     global step
     engine = engines[0]
@@ -101,6 +124,10 @@ def open_views():
         step = f"tab {tab}"
         call(overview, "showTab", tab)
         result["opened"].append(step)
+    step = "chart lines"
+    call(overview, "showTab", 2)
+    draw_lines(window)
+    result["opened"].append(step)
     call(overview, "showTab", 0)
 
     details = [

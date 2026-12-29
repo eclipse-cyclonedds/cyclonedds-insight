@@ -330,7 +330,8 @@ Rectangle {
                     implicitHeight: Math.max(cardLayout.implicitHeight + 20, maximized ? chartsScroll.height : 0)
                     border.color: dragged ? Constants.accentColor : Constants.designBorderColor(rootWindow.isDarkMode)
 
-                    property var lineSeriesDict: ({})
+                    // Not an object, because a topic can be named like something every object has, "constructor" for example.
+                    property var lineSeriesDict: new Map()
                     property bool valuesVisible: false
                     readonly property bool inBytes: unit_name_role.startsWith("bytes")
                     readonly property string perSecond: unit_name_role === "bytes/s" ? "/s" : ""
@@ -366,14 +367,14 @@ Rectangle {
                         highestValue = table_model_role.highestValue
                         const names = table_model_role.lineNames()
                         const known = new Set(names)
-                        for (const name in lineSeriesDict) {
+                        for (const [name, line] of lineSeriesDict) {
                             if (!known.has(name)) {
-                                myChart.removeSeries(lineSeriesDict[name])
-                                delete lineSeriesDict[name]
+                                myChart.removeSeries(line)
+                                lineSeriesDict.delete(name)
                             }
                         }
                         for (const name of names) {
-                            const line = lineSeriesDict[name] ?? addLine(name)
+                            const line = lineSeriesDict.get(name) ?? addLine(name)
                             line.visible = table_model_role.isItemVisible(name)
                             if (line.visible)
                                 table_model_role.drawLine(name, line)
@@ -429,7 +430,7 @@ Rectangle {
                             tooltip.y = position.y - tooltip.height - 8
                             tooltip.visible = state
                         })
-                        lineSeriesDict[name] = line
+                        lineSeriesDict.set(name, line)
                         return line
                     }
 
@@ -756,10 +757,9 @@ Rectangle {
             console.info("Change color to", selectedColor)
             statisticModel.changeColors(name, selectedColor)
             for (let i = 0; i < chartRepeater.count; i++) {
-                let chartObj = chartRepeater.itemAt(i);
-                if (chartObj && chartObj.lineSeriesDict && name in chartObj.lineSeriesDict) {
-                    chartObj.lineSeriesDict[name].color = selectedColor;
-                }
+                const line = chartRepeater.itemAt(i)?.lineSeriesDict.get(name)
+                if (line)
+                    line.color = selectedColor
             }
         }
         onRejected: {

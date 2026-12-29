@@ -12,6 +12,7 @@
 
 import io
 import json
+import re
 import time
 from dataclasses import dataclass, field
 from http.client import HTTPResponse
@@ -77,7 +78,8 @@ def isCompleteAnswer(data):
         return False
     head = bytes(data[:end]).lower()
     if b"transfer-encoding: chunked" in head:
-        return data.endswith(b"\r\n0\r\n\r\n")
+        # Cyclone DDS writes the size of the last chunk as 0000.
+        return re.search(rb"\r\n0+\r\n\r\n\Z", data[-32:]) is not None
     _, found, length = head.partition(b"content-length:")
     length = length.split(b"\r\n")[0].strip()
     return bool(found) and length.isdigit() and len(data) >= end + 4 + int(length)
