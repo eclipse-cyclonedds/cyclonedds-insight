@@ -770,23 +770,23 @@
     <message id="prevent_type_widening">
         <translation>型の拡張を禁止</translation>
     </message>
-    <message id="qos.autopurge.disposed.min">
-        <translation>autopurge_disposed_samples_delay（分）: </translation>
-    </message>
-    <message id="qos.autopurge.nowriter.min">
-        <translation>autopurge_nowriter_samples_delay（分）: </translation>
-    </message>
     <message id="qos.binary.property">
         <translation>BinaryProperty</translation>
-    </message>
-    <message id="qos.cleanup.minutes">
-        <translation>cleanup_delay（分）: </translation>
     </message>
     <message id="qos.create.reader">
         <translation>Reader を作成</translation>
     </message>
     <message id="qos.create.writer">
         <translation>Writer を作成</translation>
+    </message>
+    <message id="qos.reset">
+        <translation>既定値に戻す</translation>
+    </message>
+    <message id="qos.reset.all">
+        <translation>すべて戻す</translation>
+    </message>
+    <message id="qos.unlimited">
+        <translation>無制限</translation>
     </message>
     <message id="qos.data.representation">
         <translation>DataRepresentation</translation>
@@ -806,14 +806,8 @@
     <message id="qos.durability.service">
         <translation>DurabilityService</translation>
     </message>
-    <message id="qos.entity.factory">
-        <translation>EntityFactory</translation>
-    </message>
     <message id="qos.entity.name">
         <translation>EntityName</translation>
-    </message>
-    <message id="qos.filter.seconds">
-        <translation>filter_fn（秒）: </translation>
     </message>
     <message id="qos.full.name">
         <translation>Quality of Service</translation>
@@ -836,20 +830,11 @@
     <message id="qos.liveliness">
         <translation>Liveliness</translation>
     </message>
-    <message id="qos.max.blocking.ms">
-        <translation>max_blocking_time（ミリ秒）: </translation>
-    </message>
     <message id="qos.ownership">
         <translation>Ownership</translation>
     </message>
     <message id="qos.ownership.strength">
         <translation>OwnershipStrength</translation>
-    </message>
-    <message id="qos.participant.default">
-        <translation>既定の Participant を使用（それ以外の場合は新規作成）</translation>
-    </message>
-    <message id="qos.participant.handling">
-        <translation>Participant Handling</translation>
     </message>
     <message id="qos.partition.add">
         <translation>Partition を追加</translation>
@@ -919,9 +904,6 @@
     </message>
     <message id="qos.resource.limits">
         <translation>ResourceLimits</translation>
-    </message>
-    <message id="qos.seconds">
-        <translation>秒: </translation>
     </message>
     <message id="qos.time.filter">
         <translation>TimeBasedFilter</translation>

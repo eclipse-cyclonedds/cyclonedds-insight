@@ -20,6 +20,7 @@ import QtQuick.Dialogs
 import org.eclipse.cyclonedds.insight
 import "qrc:/src/views/selection_details"
 import "qrc:/src/views/elements"
+import "qrc:/src/views/qos"
 
 
 Popup {
@@ -28,8 +29,8 @@ Popup {
 
     anchors.centerIn: parent
     modal: true
-    width: Math.min(600, Math.max(0, parent ? parent.width - 24 : 0))
-    height: Math.min(400, Math.max(0, parent ? parent.height - 24 : 0))
+    width: Math.min(760, Math.max(0, parent ? parent.width - 24 : 0))
+    height: Math.min(760, Math.max(0, parent ? parent.height - 24 : 0))
     padding: 0
 
     property int domainId: 0
@@ -37,6 +38,7 @@ Popup {
     property int entityType
     property int qosSourceIndex: 0
     property int qosPolicyIndex: 0
+    readonly property bool changed: endpointPolicies.changed || pubSubPolicies.changed || topicPolicies.changed
     readonly property color surfaceColor: Constants.cardBackgroundColor(rootWindow.isDarkMode)
     readonly property color borderColor: Constants.dialogBorderColor
     readonly property color secondaryTextColor: Constants.dialogSecondaryTextColor
@@ -86,8 +88,10 @@ Popup {
         buttonName = readerTesterDiaId.entityType === 3 ? qsTrId("listener.create.reader") : qsTrId("tester.create.writer")
     }
 
-    ListModel {
-        id: partitionModel
+    function resetPolicies() {
+        endpointPolicies.reset()
+        pubSubPolicies.reset()
+        topicPolicies.reset()
     }
 
     ScrollView {
@@ -154,7 +158,7 @@ Popup {
                         id: domainIdTextField
                         Layout.row: 0
                         Layout.column: 1
-                        Layout.fillWidth: true
+                        Layout.preferredWidth: 70
                         text: "0"
                         validator: IntValidator {
                             bottom: 0
@@ -211,21 +215,29 @@ Popup {
                 }
             }
 
-            Label {
-                text: qsTrId("qos.title")
-                font.bold: true
-            }
-
-            SegmentedControl {
-                objectName: "qosSourceSelector"
+            RowLayout {
                 width: parent.width
-                height: 38
-                options: [
-                    qsTrId("qos.provider.source.manual"),
-                    qsTrId("qos.provider.source.provider")
-                ]
-                currentIndex: readerTesterDiaId.qosSourceIndex
-                onActivated: index => readerTesterDiaId.qosSourceIndex = index
+                spacing: 12
+
+                Label {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    text: qsTrId("qos.title")
+                    font.bold: true
+                    elide: Text.ElideRight
+                }
+
+                SegmentedControl {
+                    objectName: "qosSourceSelector"
+                    Layout.preferredWidth: 360
+                    Layout.minimumWidth: 200
+                    options: [
+                        qsTrId("qos.provider.source.manual"),
+                        qsTrId("qos.provider.source.provider")
+                    ]
+                    currentIndex: readerTesterDiaId.qosSourceIndex
+                    onActivated: index => readerTesterDiaId.qosSourceIndex = index
+                }
             }
 
             Column {
@@ -303,1134 +315,76 @@ Popup {
 
                 Card {
                     width: parent.width
-                    implicitHeight: mainLayoutId.height + 20
+                    implicitHeight: policyForms.implicitHeight + 12
                     border.color: readerTesterDiaId.borderColor
                     z: 1
 
-                    StackLayout {
-                        id: mainLayoutId
-                        y: 8
-                        width: parent.width
-                        currentIndex: readerTesterDiaId.qosPolicyIndex
-                        height: {
-                            let child =
-                                mainLayoutId.children[
-                                    mainLayoutId.currentIndex]
-                            return child && child.implicitHeight > 0
-                                    ? child.implicitHeight : 0
-                        }
-
-                        Item {
-                            id: endpointTab
-                            implicitHeight: endpointTabCol.implicitHeight
-
-                            Column {
-                                id: endpointTabCol
-
-                        Label {
-                            text: qsTrId("qos.reliability")
-                            font.bold: true
-                        }
-                        Column {
-                            ComboBox {
-                                id: reliabilityComboId
-                                model: ["DDS_RELIABILITY_BEST_EFFORT", "DDS_RELIABILITY_RELIABLE"]
-                                width: readerTesterDiaId.width - 30
-                            }
-                            Row {
-                                visible: reliabilityComboId.currentText === "DDS_RELIABILITY_RELIABLE" 
-                                Label {
-                                    text: qsTrId("qos.max.blocking.ms")
-                                }
-                                SpinBox {
-                                    id: reliabilitySpinBox
-                                    to: 1e9
-                                    value: 100
-                                    enabled: !reliabilityCheckbox.checked
-                                }
-                                CheckBox {
-                                    id: reliabilityCheckbox
-                                    checked: false
-                                    text: qsTrId("infinite")
-                                }
-                            }
-                        }
-
-                        Label {
-                            text: qsTrId("qos.durability")
-                            font.bold: true
-                        }
-                        ComboBox {
-                            id: durabilityComboId
-                            model: ["DDS_DURABILITY_VOLATILE", "DDS_DURABILITY_TRANSIENT_LOCAL", "DDS_DURABILITY_TRANSIENT", "DDS_DURABILITY_PERSISTENT"]
-                            width: readerTesterDiaId.width - 30
-                        }
-
-                        Label {
-                            text: qsTrId("qos.ownership")
-                            font.bold: true
-                        }
-                        ComboBox {
-                            id: ownershipComboId
-                            model: ["DDS_OWNERSHIP_SHARED", "DDS_OWNERSHIP_EXCLUSIVE"]
-                            width: readerTesterDiaId.width - 30
-                        }
-
-
-
-                        Label {
-                            text: qsTrId("qos.data.representation")
-                            font.bold: true
-                        }
-                        Row {
-                            CheckBox {
-                                id: dataReprDefaultCheckbox
-                                checked: true
-                                text: qsTrId("general.default")
-                                onCheckedChanged: {
-                                    if (checked) {
-                                        dataReprXcdr1Checkbox.checked = false;
-                                        dataReprXcdr2Checkbox.checked = false;
-                                    }
-                                    if (!dataReprXcdr1Checkbox.checked && !dataReprXcdr2Checkbox.checked) {
-                                        checked = true;
-                                    }
-                                }
-                            }
-                            CheckBox {
-                                id: dataReprXcdr1Checkbox
-                                checked: false
-                                text: "XCDR1"
-                                onCheckedChanged: {
-                                    if (checked) {
-                                        dataReprDefaultCheckbox.checked = false;
-                                    } else {
-                                        if (!dataReprXcdr2Checkbox.checked) {
-                                            dataReprDefaultCheckbox.checked = true;
-                                        }
-                                    }
-                                }
-                            }
-                            CheckBox {
-                                id: dataReprXcdr2Checkbox
-                                checked: false
-                                text: "XCDR2"
-                                onCheckedChanged: {
-                                    if (checked) {
-                                        dataReprDefaultCheckbox.checked = false;
-                                    } else {
-                                        if (!dataReprXcdr1Checkbox.checked) {
-                                            dataReprDefaultCheckbox.checked = true;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        Label {
-                            visible: readerTesterDiaId.entityType === 3
-                            text: qsTrId("qos.type.consistency")
-                            font.bold: true
-                        }
-                        Column {
-                            visible: readerTesterDiaId.entityType === 3
-                            ComboBox {
-                                id: typeConsistencyComboId
-                                model: ["AllowTypeCoercion", "DisallowTypeCoercion"]
-                                width: readerTesterDiaId.width - 30
-                            }
-                            Column {
-                                visible: typeConsistencyComboId.currentText === "AllowTypeCoercion"
-                                Row {
-                                    CheckBox {
-                                        id: allowTypeCoercion_ignore_sequence_bounds
-                                        checked: true
-                                        text: qsTrId("ignore_sequence_bounds")
-                                    }
-                                    CheckBox {
-                                        id: allowTypeCoercion_ignore_string_bounds
-                                        checked: true
-                                        text: qsTrId("ignore_string_bounds")
-                                    }
-                                    CheckBox {
-                                        id: allowTypeCoercion_ignore_member_names
-                                        checked: false
-                                        text: qsTrId("ignore_member_names")
-                                    }
-                                }
-                                Row {
-                                    CheckBox {
-                                        id: allowTypeCoercion_prevent_type_widening
-                                        checked: false
-                                        text: qsTrId("prevent_type_widening")
-                                    }
-                                    CheckBox {
-                                        id: allowTypeCoercion_force_type_validation
-                                        checked: false
-                                        text: qsTrId("force_type_validation")
-                                    }
-                                }
-                            }
-
-                            CheckBox {
-                                id: disallowTypeCoercionForce_type_validationCheckbox
-                                checked: false
-                                text: qsTrId("force_type_validation")
-                                visible: typeConsistencyComboId.currentText === "DisallowTypeCoercion" 
-                            }
-                        }
-
-                        Label {
-                            text: qsTrId("qos.history")
-                            font.bold: true
-                        }
-                        Column {
-                            ComboBox {
-                                id: historyComboId
-                                model: ["KeepLast", "KeepAll"]
-                                width: readerTesterDiaId.width - 30
-                            }
-                            Row {
-                                Label {
-                                    text: "depth"
-                                    visible: historyComboId.currentText === "KeepLast"
-                                }
-                                SpinBox {
-                                    id: keepLastSpinBox
-                                    from: 1
-                                    to: 1e9
-                                    value: 1
-                                    visible: historyComboId.currentText === "KeepLast"
-                                }
-                            }
-                        }
-
-                        Label {
-                            text: qsTrId("qos.destination.order")
-                            font.bold: true
-                        }
-                        ComboBox {
-                            id: destinationOrderComboId
-                            model: ["ByReceptionTimestamp", "BySourceTimestamp"]
-                            width: readerTesterDiaId.width - 30
-                        }
-
-                        Label {
-                            text: qsTrId("qos.liveliness")
-                            font.bold: true
-                        }
-                        Column {
-                            ComboBox {
-                                id: livelinessComboId
-                                model: ["Automatic", "ManualByParticipant", "ManualByTopic"]
-                                width: readerTesterDiaId.width - 30
-                            }
-                            Row {
-                                Label {
-                                    text: qsTrId("qos.seconds")
-                                }
-                                SpinBox {
-                                    id: livelinessSpinBox
-                                    to: 1e9
-                                    value: 1
-                                    enabled: !livelinessCheckbox.checked
-                                }
-                                CheckBox {
-                                    id: livelinessCheckbox
-                                    checked: true
-                                    text: qsTrId("infinite")
-                                }
-                            }
-                        }
-
-                        Label {
-                            visible: readerTesterDiaId.entityType === 4
-                            text: qsTrId("qos.lifespan")
-                            font.bold: true
-                        }
-                        Row {
-                            visible: readerTesterDiaId.entityType === 4
-                            Label {
-                                text: qsTrId("qos.seconds")
-                            }
-                            SpinBox {
-                                id: lifespanSpinBox
-                                to: 1e9
-                                value: 2
-                                enabled: !lifespanCheckbox.checked
-                            }
-                            CheckBox {
-                                id: lifespanCheckbox
-                                checked: true
-                                text: qsTrId("infinite")
-                            }
-                        }
-
-                        Label {
-                            text: qsTrId("qos.deadline")
-                            font.bold: true
-                        }
-                        Row {
-                            Label {
-                                text: qsTrId("qos.seconds")
-                            }
-                            SpinBox {
-                                id: deadlineSpinBox
-                                to: 1e9
-                                value: 2
-                                enabled: !deadlineCheckbox.checked
-                            }
-                            CheckBox {
-                                id: deadlineCheckbox
-                                checked: true
-                                text: qsTrId("infinite")
-                            }
-                        }
-
-                        Label {
-                            text: qsTrId("qos.latency.budget")
-                            font.bold: true
-                        }
-                        Row {
-                            Label {
-                                text: qsTrId("qos.seconds")
-                            }
-                            SpinBox {
-                                id: latencyBudgetSpinBox
-                                to: 1e9
-                                value: 0
-                                enabled: !latencyBudgetCheckbox.checked
-                            }
-                            CheckBox {
-                                id: latencyBudgetCheckbox
-                                checked: false
-                                text: qsTrId("infinite")
-                            }
-                        }
-
-                        Label {
-                            visible: readerTesterDiaId.entityType === 4
-                            text: qsTrId("qos.ownership.strength")
-                            font.bold: true
-                        }
-                        SpinBox {
-                            visible: readerTesterDiaId.entityType === 4
-                            id: ownershipStrengthSpinBox
-                            to: 1e9
-                            value: 0
-                        }
-
-                        Label {
-                            visible: readerTesterDiaId.entityType === 4
-                            text: qsTrId("qos.writer.lifecycle")
-                            font.bold: true
-                        }
-                        CheckBox {
-                            visible: readerTesterDiaId.entityType === 4
-                            id: writerDataLifecycleCheckbox
-                            checked: true
-                            text: qsTrId("autodispose")
-                        }
-
-                        Label {
-                            visible: readerTesterDiaId.entityType === 3
-                            text: qsTrId("qos.reader.lifecycle")
-                            font.bold: true
-                        }
-                        Column {
-                            visible: readerTesterDiaId.entityType === 3
-                            Row {
-                                Label {
-                                    text: qsTrId("qos.autopurge.nowriter.min")
-                                }
-                                SpinBox {
-                                    id: autopurge_nowriter_samples_delaySpinBox
-                                    to: 1e9
-                                    value: 1
-                                    enabled: !autopurge_nowriter_samples_delayCheckbox.checked
-                                }
-                                CheckBox {
-                                    id: autopurge_nowriter_samples_delayCheckbox
-                                    checked: true
-                                    text: qsTrId("infinite")
-                                }
-                            }
-                            Row {
-                                Label {
-                                    text: qsTrId("qos.autopurge.disposed.min")
-                                }
-                                SpinBox {
-                                    id: autopurge_disposed_samples_delaySpinBox
-                                    to: 1e9
-                                    value: 1
-                                    enabled: !autopurge_disposed_samples_delaySpinBoxCheckbox.checked
-                                }
-                                CheckBox {
-                                    id: autopurge_disposed_samples_delaySpinBoxCheckbox
-                                    checked: true
-                                    text: qsTrId("infinite")
-                                }
-                            }
-
-                        }
-
-                        Label {
-                            text: qsTrId("qos.transport.priority")
-                            font.bold: true
-                        }
-                        SpinBox {
-                            id: transportPrioritySpinBox
-                            to: 1e9
-                            value: 0
-                        }
-                        
-                        Label {
-                            text: qsTrId("qos.resource.limits")
-                            font.bold: true
-                        }
-                        Column {
-                            Row {
-                                Label {
-                                    text: "max_samples"
-                                }
-                                SpinBox {
-                                    id: max_samplesSpinBox
-                                    from: -1
-                                    to: 1e9
-                                    value: -1
-                                }
-                            }
-                            Row {
-                                Label {
-                                    text: "max_instances"
-                                }
-                                SpinBox {
-                                    id: max_instancesSpinBox
-                                    from: -1
-                                    to: 1e9
-                                    value: -1
-                                }
-                            }
-                            Row {
-                                Label {
-                                    text: "max_samples_per_instance"
-                                }
-                                SpinBox {
-                                    id: max_samples_per_instanceSpinBox
-                                    from: -1
-                                    to: 1e9
-                                    value: -1
-                                }
-                            }
-                        }
-
-                        Label {
-                            visible: readerTesterDiaId.entityType === 3
-                            text: qsTrId("qos.time.filter")
-                            font.bold: true
-                        }
-                        Row {
-                            visible: readerTesterDiaId.entityType === 3
-                            Label {
-                                text: qsTrId("qos.filter.seconds")
-                            }
-                            SpinBox {
-                                id: timeBasedFilterSpinBox
-                                to: 1e9
-                                value: 0
-                            }
-                        }
-
-                        Label {
-                            text: qsTrId("qos.ignore.local")
-                            font.bold: true
-                        }
-                        ComboBox {
-                            id: ignoreLocalComboId
-                            model: ["Nothing", "Participant", "Process"]
-                            width: readerTesterDiaId.width - 30
-                        }
-
-                        Label {
-                            visible: readerTesterDiaId.entityType === 4
-                            text: qsTrId("qos.durability.service")
-                            font.bold: true
-                        }
-                        Column {
-                            visible: readerTesterDiaId.entityType === 4
-                            Row {
-                                Label {
-                                    text: qsTrId("qos.cleanup.minutes")
-                                }
-                                SpinBox {
-                                    id: cleanup_delaySpinBox
-                                    to: 1e9
-                                    value: 0
-                                    enabled: !cleanup_delayCheckbox.checked
-                                }
-                                CheckBox {
-                                    id: cleanup_delayCheckbox
-                                    checked: false
-                                    text: qsTrId("infinite")
-                                }
-                            }
-                            Column {
-                                Label {
-                                    text: qsTrId("qos.history")
-                                }
-                                Column {
-                                    ComboBox {
-                                        id: durabilityServiceHistoryComboId
-                                        model: ["KeepLast", "KeepAll"]
-                                        width: readerTesterDiaId.width - 30
-                                    }
-                                    Row {
-                                        Label {
-                                            text: "depth"
-                                            enabled: durabilityServiceHistoryComboId.currentText === "KeepLast"
-                                        }
-                                        SpinBox {
-                                            id: durabilityServiceKeepLastSpinBox
-                                            from: 1
-                                            to: 1e9
-                                            value: 1
-                                            enabled: durabilityServiceHistoryComboId.currentText === "KeepLast"
-                                        }
-                                    }
-                                }
-                                Row {
-                                    Label {
-                                        text: "max_samples"
-                                    }
-                                    SpinBox {
-                                        id: durabilityServiceMaxSamplesSpinBox
-                                        to: 1e9
-                                        from: -1
-                                        value: -1
-                                    }
-                                }
-                                Row {
-                                    Label {
-                                        text: "max_instances"
-                                    }
-                                    SpinBox {
-                                        id: durabilityServiceMaxInstancesSpinBox
-                                        to: 1e9
-                                        from: -1
-                                        value: -1
-                                    }
-                                }
-                                Row {
-                                    Label {
-                                        text: "max_samples_per_instance"
-                                    }
-                                    SpinBox {
-                                        id: durabilityServiceMaxSamplesPerInstanceSpinBox
-                                        to: 1e9
-                                        from: -1
-                                        value: -1
-                                    }
-                                }
-                            }
-                        }
-
-                        Label {
-                            text: qsTrId("qos.user.data")
-                            font.bold: true
-                        }
-                        TextField {
-                            leftPadding: 10
-                            id: userdataField
-                            placeholderText: qsTrId("placeholder.userdata")
-                            text: ""
-                        }
-
-                        Label {
-                            text: qsTrId("qos.entity.name")
-                            font.bold: true
-                        }
-                        TextField {
-                            leftPadding: 10
-                            id: entityNameField
-                            placeholderText: qsTrId("placeholder.entity.name")
-                            text: ""
-                        }
-
-                        Label {
-                            text: qsTrId("qos.property")
-                            font.bold: true
-                        }
-                        Row {
-                            TextField {
-                                leftPadding: 10
-                                id: propertyKeyField
-                                placeholderText: qsTrId("placeholder.key")
-                                text: ""
-                            }
-                            TextField {
-                                leftPadding: 10
-                                id: propertyValueField
-                                placeholderText: qsTrId("placeholder.value")
-                                text: ""
-                            }
-                            Switch {
-                                id: prop_propagate
-                            text: qsTrId("qos.propagate")
-                                checked: false
-                            }
-                        }
-
-                        Label {
-                            text: qsTrId("qos.binary.property")
-                            font.bold: true
-                        }
-                        Row {
-                            TextField {
-                                leftPadding: 10
-                                id: binaryPropertyKeyField
-                                placeholderText: qsTrId("placeholder.key")
-                                text: ""
-                            }
-                            TextField {
-                                leftPadding: 10
-                                id: binaryPropertyValueField
-                                placeholderText: qsTrId("placeholder.value")
-                                text: ""
-                            }
-                            Switch {
-                                id: bin_prop_propagate
-                            text: qsTrId("qos.propagate")
-                                checked: false
-                            }
-                        }
-                    }
-                }
-
-                Item {
-                    id: pubSubTab
-                    implicitHeight: pubSubTabCol.implicitHeight
-
                     Column {
-                        id: pubSubTabCol
-                        
+                        id: policyForms
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 6
+
+                        QosPolicies {
+                            id: endpointPolicies
+                            visible: readerTesterDiaId.qosPolicyIndex === 0
+                            kind: readerTesterDiaId.entityType === 3 ? "reader" : "writer"
+                        }
+
                         Column {
-                            Label {
-                                text: qsTrId("qos.partitions")
-                                font.bold: true
+                            id: pubSubPolicies
+                            readonly property bool changed: partitionPolicy.changed || presentationPolicy.changed
+                                                            || groupDataPolicy.changed
+                            visible: readerTesterDiaId.qosPolicyIndex === 1
+                            width: parent.width
+                            spacing: 2
+
+                            function reset() {
+                                partitionPolicy.reset()
+                                presentationPolicy.reset()
+                                groupDataPolicy.reset()
                             }
 
-                            Button {
-                                text: qsTrId("qos.partition.add")
-                                onClicked: partitionModel.append({"partition": ""})
-                            }
-                        }
-                        Repeater {
-                            model: partitionModel
-
-                            Row {
-                                spacing: 10
-                                Rectangle {
-                                    width: 20
-                                    height: partitionField.height
-                                    color: "transparent"
-                                }
-                                TextField {
-                                    leftPadding: 10
-                                    id: partitionField
-                                    placeholderText: qsTrId("placeholder.partition")
-                                    text: modelData
-                                    onTextChanged: partitionModel.set(index, {"partition": text})
-                                }
-                                Button {
-                                    text: qsTrId("general.remove")
-                                    onClicked: partitionModel.remove(index)
+                            QosPolicy {
+                                id: partitionPolicy
+                                name: qsTrId("qos.partitions")
+                                QosPartitions {
+                                    id: partitionsField
                                 }
                             }
-                        }
-
-                        Label {
-                            text: qsTrId("qos.presentation")
-                            font.bold: true
-                        }
-                        Column {
-                            ComboBox {
-                                id: pubSubPresentationAccessScopeComboId
-                                model: ["Instance", "Topic", "Group"]
-                                width: readerTesterDiaId.width - 30
-                            }
-                            Row {
-                                CheckBox {
-                                    id: pubSubCoherent_accessCheckbox
-                                    checked: false
+                            QosPolicy {
+                                id: presentationPolicy
+                                name: qsTrId("qos.presentation")
+                                QosChoice {
+                                    id: accessScopeChoice
+                                    options: topicPolicies.names(["Instance", "Topic", "Group"])
+                                }
+                                QosFlag {
+                                    id: coherentAccessFlag
                                     text: qsTrId("coherent_access")
                                 }
-                                CheckBox {
-                                    id: pubSubOrdered_accessCheckbox
-                                    checked: false
+                                QosFlag {
+                                    id: orderedAccessFlag
                                     text: qsTrId("ordered_access")
                                 }
                             }
+                            QosPolicy {
+                                id: groupDataPolicy
+                                name: qsTrId("qos.group.data")
+                                QosText {
+                                    id: groupDataField
+                                    placeholder: qsTrId("placeholder.groupdata")
+                                }
+                            }
                         }
 
-                        Label {
-                            text: qsTrId("qos.group.data")
-                            font.bold: true
-                        }
-                        TextField {
-                            leftPadding: 10
-                            id: puSubGroupdataField
-                            placeholderText: qsTrId("placeholder.groupdata")
-                            text: ""
-                        }
-
-                        Label {
-                            text: qsTrId("qos.user.data")
-                            font.bold: true
-                        }
-                        TextField {
-                            leftPadding: 10
-                            id: pubSubUserdataField
-                            placeholderText: qsTrId("placeholder.userdata")
-                            text: ""
-                        }
-
-                        Label {
-                            text: qsTrId("qos.entity.factory")
-                            enabled: false
-                            font.bold: true
-                        }
-                        CheckBox {
-                            id: pubSubEntityFactoryAutoenableCreatedEntitiesCheckbox
-                            enabled: false
-                            checked: true
-                            text: "autoenable_created_entities"
+                        QosPolicies {
+                            id: topicPolicies
+                            visible: readerTesterDiaId.qosPolicyIndex === 2
+                            kind: "topic"
                         }
                     }
-                }
-
-                Item {
-                    id: topicTab
-                    implicitHeight: topicTabCol.implicitHeight
-
-                    Column {
-                        id: topicTabCol
-
-                        Label {
-                            text: qsTrId("qos.reliability")
-                            font.bold: true
-                        }
-                        Column {
-                            ComboBox {
-                                id: topicQosReliabilityComboId
-                                model: ["DDS_RELIABILITY_BEST_EFFORT", "DDS_RELIABILITY_RELIABLE"]
-                                width: readerTesterDiaId.width - 30
-                            }
-                            Row {
-                                visible: topicQosReliabilityComboId.currentText === "DDS_RELIABILITY_RELIABLE" 
-                                Label {
-                                    text: qsTrId("qos.max.blocking.ms")
-                                }
-                                SpinBox {
-                                    id: topicQosReliabilitySpinBox
-                                    to: 1e9
-                                    value: 100
-                                    enabled: !topicQosReliabilityCheckbox.checked
-                                }
-                                CheckBox {
-                                    id: topicQosReliabilityCheckbox
-                                    checked: false
-                                    text: qsTrId("infinite")
-                                }
-                            }
-                        }
-
-                        Label {
-                            text: qsTrId("qos.durability")
-                            font.bold: true
-                        }
-                        ComboBox {
-                            id: topicQosDurabilityComboId
-                            model: ["DDS_DURABILITY_VOLATILE", "DDS_DURABILITY_TRANSIENT_LOCAL", "DDS_DURABILITY_TRANSIENT", "DDS_DURABILITY_PERSISTENT"]
-                            width: readerTesterDiaId.width - 30
-                        }
-
-                        Label {
-                            text: qsTrId("qos.ownership")
-                            font.bold: true
-                        }
-                        ComboBox {
-                            id: topicQosOwnershipComboId
-                            model: ["DDS_OWNERSHIP_SHARED", "DDS_OWNERSHIP_EXCLUSIVE"]
-                            width: readerTesterDiaId.width - 30
-                        }
-
-
-
-                        Label {
-                            text: qsTrId("qos.data.representation")
-                            font.bold: true
-                        }
-                        Row {
-                            CheckBox {
-                                id: topicQosDataReprDefaultCheckbox
-                                checked: true
-                                text: qsTrId("general.default")
-                                onCheckedChanged: {
-                                    if (checked) {
-                                        topicQosDataReprXcdr1Checkbox.checked = false;
-                                        topicQosDataReprXcdr2Checkbox.checked = false;
-                                    }
-                                    if (!topicQosDataReprXcdr1Checkbox.checked && !topicQosDataReprXcdr2Checkbox.checked) {
-                                        checked = true;
-                                    }
-                                }
-                            }
-                            CheckBox {
-                                id: topicQosDataReprXcdr1Checkbox
-                                checked: false
-                                text: "XCDR1"
-                                onCheckedChanged: {
-                                    if (checked) {
-                                        topicQosDataReprDefaultCheckbox.checked = false;
-                                    } else {
-                                        if (!topicQosDataReprXcdr2Checkbox.checked) {
-                                            topicQosDataReprDefaultCheckbox.checked = true;
-                                        }
-                                    }
-                                }
-                            }
-                            CheckBox {
-                                id: topicQosDataReprXcdr2Checkbox
-                                checked: false
-                                text: "XCDR2"
-                                onCheckedChanged: {
-                                    if (checked) {
-                                        topicQosDataReprDefaultCheckbox.checked = false;
-                                    } else {
-                                        if (!topicQosDataReprXcdr1Checkbox.checked) {
-                                            topicQosDataReprDefaultCheckbox.checked = true;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        
-                        Label {
-                            text: qsTrId("qos.history")
-                            font.bold: true
-                        }
-                        Column {
-                            ComboBox {
-                                id: topicQosHistoryComboId
-                                model: ["KeepLast", "KeepAll"]
-                                width: readerTesterDiaId.width - 30
-                            }
-                            Row {
-                                Label {
-                                    text: "depth"
-                                    visible: topicQosHistoryComboId.currentText === "KeepLast"
-                                }
-                                SpinBox {
-                                    id: topicQosKeepLastSpinBox
-                                    from: 1
-                                    to: 1e9
-                                    value: 1
-                                    visible: topicQosHistoryComboId.currentText === "KeepLast"
-                                }
-                            }
-                        }
-
-                        Label {
-                            text: qsTrId("qos.destination.order")
-                            font.bold: true
-                        }
-                        ComboBox {
-                            id: topicQosDestinationOrderComboId
-                            model: ["ByReceptionTimestamp", "BySourceTimestamp"]
-                            width: readerTesterDiaId.width - 30
-                        }
-
-                        Label {
-                            text: qsTrId("qos.liveliness")
-                            font.bold: true
-                        }
-                        Column {
-                            ComboBox {
-                                id: topicQosLivelinessComboId
-                                model: ["Automatic", "ManualByParticipant", "ManualByTopic"]
-                                width: readerTesterDiaId.width - 30
-                            }
-                            Row {
-                                Label {
-                                    text: qsTrId("qos.seconds")
-                                }
-                                SpinBox {
-                                    id: topicQosLivelinessSpinBox
-                                    to: 1e9
-                                    value: 1
-                                    enabled: !topicQosLivelinessCheckbox.checked
-                                }
-                                CheckBox {
-                                    id: topicQosLivelinessCheckbox
-                                    checked: true
-                                    text: qsTrId("infinite")
-                                }
-                            }
-                        }
-
-                        Label {
-                            text: qsTrId("qos.lifespan")
-                            font.bold: true
-                        }
-                        Row {
-                            Label {
-                                text: qsTrId("qos.seconds")
-                            }
-                            SpinBox {
-                                id: topicQosLifespanSpinBox
-                                to: 1e9
-                                value: 2
-                                enabled: !topicQosLifespanCheckbox.checked
-                            }
-                            CheckBox {
-                                id: topicQosLifespanCheckbox
-                                checked: true
-                                text: qsTrId("infinite")
-                            }
-                        }
-
-                        Label {
-                            text: qsTrId("qos.deadline")
-                            font.bold: true
-                        }
-                        Row {
-                            Label {
-                                text: qsTrId("qos.seconds")
-                            }
-                            SpinBox {
-                                id: topicQosDeadlineSpinBox
-                                to: 1e9
-                                value: 2
-                                enabled: !topicQosDeadlineCheckbox.checked
-                            }
-                            CheckBox {
-                                id: topicQosDeadlineCheckbox
-                                checked: true
-                                text: qsTrId("infinite")
-                            }
-                        }
-
-                        Label {
-                            text: qsTrId("qos.latency.budget")
-                            font.bold: true
-                        }
-                        Row {
-                            Label {
-                                text: qsTrId("qos.seconds")
-                            }
-                            SpinBox {
-                                id: topicQosLatencyBudgetSpinBox
-                                to: 1e9
-                                value: 0
-                                enabled: !topicQosLatencyBudgetCheckbox.checked
-                            }
-                            CheckBox {
-                                id: topicQosLatencyBudgetCheckbox
-                                checked: false
-                                text: qsTrId("infinite")
-                            }
-                        }
-
-                        Label {
-                            text: qsTrId("qos.transport.priority")
-                            font.bold: true
-                        }
-                        SpinBox {
-                            id: topicQosTransportPrioritySpinBox
-                            to: 1e9
-                            value: 0
-                        }
-
-                        Label {
-                            text: qsTrId("qos.resource.limits")
-                            font.bold: true
-                        }
-                        Column {
-                            Row {
-                                Label {
-                                    text: "max_samples"
-                                }
-                                SpinBox {
-                                    id: topicQosMax_samplesSpinBox
-                                    from: -1
-                                    to: 1e9
-                                    value: -1
-                                }
-                            }
-                            Row {
-                                Label {
-                                    text: "max_instances"
-                                }
-                                SpinBox {
-                                    id: topicQosMax_instancesSpinBox
-                                    from: -1
-                                    to: 1e9
-                                    value: -1
-                                }
-                            }
-                            Row {
-                                Label {
-                                    text: "max_samples_per_instance"
-                                }
-                                SpinBox {
-                                    id: topicQosMax_samples_per_instanceSpinBox
-                                    from: -1
-                                    to: 1e9
-                                    value: -1
-                                }
-                            }
-                        }
-
-                        Label {
-                            text: qsTrId("qos.durability.service")
-                            font.bold: true
-                        }
-                        Column {
-                            Row {
-                                Label {
-                                    text: qsTrId("qos.cleanup.minutes")
-                                }
-                                SpinBox {
-                                    id: topicQosCleanup_delaySpinBox
-                                    to: 1e9
-                                    value: 0
-                                    enabled: !topicQosCleanup_delayCheckbox.checked
-                                }
-                                CheckBox {
-                                    id: topicQosCleanup_delayCheckbox
-                                    checked: false
-                                    text: qsTrId("infinite")
-                                }
-                            }
-                            Column {
-                                Label {
-                                    text: qsTrId("qos.history")
-                                }
-                                Column {
-                                    ComboBox {
-                                        id: topicQosDurabilityServiceHistoryComboId
-                                        model: ["KeepLast", "KeepAll"]
-                                        width: readerTesterDiaId.width - 30
-                                    }
-                                    Row {
-                                        Label {
-                                            text: "depth"
-                                            enabled: topicQosDurabilityServiceHistoryComboId.currentText === "KeepLast"
-                                        }
-                                        SpinBox {
-                                            id: topicQosDurabilityServiceKeepLastSpinBox
-                                            from: 1
-                                            to: 1e9
-                                            value: 1
-                                            enabled: topicQosDurabilityServiceHistoryComboId.currentText === "KeepLast"
-                                        }
-                                    }
-                                }
-                                Row {
-                                    Label {
-                                        text: "max_samples"
-                                    }
-                                    SpinBox {
-                                        id: topicQosDurabilityServiceMaxSamplesSpinBox
-                                        to: 1e9
-                                        from: -1
-                                        value: -1
-                                    }
-                                }
-                                Row {
-                                    Label {
-                                        text: "max_instances"
-                                    }
-                                    SpinBox {
-                                        id: topicQosDurabilityServiceMaxInstancesSpinBox
-                                        to: 1e9
-                                        from: -1
-                                        value: -1
-                                    }
-                                }
-                                Row {
-                                    Label {
-                                        text: "max_samples_per_instance"
-                                    }
-                                    SpinBox {
-                                        id: topicQosDurabilityServiceMaxSamplesPerInstanceSpinBox
-                                        to: 1e9
-                                        from: -1
-                                        value: -1
-                                    }
-                                }
-                            }
-                        }
-
-                        Label {
-                            text: qsTrId("qos.topic.data")
-                            font.bold: true
-                        }
-                        TextField {
-                            leftPadding: 10
-                            id: topicQosDataField
-                            placeholderText: qsTrId("placeholder.topicdata")
-                            text: ""
-                        }
-                    }
-                }
-
-                Item {
-                    id: participantTab
-                    implicitHeight: participantTabCol.implicitHeight
-
-                    Column {
-                        id: participantTabCol
-
-                        Label {
-                            text: qsTrId("qos.participant.handling")
-                            font.bold: true
-                        }
-                        CheckBox {
-                            id: dpReuseParticipantCheckbox
-                            checked: true
-                            text: qsTrId("qos.participant.default")
-                        }
-
-                        Label {
-                            visible: !dpReuseParticipantCheckbox.checked
-                            text: qsTrId("qos.user.data")
-                            font.bold: true
-                        }
-                        TextField {
-                            visible: !dpReuseParticipantCheckbox.checked
-                            leftPadding: 10
-                            id: dpUserdataField
-                            placeholderText: qsTrId("placeholder.userdata")
-                            text: ""
-                        }
-
-                        Label {
-                            text: qsTrId("qos.entity.factory")
-                            enabled: false
-                            visible: !dpReuseParticipantCheckbox.checked
-                            font.bold: true
-                        }
-                        CheckBox {
-                            id: dpEntityFactoryAutoenableCreatedEntitiesCheckbox
-                            enabled: false
-                            checked: true
-                            visible: !dpReuseParticipantCheckbox.checked
-                            text: "autoenable_created_entities"
-                        }
-                    }
-                }
-            }
                 }
             }
 
@@ -1531,7 +485,7 @@ Popup {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: 44
-        radius: 10
+        radius: Constants.rounded(10)
         color: Constants.qosFooterColor
 
         RowLayout {
@@ -1541,6 +495,25 @@ Popup {
             anchors.topMargin: 6
             anchors.bottomMargin: 6
             spacing: 6
+
+            HeaderButton {
+                objectName: "qosResetButton"
+                visible: readerTesterDiaId.qosSourceIndex === 0 && readerTesterDiaId.changed
+                symbol: "reset"
+                text: qsTrId("qos.reset.all")
+                onClicked: readerTesterDiaId.resetPolicies()
+            }
+
+            Item {
+                Layout.fillWidth: true
+            }
+
+            Button {
+                objectName: "cancelButton"
+                text: qsTrId("general.cancel")
+                Layout.preferredHeight: 30
+                onClicked: readerTesterDiaId.close()
+            }
 
             Button {
                 id: createEndpointButton
@@ -1581,116 +554,101 @@ Popup {
                         return
                     }
 
-                    var pubSubPartitions = [];
-                    for (var i = 0; i < partitionModel.count; i++) {
-                        pubSubPartitions.push(partitionModel.get(i).partition);
-                    }
                     model.setQosSelection(
-                    // General
-                    domainIdTextField.text,
-                    topicNameTextFieldId.text,
-                    topicType,
-                    entityType,
+                        // General
+                        domainIdTextField.text,
+                        topicNameTextFieldId.text,
+                        topicType,
+                        entityType,
 
-                    // Reader/Writer
-                    ownershipComboId.currentText,
-                    durabilityComboId.currentText,
-                    reliabilityComboId.currentText,
-                    reliabilityCheckbox.checked ? -1 : reliabilitySpinBox.value,
-                    dataReprXcdr1Checkbox.checked,
-                    dataReprXcdr2Checkbox.checked,
-                    typeConsistencyComboId.currentText,
-                    allowTypeCoercion_ignore_sequence_bounds.checked,
-                    allowTypeCoercion_ignore_string_bounds.checked,
-                    allowTypeCoercion_ignore_member_names.checked,
-                    allowTypeCoercion_prevent_type_widening.checked,
-                    allowTypeCoercion_force_type_validation.checked,
-                    disallowTypeCoercionForce_type_validationCheckbox.checked,
-                    historyComboId.currentText,
-                    keepLastSpinBox.value,
-                    destinationOrderComboId.currentText,
-                    livelinessComboId.currentText,
-                    livelinessCheckbox.checked ? -1 : livelinessSpinBox.value,
-                    lifespanCheckbox.checked ? -1 : lifespanSpinBox.value,
-                    deadlineCheckbox.checked ? -1 : deadlineSpinBox.value,
-                    latencyBudgetCheckbox.checked ? -1 : latencyBudgetSpinBox.value,
-                    ownershipStrengthSpinBox.value,
-                    writerDataLifecycleCheckbox.checked,
-                    autopurge_nowriter_samples_delayCheckbox.checked ? -1 : autopurge_nowriter_samples_delaySpinBox.value,
-                    autopurge_disposed_samples_delaySpinBoxCheckbox.checked ? -1 : autopurge_disposed_samples_delaySpinBox.value,
-                    transportPrioritySpinBox.value,
-                    max_samplesSpinBox.value,
-                    max_instancesSpinBox.value,
-                    max_samples_per_instanceSpinBox.value,
-                    timeBasedFilterSpinBox.value,
-                    ignoreLocalComboId.currentText,
-                    userdataField.text,
-                    entityNameField.text,
-                    propertyKeyField.text,
-                    propertyValueField.text,
-                    prop_propagate.checked,
-                    binaryPropertyKeyField.text,
-                    binaryPropertyValueField.text,
-                    bin_prop_propagate.checked,
-                    cleanup_delayCheckbox.checked ? -1 : cleanup_delaySpinBox.value,
-                    durabilityServiceHistoryComboId.currentText,
-                    durabilityServiceKeepLastSpinBox.value,
-                    durabilityServiceMaxSamplesSpinBox.value,
-                    durabilityServiceMaxInstancesSpinBox.value,
-                    durabilityServiceMaxSamplesPerInstanceSpinBox.value,
+                        // Reader/Writer
+                        endpointPolicies.ownership,
+                        endpointPolicies.durability,
+                        endpointPolicies.reliability,
+                        endpointPolicies.maxBlockingTime,
+                        endpointPolicies.xcdr1,
+                        endpointPolicies.xcdr2,
+                        endpointPolicies.typeConsistency,
+                        endpointPolicies.ignoreSequenceBounds,
+                        endpointPolicies.ignoreStringBounds,
+                        endpointPolicies.ignoreMemberNames,
+                        endpointPolicies.preventTypeWidening,
+                        endpointPolicies.allowForceTypeValidation,
+                        endpointPolicies.disallowForceTypeValidation,
+                        endpointPolicies.history,
+                        endpointPolicies.historyDepth,
+                        endpointPolicies.destinationOrder,
+                        endpointPolicies.liveliness,
+                        endpointPolicies.leaseDuration,
+                        endpointPolicies.lifespan,
+                        endpointPolicies.deadline,
+                        endpointPolicies.latencyBudget,
+                        endpointPolicies.ownershipStrength,
+                        endpointPolicies.autodispose,
+                        endpointPolicies.autopurgeNoWriterDelay,
+                        endpointPolicies.autopurgeDisposedDelay,
+                        endpointPolicies.transportPriority,
+                        endpointPolicies.maxSamples,
+                        endpointPolicies.maxInstances,
+                        endpointPolicies.maxSamplesPerInstance,
+                        endpointPolicies.minimumSeparation,
+                        endpointPolicies.ignoreLocal,
+                        endpointPolicies.userData,
+                        endpointPolicies.entityName,
+                        endpointPolicies.propertyKey,
+                        endpointPolicies.propertyValue,
+                        endpointPolicies.propertyPropagate,
+                        endpointPolicies.binaryPropertyKey,
+                        endpointPolicies.binaryPropertyValue,
+                        endpointPolicies.binaryPropertyPropagate,
+                        endpointPolicies.serviceCleanupDelay,
+                        endpointPolicies.serviceHistory,
+                        endpointPolicies.serviceHistoryDepth,
+                        endpointPolicies.serviceMaxSamples,
+                        endpointPolicies.serviceMaxInstances,
+                        endpointPolicies.serviceMaxSamplesPerInstance,
 
-                    // Pub/Sub
-                    pubSubPartitions,
-                    pubSubPresentationAccessScopeComboId.currentText,
-                    pubSubCoherent_accessCheckbox.checked,
-                    pubSubOrdered_accessCheckbox.checked,
-                    puSubGroupdataField.text,
+                        // Pub/Sub
+                        partitionsField.names(),
+                        accessScopeChoice.value,
+                        coherentAccessFlag.value,
+                        orderedAccessFlag.value,
+                        groupDataField.value,
 
-                    // Topic
-                    topicQosOwnershipComboId.currentText,
-                    topicQosDurabilityComboId.currentText,
-                    topicQosReliabilityComboId.currentText,
-                    topicQosReliabilityCheckbox.checked ? -1 : topicQosReliabilitySpinBox.value,
-                    topicQosDataReprXcdr1Checkbox.checked,
-                    topicQosDataReprXcdr2Checkbox.checked,
-                    topicQosHistoryComboId.currentText,
-                    topicQosKeepLastSpinBox.value,
-                    topicQosDestinationOrderComboId.currentText,
-                    topicQosLivelinessComboId.currentText,
-                    topicQosLivelinessCheckbox.checked ? -1 : topicQosLivelinessSpinBox.value,
-                    topicQosLifespanCheckbox.checked ? -1 : topicQosLifespanSpinBox.value,
-                    topicQosDeadlineCheckbox.checked ? -1 : topicQosDeadlineSpinBox.value,
-                    topicQosLatencyBudgetCheckbox.checked ? -1 : topicQosLatencyBudgetSpinBox.value,
-                    topicQosTransportPrioritySpinBox.value,
-                    topicQosMax_samplesSpinBox.value,
-                    topicQosMax_instancesSpinBox.value,
-                    topicQosMax_samples_per_instanceSpinBox.value,
-                    topicQosDataField.text,
-                    topicQosCleanup_delayCheckbox.checked ? -1 : topicQosCleanup_delaySpinBox.value,
-                    topicQosDurabilityServiceHistoryComboId.currentText,
-                    topicQosDurabilityServiceKeepLastSpinBox.value,
-                    topicQosDurabilityServiceMaxSamplesSpinBox.value,
-                    topicQosDurabilityServiceMaxInstancesSpinBox.value,
-                    topicQosDurabilityServiceMaxSamplesPerInstanceSpinBox.value,
+                        // Topic
+                        topicPolicies.ownership,
+                        topicPolicies.durability,
+                        topicPolicies.reliability,
+                        topicPolicies.maxBlockingTime,
+                        topicPolicies.xcdr1,
+                        topicPolicies.xcdr2,
+                        topicPolicies.history,
+                        topicPolicies.historyDepth,
+                        topicPolicies.destinationOrder,
+                        topicPolicies.liveliness,
+                        topicPolicies.leaseDuration,
+                        topicPolicies.lifespan,
+                        topicPolicies.deadline,
+                        topicPolicies.latencyBudget,
+                        topicPolicies.transportPriority,
+                        topicPolicies.maxSamples,
+                        topicPolicies.maxInstances,
+                        topicPolicies.maxSamplesPerInstance,
+                        topicPolicies.userData,
+                        topicPolicies.serviceCleanupDelay,
+                        topicPolicies.serviceHistory,
+                        topicPolicies.serviceHistoryDepth,
+                        topicPolicies.serviceMaxSamples,
+                        topicPolicies.serviceMaxInstances,
+                        topicPolicies.serviceMaxSamplesPerInstance,
 
-                    // Participant
-                    dpReuseParticipantCheckbox.checked,
-                    dpUserdataField.text,
-                    dpEntityFactoryAutoenableCreatedEntitiesCheckbox.checked
+                        // Participant: always the default one
+                        true,
+                        "",
+                        true
                     )
                     readerTesterDiaId.close()
-                    }
-            }
-
-            Button {
-                objectName: "cancelButton"
-                text: qsTrId("general.cancel")
-                Layout.preferredHeight: 30
-                onClicked: readerTesterDiaId.close()
-            }
-
-            Item {
-                Layout.fillWidth: true
+                }
             }
         }
     }

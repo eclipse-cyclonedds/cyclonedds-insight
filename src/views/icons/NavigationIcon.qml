@@ -18,7 +18,7 @@ Canvas {
     // Supported symbols: home, shapes, configuration, log, import, more, plus,
     // search, close, expand, collapse, chevron-down, chevron-up, chevron-right, play, pause,
     // eye, eye-off, delete, tree, text, flag,
-    // maximize, restore, compare.
+    // maximize, restore, compare, reset.
     property string symbol: "home"
     property color iconColor: "grey"
     property real lineWidth: 1.5
@@ -202,6 +202,12 @@ Canvas {
             ctx.lineTo(15.5, 9)
             ctx.moveTo(2.5, 14)
             ctx.lineTo(10, 14)
+        } else if (root.symbol === "reset") {
+            // Arrow that turns back
+            ctx.arc(9, 9.5, 5.5, -Math.PI * 0.75, Math.PI * 0.85)
+            ctx.moveTo(4.9, 2.2)
+            ctx.lineTo(4.9, 5.7)
+            ctx.lineTo(8.4, 5.7)
         } else if (root.symbol === "flag") {
             ctx.moveTo(4, 16)
             ctx.lineTo(4, 2.5)
