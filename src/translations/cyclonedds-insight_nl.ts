@@ -176,6 +176,30 @@
     <message id="datamodel.delete.confirm">
         <translation>Weet u zeker dat u het datamodel wilt verwijderen?</translation>
     </message>
+    <message id="datamodel.network">
+        <translation>Uit het netwerk</translation>
+    </message>
+    <message id="datamodel.project.activate">
+        <translation>Project activeren</translation>
+    </message>
+    <message id="datamodel.project.add">
+        <translation>IDL-bestanden toevoegen...</translation>
+    </message>
+    <message id="datamodel.project.broken">
+        <translation>Deze bestanden van het project &quot;%1&quot; kunnen niet meer worden gecompileerd en hun typen ontbreken: %2</translation>
+    </message>
+    <message id="datamodel.project.conflict">
+        <translation>Het project &quot;%1&quot; is gedeactiveerd omdat een ander actief project deze typen anders definieert: %2</translation>
+    </message>
+    <message id="datamodel.project.deactivate">
+        <translation>Project deactiveren</translation>
+    </message>
+    <message id="datamodel.project.remove">
+        <translation>Project verwijderen</translation>
+    </message>
+    <message id="datamodel.project.remove.confirm">
+        <translation>Project &quot;%1&quot; met de geïmporteerde IDL-bestanden en datatypen verwijderen?</translation>
+    </message>
     <message id="datamodel.title">
         <translation>Datamodel</translation>
     </message>
@@ -1768,6 +1792,30 @@
     </message>
     <message id="idl.import.add.folder">
         <translation>Map toevoegen...</translation>
+    </message>
+    <message id="idl.import.options.hint">
+        <translation>De opties gelden voor alle bestanden van het project.</translation>
+    </message>
+    <message id="idl.import.project">
+        <translation>Project</translation>
+    </message>
+    <message id="idl.import.project.existing">
+        <translation>Bestaand project</translation>
+    </message>
+    <message id="idl.import.project.existing.hint">
+        <translation>Voegt de bestanden aan dit project toe. Bestanden die er al in staan, worden vervangen.</translation>
+    </message>
+    <message id="idl.import.project.exists">
+        <translation>Er bestaat al een project met de naam &quot;%1&quot;. Voer een andere naam in of kies &quot;Bestaand project&quot;.</translation>
+    </message>
+    <message id="idl.import.project.name">
+        <translation>Naam van het project</translation>
+    </message>
+    <message id="idl.import.project.new">
+        <translation>Nieuw project</translation>
+    </message>
+    <message id="idl.import.project.new.hint">
+        <translation>Maakt een apart project aan, bijvoorbeeld één per versie van een datamodel.</translation>
     </message>
     <message id="idl.import.remove.all">
         <translation>Alles verwijderen</translation>

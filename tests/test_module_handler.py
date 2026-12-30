@@ -114,14 +114,13 @@ class IdlImport:
 
         self.handler = DataModelHandler()
         self.handler.datamodel_dir = os.path.join(root, "datamodel")
-        self.handler.destination_folder_idl = os.path.join(root, "datamodel", "idl")
-        self.handler.destination_folder_py = os.path.join(root, "datamodel", "py")
+        self.idlFolder = os.path.join(root, "datamodel", "idl")
+        self.pyFolder = os.path.join(root, "datamodel", "py")
         self.errors = []
         self.handler.operationError.connect(self.errors.append)
 
     def compile(self, options=IdlcOptions()):
-        return compile_idl(find_idl_files(self.idlFiles), self.handler.destination_folder_py,
-                           self.handler.destination_folder_idl, options)
+        return compile_idl(find_idl_files(self.idlFiles), self.pyFolder, self.idlFolder, options)
 
     def load(self):
         result = self.compile()
@@ -131,7 +130,7 @@ class IdlImport:
         return self.handler
 
     def close(self):
-        folder = self.handler.destination_folder_py
+        folder = self.pyFolder
         if folder in sys.path:
             sys.path.remove(folder)
         for name, module in list(sys.modules.items()):
@@ -171,9 +170,9 @@ class ImportedTypesTest(QtTestCase):
         self.assertEqual(self.handler.count(), 3)
         self.assertTrue(self.handler.hasType("mhtest::Everything"))
         self.assertFalse(self.handler.hasType("mhtest::Inner"))
-        names = {self.handler.getName(index) for index in range(self.handler.count())}
-        self.assertEqual(names, set(self.handler.topLevelTypes))
-        self.assertIsNone(self.handler.getName(self.handler.count()))
+        [(project, names)] = self.handler.rows()
+        self.assertEqual(project.name, "Default project")
+        self.assertEqual(names, list(self.handler.topLevelTypes))
 
     def test_all_types_are_registered(self):
         self.assertEqual(
@@ -263,15 +262,14 @@ class ImportedTypesTest(QtTestCase):
 
 class ImportSignalsTest(QtTestCase):
 
-    def test_insert_signals_wrap_the_new_topics(self):
+    def test_the_new_topics_are_reported_once(self):
         idlImport = self.importIdl(EVERYTHING_IDL)
-        events = []
-        idlImport.handler.beginInsertModuleSignal.connect(lambda first, last: events.append(("begin", first, last)))
-        idlImport.handler.endInsertModuleSignal.connect(lambda: events.append(("end",)))
+        counts = []
+        idlImport.handler.typesChanged.connect(lambda: counts.append(idlImport.handler.count()))
 
         idlImport.load()
 
-        self.assertEqual(events, [("begin", 0, 2), ("end",)])
+        self.assertEqual(counts, [3])
 
     def test_loading_again_adds_nothing(self):
         idlImport = self.importIdl(EVERYTHING_IDL)
@@ -306,8 +304,8 @@ class ImportErrorsTest(QtTestCase):
 
     def test_broken_generated_module_is_reported(self):
         idlImport = self.importIdl(EVERYTHING_IDL)
-        os.makedirs(idlImport.handler.destination_folder_py)
-        with open(os.path.join(idlImport.handler.destination_folder_py, "mh_broken_module.py"), "w") as file:
+        os.makedirs(idlImport.pyFolder)
+        with open(os.path.join(idlImport.pyFolder, "mh_broken_module.py"), "w") as file:
             file.write("raise RuntimeError('boom')\n")
 
         idlImport.handler.loadModules()

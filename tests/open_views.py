@@ -286,6 +286,10 @@ def import_idl(window):
     files = child_item(content, "idlFileList")
     expect("the dialog after the drop", dialog.property("opened"), True)
     expect("the dropped files", files.property("count"), 2)
+    project = child_item(content, "idlProjectName")
+    expect("the field for a new project", project.property("visible"), True)
+    expect("the project named after the folder", project.property("text"), "idl files")
+    expect("the choice without a project", child_item(content, "idlProjectMode").property("visible"), False)
 
     call(child_item(content, "idlOptionsHeader"), "toggle")
     height = window.height()
@@ -316,16 +320,42 @@ def import_idl(window):
     expect("the dialog with a failed file", dialog.property("opened"), True)
     expect("the failed files", files.property("count"), 1)
     expect("the message", child_item(content, "idlImportMessage").property("visible"), True)
-    expect("the imported types", types.property("count"), 1)
+    # The project and its type
+    expect("the imported types", types.property("count"), 2)
 
     bad.write_text("module views { struct Bad { long x; }; };\n")
+    late = step_folder / "late.idl"
+    late.write_text("module views { struct Late { long x; }; };\n")
+    # Without waiting, as this import is done quickly.
+    QMetaObject.invokeMethod(child_item(content, "startIdlImport"), "clicked")
+    expect("the running import", child_item(content, "startIdlImport").property("visible"), False)
+    call(dialog, "addUrls", [QUrl.fromLocalFile(str(late))])
+    for _ in range(50):
+        if files.property("count") == 1:
+            break
+        wait(100)
+    wait(300)
+    expect("the dialog with a file added during the import", dialog.property("opened"), True)
+    expect("the file added during the import", files.property("count"), 1)
+    expect("the project of the added file", child_item(content, "idlProject").property("currentText"), "idl files")
+    expect("the choice of an existing project", child_item(content, "idlProjectMode").property("currentIndex"), 1)
+    expect("the hidden name", project.property("visible"), False)
     call(child_item(content, "startIdlImport"), "clicked")
     for _ in range(50):
         if not dialog.property("opened"):
             break
         wait(100)
     expect("the dialog after the import", dialog.property("opened"), False)
-    expect("all imported types", types.property("count"), 2)
+    expect("all imported types", types.property("count"), 4)
+    call(child_item(types, "toggleProject"), "clicked")
+    wait(200)
+    expect("the deactivated project", types.property("count"), 1)
+    call(child_item(types, "toggleProject"), "clicked")
+    for _ in range(50):
+        if types.property("count") == 4:
+            break
+        wait(100)
+    expect("the activated project", types.property("count"), 4)
     call(child_item(content, "resetIdlOptions"), "clicked")
     expect("the command after the reset", child_item(content, "idlCommand").property("text"),
            "idlc -x final -f case-sensitive")
@@ -363,7 +393,7 @@ def open_views():
     call(overview, "showTab", 3)
     expect("the hint without presets", child_item(window.contentItem(), "testerHint").property("visible"), True)
     step = "data types"
-    show_rows(window, "dataModelList", name="Module::Type")()
+    show_rows(window, "dataModelList", name="Module::Type", isGroup=False, project="", active=True, typeCount=0)()
     result["opened"].append(step)
     step = "import idl"
     import_idl(window)

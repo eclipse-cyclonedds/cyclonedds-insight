@@ -75,11 +75,11 @@ def read_includes(path):
 
 
 def parts_of(include):
-    """The folders and name of an include, or nothing if it leaves its folder."""
+    """The folders and name of an include, without the leading ".."."""
     normalized = os.path.normpath(include.replace("\\", "/"))
-    if os.path.isabs(normalized) or normalized.startswith(os.pardir):
+    if os.path.isabs(normalized):
         return ()
-    return Path(normalized).parts
+    return tuple(part for part in Path(normalized).parts if part != os.pardir)
 
 
 def common_folders(first, second):
@@ -102,7 +102,8 @@ class IncludeResolver:
     def __init__(self, sources, include_dirs=(), stored_dir=""):
         self.sources = sources
         self.include_dirs = [os.path.abspath(folder) for folder in include_dirs]
-        self.stored_dir = stored_dir
+        # The found files have normalized paths, so that this one has to be as well.
+        self.stored_dir = os.path.abspath(stored_dir) if stored_dir else ""
         self.roots = list(dict.fromkeys(source.root for source in sources if source.root))
         self._includes = {}
         self._files = {}
@@ -110,8 +111,8 @@ class IncludeResolver:
         for source in sources:
             self._add_name(source.path)
         self._stored = {}
-        if stored_dir:
-            for stored in find_idl_files([stored_dir]):
+        if self.stored_dir:
+            for stored in find_idl_files([self.stored_dir]):
                 self._stored.setdefault(os.path.basename(stored.path), []).append(stored.path)
 
     def _add_name(self, path):
@@ -144,28 +145,78 @@ class IncludeResolver:
         parts = parts_of(include)
         if not parts:
             return None, None
+        # An include with ".." is not relative to an include folder.
+        outside = os.pardir in Path(include.replace("\\", "/")).parts
         same_name = [file for file in self._by_name.get(parts[-1], ()) if file != path]
         matches = [file for file in same_name if Path(file).parts[-len(parts):] == parts]
         if matches:
             file = max(matches, key=lambda match: common_folders(match, path))
-            return file, str(Path(file).parents[len(parts) - 1])
+            return file, None if outside else str(Path(file).parents[len(parts) - 1])
         for folder in above + ([self.stored_dir] if self.stored_dir else []):
             file = os.path.join(folder, *parts)
             if self._is_file(file):
-                return file, folder
+                return file, None if outside else folder
         # The folders of the include do not exist, e.g. because all files are in one folder.
         for files in (same_name, self._stored.get(parts[-1], [])):
             if len(files) == 1:
                 return files[0], None
         return None, None
 
+    def _stored_name(self, path, name):
+        """Returns the name of the stored copy that the file replaces, or else the given name.
+
+        A file can be selected with its folder in one import and without it in the next.
+        """
+        parts = Path(path).parts
+        for stored in self._stored.get(os.path.basename(path), ()):
+            stored = Path(stored).relative_to(self.stored_dir).parts
+            if len(stored) > len(Path(name).parts) and parts[-len(stored):] == stored:
+                name = os.path.join(*stored)
+        return name
+
+    def _names(self, edges):
+        """Returns under which name each file is stored, so that the files still find each other."""
+        names = {source.path: source.name for source in self.sources}
+        if len({name.casefold() for name in names.values()}) < len(names):
+            # Files with the same name from different folders, which the names have to contain then.
+            try:
+                common = os.path.commonpath([os.path.dirname(path) for path in names])
+                names = {path: os.path.relpath(path, common) for path in names}
+            except ValueError:
+                # Different drives on Windows
+                names = {path: os.path.join(*Path(path).parts[1:]) for path in names}
+        for path, includes in edges.items():
+            for include, file, folder in includes:
+                if file is None:
+                    continue
+                parts = parts_of(include) or (os.path.basename(file),)
+                if folder == os.path.dirname(path) and not os.path.isabs(include):
+                    if file not in names:
+                        relative = os.path.join(os.path.dirname(names[path]), include)
+                        names[file] = os.path.join(*(parts_of(relative) or parts))
+                elif file not in names or len(parts) > len(Path(names[file]).parts):
+                    # Later imports find the file by this name.
+                    names[file] = os.path.join(*parts)
+
+        stored_files = {file for files in self._stored.values() for file in files}
+        result, taken = {}, set()
+        for path, name in names.items():
+            if path in stored_files:
+                continue
+            stored = self._stored_name(path, name)
+            name = name if stored.casefold() in taken else stored
+            while name.casefold() in taken and len(Path(name).parts) < len(Path(path).parts) - 1:
+                name = os.path.join(*Path(path).parts[-len(Path(name).parts) - 1:])
+            taken.add(name.casefold())
+            result[path] = name
+        return result
+
     def units(self):
         """Returns what to compile: the sources and all files they include."""
-        names = {source.path: source.name for source in self.sources}
         pending = [source.path for source in self.sources]
         edges = {}
         while pending:
-            path = pending.pop()
+            path = pending.pop(0)
             if path in edges:
                 continue
             edges[path] = []
@@ -174,18 +225,13 @@ class IncludeResolver:
                 edges[path].append((include, file, folder))
                 if file is None:
                     continue
-                parts = parts_of(include)
-                if parts and (len(parts) > 1 or file not in names):
-                    # Later imports find the file by this name.
-                    names[file] = os.path.join(*parts)
-                names.setdefault(file, os.path.basename(file))
                 pending.append(file)
 
-        stored = os.path.join(self.stored_dir, "") if self.stored_dir else None
+        names = self._names(edges)
         units = []
         for path in edges:
-            # Stored files belong to an earlier import, their types exist already.
-            if stored and path.startswith(stored):
+            # Stored files belong to an earlier import.
+            if path not in names:
                 continue
             unit = IdlUnit(path, names[path], list(self.include_dirs))
             seen, stack = {path}, [path]

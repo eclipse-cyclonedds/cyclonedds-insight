@@ -80,6 +80,7 @@
         <file>src/views/elements/ThemePreview.qml</file>
         <file>src/views/elements/ThemeTile.qml</file>
         <file>src/views/elements/SidebarSearchField.qml</file>
+        <file>src/views/elements/ToggleSwitch.qml</file>
         <file>src/views/icons/MenuIcon.qml</file>
         <file>src/views/icons/ArrowIcon.qml</file>
         <file>src/views/icons/SplitViewIcon.qml</file>

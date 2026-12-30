@@ -186,61 +186,153 @@ Rectangle {
             }
 
             delegate: Item {
+                id: typeRow
+
+                required property string name
+                required property bool isGroup
+                required property string project
+                required property bool active
+                required property int typeCount
+
+                readonly property bool isProject: isGroup && project.length > 0
+                readonly property bool groupCollapsed: datamodelRepoModelProxy.collapsed.includes(project)
+
                 implicitWidth: dataModelOverviewId.width
-                implicitHeight: nameLabel.implicitHeight * 1.5
+                implicitHeight: isGroup ? 28 : nameLabel.implicitHeight * 1.5
+
+                function openMenu() {
+                    if (isProject) {
+                        projectMenu.project = project
+                        projectMenu.projectIsActive = active
+                        projectMenu.popup()
+                    } else if (!isGroup) {
+                        dataModelOverviewId.contextMenuTopicName = name
+                        dataModelContextMenu.popup()
+                    }
+                }
 
                 Rectangle {
                     height: parent.height
                     width: parent.width - 10
-                    color: (dataModelItemMouseArea.hovered
-                            || (dataModelContextMenu.visible
-                                && dataModelOverviewId.contextMenuTopicName === name))
+                    color: (rowHover.hovered
+                            || (dataModelContextMenu.visible && !typeRow.isGroup
+                                && dataModelOverviewId.contextMenuTopicName === typeRow.name)
+                            || (projectMenu.visible && typeRow.isProject && projectMenu.project === typeRow.project))
                            ? Constants.selectionBackgroundColor(rootWindow.isDarkMode)
                            : "transparent"
                     opacity: 0.3
                     radius: Constants.rounded(5)
                 }
 
-                NavigationIcon {
-                    id: typeIcon
+                HoverHandler {
+                    id: rowHover
+                }
+
+                ChevronIcon {
+                    visible: typeRow.isGroup && typeRow.typeCount > 0
                     x: 5
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 13
-                    height: 13
+                    width: 12
+                    height: 12
+                    iconColor: Constants.mutedForegroundColor(rootWindow.isDarkMode)
+                    direction: typeRow.groupCollapsed ? "right" : "down"
+                }
+
+                NavigationIcon {
+                    id: rowIcon
+                    visible: typeRow.isProject || !typeRow.isGroup
+                    x: typeRow.isGroup ? 21 : 31
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: typeRow.isGroup ? 14 : 13
+                    height: width
                     lineWidth: 1.3
-                    symbol: "datatype"
+                    symbol: typeRow.isGroup ? "folder" : "datatype"
                     iconColor: Constants.placeholderTextColor
                 }
 
                 Label {
                     id: nameLabel
-                    anchors.left: typeIcon.right
-                    anchors.leftMargin: 7
-                    anchors.right: parent.right
-                    anchors.rightMargin: 25
+                    x: rowIcon.visible ? rowIcon.x + rowIcon.width + 6 : 21
+                    width: Math.min(implicitWidth, (typeRow.isGroup ? groupActions.x - 30 : parent.width - 25) - x)
                     anchors.verticalCenter: parent.verticalCenter
                     elide: Text.ElideMiddle
-                    text: name
+                    font.bold: typeRow.isGroup
+                    color: typeRow.active ? Constants.strongTextColor : Constants.placeholderTextColor
+                    text: typeRow.isGroup && !typeRow.isProject ? qsTrId("datamodel.network") : typeRow.name
                 }
 
+                Label {
+                    visible: typeRow.isGroup && typeRow.typeCount > 0
+                    anchors.left: nameLabel.right
+                    anchors.leftMargin: 7
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Constants.placeholderTextColor
+                    text: typeRow.typeCount
+                }
 
                 MouseArea {
-                    id: dataModelItemMouseArea
+                    objectName: "dataModelRow"
                     anchors.fill: parent
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    hoverEnabled: true
-                    property bool hovered: false
-                    onClicked: {
-                        dataModelOverviewId.contextMenuTopicName = name
-                        dataModelContextMenu.popup()
-                    }
-                    onEntered: {
-                        hovered = true
-                    }
-                    onExited: {
-                        hovered = false
+                    onClicked: mouse => {
+                        if (typeRow.isGroup && mouse.button === Qt.LeftButton)
+                            datamodelRepoModelProxy.toggleCollapsed(typeRow.project)
+                        else
+                            typeRow.openMenu()
                     }
                 }
+
+                Row {
+                    id: groupActions
+                    visible: typeRow.isProject
+                    anchors.right: parent.right
+                    anchors.rightMargin: 12
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+
+                    ToggleSwitch {
+                        objectName: "toggleProject"
+                        anchors.verticalCenter: parent.verticalCenter
+                        enabled: !datamodelRepoModel.loading
+                        checked: typeRow.active
+                        toolTipText: typeRow.active ? qsTrId("datamodel.project.deactivate")
+                                                    : qsTrId("datamodel.project.activate")
+                        onClicked: datamodelRepoModel.setProjectActive(typeRow.project, !typeRow.active)
+                    }
+                    SidebarIconButton {
+                        height: 24
+                        width: 26
+                        symbol: "more"
+                        toolTipText: qsTrId("general.more")
+                        onClicked: typeRow.openMenu()
+                    }
+                }
+            }
+        }
+    }
+
+    Menu {
+        id: projectMenu
+        property string project: ""
+        property bool projectIsActive: true
+
+        MenuItem {
+            text: projectMenu.projectIsActive ? qsTrId("datamodel.project.deactivate")
+                                              : qsTrId("datamodel.project.activate")
+            enabled: !datamodelRepoModel.loading
+            onTriggered: datamodelRepoModel.setProjectActive(projectMenu.project, !projectMenu.projectIsActive)
+        }
+        MenuItem {
+            text: qsTrId("datamodel.project.add")
+            enabled: !IS_MOBILE && !idlImportModel.importing
+            onTriggered: idlImportDialog.openProject(projectMenu.project)
+        }
+        MenuItem {
+            text: qsTrId("datamodel.project.remove")
+            enabled: !datamodelRepoModel.loading
+            onTriggered: {
+                removeProjectDialog.project = projectMenu.project
+                removeProjectDialog.open()
             }
         }
     }
@@ -275,6 +367,18 @@ Rectangle {
             if (role === MessageDialog.AcceptRole || role === MessageDialog.YesRole) {
                 datamodelRepoModel.clear()
             }
+        }
+    }
+
+    MessageDialog {
+        id: removeProjectDialog
+        property string project: ""
+        title: qsTrId("general.alert")
+        text: qsTrId("datamodel.project.remove.confirm").arg(project)
+        buttons: MessageDialog.Ok | MessageDialog.Cancel
+        onButtonClicked: function (button, role) {
+            if (role === MessageDialog.AcceptRole || role === MessageDialog.YesRole)
+                datamodelRepoModel.removeProject(project)
         }
     }
 }

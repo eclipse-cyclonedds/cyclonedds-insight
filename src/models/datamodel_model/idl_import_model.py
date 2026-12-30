@@ -12,14 +12,15 @@
 
 import os
 
-from PySide6.QtCore import (Property, QAbstractListModel, QByteArray, QDir, QModelIndex, QProcess, QSettings, Qt,
-                            QUrl, Signal, Slot)
+from PySide6.QtCore import (Property, QAbstractListModel, QByteArray, QDir, QModelIndex, Qt, QUrl,
+                            Signal, Slot)
 
+from dds_access.idl_projects import DEFAULT_PROJECT
 from dds_access.idl_sources import IdlSource, find_idl_files, is_idl_file
-from dds_access.idlc import EXTENSIBILITIES, IdlcOptions
+from dds_access.idlc import EXTENSIBILITIES, IdlcOptions, split_arguments
 from utils.preset_io import PresetJob
 
-# Options as they are edited and saved. Lists are text, defines and arguments as in a shell.
+# Options as they are edited. Lists are text, defines and arguments as in a shell.
 DEFAULTS = {
     "extensibility": "final",
     "caseSensitive": True,
@@ -43,6 +44,10 @@ class IdlImportModel(QAbstractListModel):
     scanningChanged = Signal()
     importingChanged = Signal()
     optionsChanged = Signal()
+    projectChanged = Signal()
+    projectsChanged = Signal()
+    # canStart depends on all of the above
+    stateChanged = Signal()
     # Number of files that are no IDL files, or folders without any
     rejected = Signal(int)
     # Number of failed files and the message, if the import as a whole failed
@@ -52,17 +57,129 @@ class IdlImportModel(QAbstractListModel):
         super().__init__(parent)
         self.dataModelHandler = dataModelHandler
         self.dataModelHandler.importFinished.connect(self._importFinished)
+        for signal in (self.countChanged, self.scanningChanged, self.importingChanged, self.optionsChanged,
+                       self.projectChanged):
+            signal.connect(self.stateChanged)
         self._sources = []
         self._errors = {}
         self._importing = False
+        # Paths of the running import
+        self._started = set()
         self._scan = None
         self._pendingScans = []
         self._closed = False
-        settings = QSettings()
-        self._options = {key: settings.value(f"idlc/{key}", default, type=type(default))
-                         for key, default in DEFAULTS.items()}
-        if self._options["extensibility"] not in EXTENSIBILITIES:
-            self._options["extensibility"] = DEFAULTS["extensibility"]
+        self._options = dict(DEFAULTS)
+        # Whether the user changed the options, which then are not replaced by those of a project
+        self._edited = False
+        self._resetProject()
+        self._projects = []
+        self.dataModelHandler.typesChanged.connect(self._updateProjects)
+        self._updateProjects()
+
+    # Project
+
+    def _resetProject(self):
+        # What the user chose. Without a choice, it follows from the files.
+        self._create = None
+        self._newName = None
+        self._existing = ""
+
+    @Slot()
+    def _updateProjects(self):
+        projects = [project.name for project in self.dataModelHandler.projects]
+        if projects != self._projects:
+            self._projects = projects
+            self.projectsChanged.emit()
+            self.projectChanged.emit()
+
+    @Property(list, notify=projectsChanged)
+    def projects(self):
+        """The existing projects."""
+        return self._projects
+
+    def _find(self, name):
+        """The existing project with this name, which can differ in upper and lower case."""
+        project = self.dataModelHandler.getProject(name)
+        return project.name if project else ""
+
+    def _nameOfFiles(self):
+        """Name of the added folder. Single files belong to the default project."""
+        roots = [source.root for source in self._sources if source.root]
+        return (os.path.basename(roots[0]) if roots else "") or DEFAULT_PROJECT
+
+    def _suggestedName(self):
+        """A name for a new project that no other one has."""
+        name = self._nameOfFiles()
+        if name == DEFAULT_PROJECT and (self._create or self._find(name)):
+            name = os.path.basename(os.path.dirname(self._sources[0].path)) if self._sources else ""
+        number, suggestion = 2, name
+        while suggestion and self._find(suggestion):
+            suggestion = f"{name} {number}"
+            number += 1
+        return suggestion
+
+    @Property(bool, notify=projectChanged)
+    def createProject(self):
+        """Whether the files go into a new project."""
+        if not self._projects:
+            return True
+        if self._create is not None:
+            return self._create
+        return not self._find(self._nameOfFiles())
+
+    @Slot(bool)
+    def setCreateProject(self, create):
+        if self._create != create:
+            self._create = create
+            self._projectChanged()
+
+    @Property(str, notify=projectChanged)
+    def project(self):
+        if self.createProject:
+            return self._suggestedName() if self._newName is None else self._newName
+        return self._find(self._existing) or self._find(self._nameOfFiles()) or self._projects[0]
+
+    @Slot(str)
+    def setProject(self, name):
+        """Sets the name of the new project, or selects an existing one."""
+        name = name.strip()
+        if self.createProject:
+            self._create = True
+            self._newName = name
+        else:
+            self._create = False
+            self._existing = name
+        self._projectChanged()
+
+    @Property(bool, notify=projectChanged)
+    def projectExists(self):
+        """Whether the name of the new project is taken."""
+        return bool(self.createProject and not self._importing and self._find(self.project))
+
+    def _projectChanged(self):
+        if not self._edited:
+            project = self.dataModelHandler.getProject(self.project)
+            self._options = self._textOptions(project.options) if project else dict(DEFAULTS)
+            self.optionsChanged.emit()
+        self.projectChanged.emit()
+
+    def _optionsDiffer(self):
+        project = self.dataModelHandler.getProject(self.project)
+        return not self.createProject and project is not None and project.options != self.options()
+
+    @staticmethod
+    def _textOptions(options):
+        return {
+            "extensibility": options.extensibility if options.extensibility in EXTENSIBILITIES
+                             else DEFAULTS["extensibility"],
+            "caseSensitive": options.case_sensitive,
+            "nested": options.nested,
+            "keylist": options.keylist,
+            "legacyUnionIds": options.legacy_union_ids,
+            "defines": " ".join(f'"{define}"' if " " in define else define for define in options.defines),
+            "additional": options.additional,
+            "includeDirs": "\n".join(options.include_dirs),
+        }
 
     # Files
 
@@ -157,6 +274,7 @@ class IdlImportModel(QAbstractListModel):
             self._sources += new
             self.endInsertRows()
             self.countChanged.emit()
+            self._projectChanged()
 
     @Slot(int)
     def remove(self, row):
@@ -165,12 +283,16 @@ class IdlImportModel(QAbstractListModel):
             self._errors.pop(self._sources.pop(row).path, None)
             self.endRemoveRows()
             self.countChanged.emit()
+            self._projectChanged()
 
     @Slot()
     def clear(self):
         if self._importing:
             return
         self._stopScan()
+        # The next import starts anew.
+        self._resetProject()
+        self._edited = False
         self._setSources([], {})
 
     def _setSources(self, sources, errors):
@@ -178,6 +300,7 @@ class IdlImportModel(QAbstractListModel):
         self._sources, self._errors = sources, errors
         self.endResetModel()
         self.countChanged.emit()
+        self._projectChanged()
 
     def _stopScan(self):
         self._pendingScans.clear()
@@ -193,7 +316,7 @@ class IdlImportModel(QAbstractListModel):
         def set_(self, value):
             if self._options[key] != value:
                 self._options[key] = value
-                QSettings().setValue(f"idlc/{key}", value)
+                self._edited = True
                 self.optionsChanged.emit()
 
         return get, set_
@@ -235,13 +358,12 @@ class IdlImportModel(QAbstractListModel):
 
     @Slot()
     def resetOptions(self):
-        for key, default in DEFAULTS.items():
-            self._options[key] = default
-            QSettings().remove(f"idlc/{key}")
+        self._options = dict(DEFAULTS)
+        self._edited = True
         self.optionsChanged.emit()
 
     def options(self):
-        defines = [define.removeprefix("-D") for define in QProcess.splitCommand(self._options["defines"])]
+        defines = [define.removeprefix("-D") for define in split_arguments(self._options["defines"])]
         return IdlcOptions(
             extensibility=self._options["extensibility"],
             case_sensitive=self._options["caseSensitive"],
@@ -268,15 +390,25 @@ class IdlImportModel(QAbstractListModel):
 
     # Import
 
+    @Property(bool, notify=stateChanged)
+    def canStart(self):
+        """The files of a project can also be compiled again only with other options."""
+        return bool(not self._importing and not self.scanning and not self.reservedArguments
+                    and self.project and not self.projectExists
+                    and (self._sources or self._optionsDiffer()))
+
     @Slot()
     def start(self):
-        if self._importing or self.scanning or not self._sources or self.reservedArguments:
+        if not self.canStart:
             return
         self._importing = True
+        self._started = {source.path for source in self._sources}
         self._errors = {}
         self._emitErrorsChanged()
         self.importingChanged.emit()
-        self.dataModelHandler.importIdl(list(self._sources), self.options())
+        # It keeps the name if files are added meanwhile.
+        self.setProject(self.project)
+        self.dataModelHandler.importIdl(list(self._sources), self.options(), self.project)
 
     @Slot()
     def cancel(self):
@@ -285,20 +417,30 @@ class IdlImportModel(QAbstractListModel):
 
     @Slot(object)
     def _importFinished(self, result):
-        """Failed files stay in the list, so that the user can fix and import them again."""
+        """Failed files stay in the list, so that the user can fix and import them again.
+        So do files that were added after the import was started."""
+        if not self._importing:
+            return
         errors = {path: message for path, message in result.errors.items() if path}
         message = result.errors.get("", "")
         if not result.cancelled and not message:
             known = {source.path for source in self._sources}
-            sources = [source for source in self._sources if source.path in errors]
+            sources = [source for source in self._sources if source.path in errors or source.path not in self._started]
             # Included files are imported as well, although the user did not add them.
             sources += [IdlSource(path) for path in errors if path not in known]
+            if not sources:
+                self._resetProject()
+                self._edited = False
+            elif self.createProject and self._find(self.project):
+                # The remaining files belong to the project that was created.
+                self._create, self._existing = False, self.project
             self._setSources(sources, errors)
         else:
             self._errors = errors
             self._emitErrorsChanged()
         self._importing = False
         self.importingChanged.emit()
+        self.projectChanged.emit()
         if not result.cancelled:
             self.finished.emit(len(errors), message)
 

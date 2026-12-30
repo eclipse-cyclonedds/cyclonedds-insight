@@ -32,7 +32,14 @@ from utils.qml_utils import QmlUtils
 
 class DatamodelModel(QAbstractListModel):
 
+    """The types below their project. Types from the network are below a group without a name."""
+
     NameRole = Qt.UserRole + 1
+    IsGroupRole = Qt.UserRole + 2
+    # Name of the project, also for its types
+    ProjectRole = Qt.UserRole + 3
+    ActiveRole = Qt.UserRole + 4
+    CountRole = Qt.UserRole + 5
 
     newDataArrived = Signal(
         str, str, str, bool, str, str, str, str, str, str, str, str, str, str,
@@ -53,10 +60,7 @@ class DatamodelModel(QAbstractListModel):
         super().__init__()
         self.dataModelHandler: DataModelHandler = dataModelHandler
         self.dataModelHandler.isLoadingSignal.connect(self.moduleHanlderIsLoading)
-        self.dataModelHandler.beginInsertModuleSignal.connect(self.beginInsertModule)
-        self.dataModelHandler.endInsertModuleSignal.connect(self.endInsertModule)
-        self.dataModelHandler.beginResetSignal.connect(self.beginResetModel)
-        self.dataModelHandler.endResetSignal.connect(self.endResetModel)
+        self.dataModelHandler.typesChanged.connect(self._updateRows)
         self.dataModelHandler.progressChanged.connect(self._progressChanged)
         self.dataModelHandler.operationError.connect(self.operationError.emit)
 
@@ -69,22 +73,67 @@ class DatamodelModel(QAbstractListModel):
         self.pendingEndpoints = {}
         self._requestedEndpoints = set()
         self._progress = 0.0
+        # (project name, type name or None for the group)
+        self._rows = []
+        # Project name -> (active, number of types)
+        self._groups = {}
+        self._updateRows()
+
+    @Slot()
+    def _updateRows(self):
+        """Inserts and removes only what changed, so that the list does not jump."""
+        rows, groups = [], {}
+        for project, names in self.dataModelHandler.rows():
+            group = project.name if project else ""
+            groups[group] = (project.active if project else True, len(names))
+            rows.append((group, None))
+            rows += [(group, name) for name in names]
+
+        old = self._rows
+        shorter = min(len(old), len(rows))
+        first = next((row for row in range(shorter) if old[row] != rows[row]), shorter)
+        last = next((row for row in range(shorter - first) if old[-1 - row] != rows[-1 - row]), shorter - first)
+        self._groups = {**self._groups, **groups}
+        if len(old) - last > first:
+            self.beginRemoveRows(QModelIndex(), first, len(old) - last - 1)
+            self._rows = old[:first] + old[len(old) - last:]
+            self.endRemoveRows()
+        if len(rows) - last > first:
+            self.beginInsertRows(QModelIndex(), first, len(rows) - last - 1)
+            self._rows = rows
+            self.endInsertRows()
+        self._groups = groups
+        for row, (_, name) in enumerate(self._rows):
+            if name is None:
+                self.dataChanged.emit(self.index(row), self.index(row), [self.ActiveRole, self.CountRole])
 
     def data(self, index: QModelIndex, role: int = Qt.DisplayRole) -> typing.Any:
         if not index.isValid():
             return None
-        row = index.row()
+        group, name = self._rows[index.row()]
         if role == self.NameRole:
-            return self.dataModelHandler.getName(row)
+            return group if name is None else name
+        if role == self.IsGroupRole:
+            return name is None
+        if role == self.ProjectRole:
+            return group
+        if role == self.ActiveRole:
+            return self._groups[group][0]
+        if role == self.CountRole:
+            return self._groups[group][1]
         return None
 
     def roleNames(self) -> typing.Dict[int, QByteArray]:
         return {
-            self.NameRole: b'name'
+            self.NameRole: b'name',
+            self.IsGroupRole: b'isGroup',
+            self.ProjectRole: b'project',
+            self.ActiveRole: b'active',
+            self.CountRole: b'typeCount',
         }
 
     def rowCount(self, index: QModelIndex = QModelIndex()) -> int:
-        return self.dataModelHandler.count()
+        return 0 if index.isValid() else len(self._rows)
 
     @Slot()
     def loadModules(self):
@@ -109,17 +158,16 @@ class DatamodelModel(QAbstractListModel):
 
     @Slot()
     def clear(self):
-        self.beginResetModel()
-        self.dataModelHandler.clear()
-        self.endResetModel()
+        # An import can have been started while the user was asked.
+        self.dataModelHandler.whenLoaded(self.dataModelHandler.clear)
 
-    @Slot(int, int)
-    def beginInsertModule(self, first, last):
-        self.beginInsertRows(QModelIndex(), first, last)
+    @Slot(str, bool)
+    def setProjectActive(self, name, active):
+        self.dataModelHandler.whenLoaded(lambda: self.dataModelHandler.setProjectActive(name, active))
 
-    @Slot()
-    def endInsertModule(self):
-        self.endInsertRows()
+    @Slot(str)
+    def removeProject(self, name):
+        self.dataModelHandler.whenLoaded(lambda: self.dataModelHandler.removeProject(name))
 
     @Slot(str, str, str, bool, str, str, str, str, str, int, str, str, str, str, object)
     def onData(self, _id: str, data: str, sample_info: str, valid_data: bool,
