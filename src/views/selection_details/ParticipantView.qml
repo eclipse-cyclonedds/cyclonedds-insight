@@ -79,89 +79,57 @@ Rectangle {
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Constants.pageMargin
-        spacing: 14
+        spacing: 12
 
-        ColumnLayout {
+        RowLayout {
             Layout.fillWidth: true
-            spacing: 7
+            spacing: 9
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 9
-
-                DetailBadge {
-                    kind: "participant"
-                }
-
-                Label {
-                    text: qsTrId("participant.title")
-                    font.pixelSize: Constants.pageTitleFontSize
-                    font.bold: true
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                HeaderButton {
-                    objectName: "participantMonitorSave"
-                    visible: participantModel.hasMonitor
-                    enabled: !participantModel.monitorLoading
-                    symbol: "import"
-                    text: participantModel.monitorLoading ? qsTrId("participant.loading") : qsTrId("participant.monitor.save")
-                    onClicked: participantModel.requestMonitorData()
-                }
+            DetailBadge {
+                kind: "participant"
             }
 
-            RowLayout {
+            Label {
                 Layout.fillWidth: true
-                Layout.leftMargin: 14
-                spacing: 8
-
-                Label {
-                    text: qsTrId("participant.domain") + ":"
-                    color: participantViewId.secondaryTextColor
-                }
-
-                Label {
-                    text: participantViewId.domainId
-                    font.bold: true
-                }
-
-                Label {
-                    text: qsTrId("participant.vendor") + ":"
-                    color: participantViewId.secondaryTextColor
-                    Layout.leftMargin: 12
-                }
-
-                Label {
-                    Layout.fillWidth: true
-                    text: participantViewId.vendorName.length > 0
-                          ? participantViewId.vendorName
-                          : qsTrId("participant.unknown")
-                    font.bold: true
-                    elide: Text.ElideRight
-                }
+                Layout.minimumWidth: 0
+                text: qsTrId("participant.title")
+                font.pixelSize: Constants.pageTitleFontSize
+                font.bold: true
+                elide: Text.ElideRight
             }
 
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: 14
-                spacing: 8
+            HeaderButton {
+                objectName: "participantMonitorSave"
+                visible: participantModel.hasMonitor
+                enabled: !participantModel.monitorLoading
+                symbol: "import"
+                text: participantModel.monitorLoading ? qsTrId("participant.loading") : qsTrId("participant.monitor.save")
+                onClicked: participantModel.requestMonitorData()
+            }
+        }
 
-                Label {
-                    text: qsTrId("participant.key") + ":"
-                    color: participantViewId.secondaryTextColor
+        DetailGroup {
+            Layout.fillWidth: true
+            title: qsTrId("tab.details")
+
+            GridLayout {
+                anchors.fill: parent
+                columns: width < 450 ? 1 : 2
+                columnSpacing: 18
+                rowSpacing: 9
+
+                LabeledValue {
+                    label: qsTrId("participant.domain")
+                    value: String(participantViewId.domainId)
                 }
-
-                Text {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 17
-                    text: participantViewId.participantKey
-                    color: Constants.detailTextColor
-                    minimumPixelSize: 8
-                    fontSizeMode: Text.HorizontalFit
-                    verticalAlignment: Text.AlignVCenter
+                LabeledValue {
+                    label: qsTrId("participant.vendor")
+                    value: participantViewId.vendorName || qsTrId("participant.unknown")
+                }
+                LabeledValue {
+                    Layout.columnSpan: parent.columns
+                    label: qsTrId("participant.key")
+                    value: participantViewId.participantKey
                 }
             }
         }
@@ -199,7 +167,7 @@ Rectangle {
                         selectByMouse: true
                         wrapMode: TextEdit.Wrap
                         padding: 0
-                        color: Constants.detailTextColor
+                        color: Constants.endpointTextColor
                     }
                 }
             }
