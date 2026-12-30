@@ -176,6 +176,30 @@
     <message id="datamodel.delete.confirm">
         <translation>Sure to delete the datamodel?</translation>
     </message>
+    <message id="datamodel.network">
+        <translation>From the network</translation>
+    </message>
+    <message id="datamodel.project.activate">
+        <translation>Activate project</translation>
+    </message>
+    <message id="datamodel.project.add">
+        <translation>Add IDL files...</translation>
+    </message>
+    <message id="datamodel.project.broken">
+        <translation>These files of the project &quot;%1&quot; can no longer be compiled, and their types are missing: %2</translation>
+    </message>
+    <message id="datamodel.project.conflict">
+        <translation>The project &quot;%1&quot; was deactivated because another active project defines these types differently: %2</translation>
+    </message>
+    <message id="datamodel.project.deactivate">
+        <translation>Deactivate project</translation>
+    </message>
+    <message id="datamodel.project.remove">
+        <translation>Remove project</translation>
+    </message>
+    <message id="datamodel.project.remove.confirm">
+        <translation>Remove the project &quot;%1&quot; with its imported IDL files and data types?</translation>
+    </message>
     <message id="datamodel.title">
         <translation>Data Model</translation>
     </message>
@@ -1768,6 +1792,30 @@
     </message>
     <message id="idl.import.add.folder">
         <translation>Add folder...</translation>
+    </message>
+    <message id="idl.import.options.hint">
+        <translation>The options apply to all files of the project.</translation>
+    </message>
+    <message id="idl.import.project">
+        <translation>Project</translation>
+    </message>
+    <message id="idl.import.project.existing">
+        <translation>Existing project</translation>
+    </message>
+    <message id="idl.import.project.existing.hint">
+        <translation>Adds the files to this project. Files that are already in it are replaced.</translation>
+    </message>
+    <message id="idl.import.project.exists">
+        <translation>A project named &quot;%1&quot; already exists. Enter another name, or choose &quot;Existing project&quot;.</translation>
+    </message>
+    <message id="idl.import.project.name">
+        <translation>Name of the project</translation>
+    </message>
+    <message id="idl.import.project.new">
+        <translation>New project</translation>
+    </message>
+    <message id="idl.import.project.new.hint">
+        <translation>Creates a separate project, for example one for each version of a data model.</translation>
     </message>
     <message id="idl.import.remove.all">
         <translation>Remove all</translation>

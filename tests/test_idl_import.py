@@ -14,18 +14,19 @@
 background and the model of the import dialog."""
 
 import os
+import subprocess
 import sys
 import threading
 import time
 
 import pytest
-from PySide6.QtCore import QEventLoop, QSettings, QTimer, QUrl
+from PySide6.QtCore import QEventLoop, QTimer, QUrl
 
 from dds_access import idlc
 from dds_access.idl_sources import IncludeResolver, find_idl_files, read_includes
 from dds_access.idlc import IdlcOptions, compile_idl, module_name
-from models.datamodel_model import idl_import_model
 from models.datamodel_model.datamodel_model import DatamodelModel
+from models.datamodel_model.datamodel_proxy_model import DatamodelProxyModel
 from models.datamodel_model.idl_import_model import IdlImportModel
 from module_handler import DataModelHandler
 from utils.preset_io import PresetIo
@@ -62,32 +63,17 @@ def root(tmp_path):
 def handler(root):
     handler = DataModelHandler()
     handler.datamodel_dir = str(root / "datamodel")
-    handler.destination_folder_idl = str(root / "datamodel" / "idl")
-    handler.destination_folder_py = str(root / "datamodel" / "py")
     handler.errors = []
     handler.operationError.connect(handler.errors.append)
     yield handler
     handler.shutdown()
-    handler._loader.unload(handler.destination_folder_py)
-    if handler.destination_folder_py in sys.path:
-        sys.path.remove(handler.destination_folder_py)
+    for project in handler.projects:
+        handler._unload(project)
+    sys.path[:] = [path for path in sys.path if not path.startswith(str(root))]
 
 
 @pytest.fixture
-def settings(tmp_path):
-    """Neither reads nor changes the settings of the user."""
-    class Settings(QSettings):
-        def __init__(self):
-            super().__init__(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
-
-    original = idl_import_model.QSettings
-    idl_import_model.QSettings = Settings
-    yield Settings
-    idl_import_model.QSettings = original
-
-
-@pytest.fixture
-def model(handler, settings):
+def model(handler):
     model = IdlImportModel(handler)
     model.results = []
     model.rejections = []
@@ -98,10 +84,42 @@ def model(handler, settings):
 
 
 def import_paths(handler, *paths, options=IdlcOptions()):
-    result = compile_idl(find_idl_files([str(path) for path in paths]), handler.destination_folder_py,
-                         handler.destination_folder_idl, options)
+    """Imports into the default project without a job."""
+    result = compile_idl(find_idl_files([str(path) for path in paths]), py_dir(handler), idl_dir(handler), options)
     handler.loadModules()
     return result
+
+
+def import_project(handler, name, *paths, options=IdlcOptions()):
+    """Imports as the dialog does."""
+    results = []
+    handler.importFinished.connect(results.append)
+    handler.importIdl(find_idl_files([str(path) for path in paths]), options, name)
+    wait_until(lambda: results)
+    handler.importFinished.disconnect(results.append)
+    return results[0]
+
+
+def py_dir(handler):
+    return os.path.join(handler.datamodel_dir, "py")
+
+
+def idl_dir(handler):
+    return os.path.join(handler.datamodel_dir, "idl")
+
+
+def stored(folder):
+    return sorted(source.name for source in find_idl_files([str(folder)]))
+
+
+def listed(model):
+    """The rows of the list, with the types indented."""
+    rows = []
+    for row in range(model.rowCount()):
+        index = model.index(row, 0)
+        name = model.data(index, DatamodelModel.NameRole)
+        rows.append(name if model.data(index, DatamodelModel.IsGroupRole) else "  " + name)
+    return rows
 
 
 def urls(*paths):
@@ -197,10 +215,10 @@ def test_includes_in_a_circle_end(root):
 
 @pytest.mark.parametrize("file, expected", [
     ("Types.idl", "Types"), ("my-types.idl", "my_types"), ("my types.v2.idl", "my_types_v2"),
-    ("2d.idl", "_2d"), ("class.idl", "class_idl"), ("json.idl", "json_idl"),
+    ("2d.idl", "_2d"), ("class.idl", "class_idl"), ("json.idl", "json_idl"), ("a/b/types.idl", "a_b_types"),
 ])
 def test_module_names_are_valid(file, expected):
-    assert module_name("/folder/" + file) == expected
+    assert module_name(file) == expected
 
 
 def test_file_names_that_python_does_not_allow(root, handler):
@@ -222,6 +240,475 @@ def test_one_broken_file_does_not_stop_the_others(root, handler):
     result = import_paths(handler, root)
     assert (list(result.errors), result.compiled) == ([str(root / "a.idl")], 1)
     assert list(handler.topLevelTypes) == ["part_b::B"]
+
+
+def test_files_with_the_same_name_keep_all_types(root, handler):
+    write(root, {"a/types.idl": "module same_t { struct A { long x; }; };\nstruct SameGlobalA { long x; };\n",
+                 "b/types.idl": "module same_t { struct B { long x; }; };\nstruct SameGlobalB { long x; };\n",
+                 "a_types.idl": "module same_t { struct C { long x; }; };\n"})
+    expected = {"same_t::A", "same_t::B", "same_t::C", "SameGlobalA", "SameGlobalB"}
+
+    assert import_paths(handler, root / "a", root / "b", root / "a_types.idl").errors == {}
+    assert set(handler.topLevelTypes) == expected
+    assert stored(idl_dir(handler)) == [os.path.join("a", "types.idl"), "a_types.idl", os.path.join("b", "types.idl")]
+
+    # The names tell where the files come from.
+    generated = sorted(os.listdir(os.path.join(py_dir(handler), "same_t")))
+    assert [name for name in generated if "types" in name] == ["_a_types.py", "_a_types_2.py", "_b_types.py"]
+
+    # Selected without the folder, it is still the same file.
+    assert import_paths(handler, root / "b" / "types.idl").errors == {}
+    assert set(handler.topLevelTypes) == expected
+    assert len(stored(idl_dir(handler))) == 3
+
+
+def test_files_with_the_same_name_include_their_neighbour(root, handler):
+    files = {}
+    for name, size in (("a", 2), ("b", 3)):
+        files[f"{name}/consts.idl"] = f"module near_{name} {{ const long MAX = {size}; }};\n"
+        files[f"{name}/user_{name}.idl"] = (f'#include "consts.idl"\nmodule near_{name} '
+                                            f"{{ struct U {{ long v[MAX]; }}; }};\n")
+    write(root, files)
+
+    result = import_paths(handler, *(root / name for name in files))
+
+    assert (result.errors, result.broken) == ({}, {})
+    assert [len(handler.getInitializedDataObj(f"near_{name}::U").v) for name in "ab"] == [2, 3]
+
+
+def test_the_latest_import_of_a_type_counts(root, handler):
+    write(root, {"a/one.idl": "struct LatestT { long a; };\n", "b/two.idl": "struct LatestT { long b; };\n"})
+    for file, member in (("a/one.idl", "a"), ("b/two.idl", "b"), ("a/one.idl", "a")):
+        import_paths(handler, root / file)
+        assert list(handler.structMembers["LatestT"]) == [member]
+
+
+def test_stored_files_are_found_by_a_path_that_is_not_normalized(root):
+    """On Windows, the data folder has slashes and backslashes."""
+    write(root, {"idl/Time.idl": "", "two/Clock.idl": '#include "elsewhere/Time.idl"\n'})
+    sources = find_idl_files([str(root / "two")])
+    units = IncludeResolver(sources, (), str(root) + "/two/../idl").units()
+    # The stored file belongs to the project already.
+    assert [unit.name for unit in units] == ["Clock.idl"]
+
+
+# All files of a project are compiled together
+
+def dependent_files(tag, size):
+    return {f"{tag}/consts.idl": f"module {tag}_c {{ const long MAX = {size}; }};\n",
+            f"{tag}/middle.idl": f'#include "consts.idl"\nmodule {tag}_m {{ typedef long Values[{tag}_c::MAX]; }};\n',
+            f"{tag}/user.idl": f'#include "middle.idl"\nmodule {tag}_u {{ struct U {{ {tag}_m::Values v; '
+                               f'long w[{tag}_c::MAX]; }}; }};\n',
+            f"{tag}/other.idl": f"module {tag}_o {{ struct O {{ long x; }}; }};\n"}
+
+
+def sizes(handler, tag):
+    sample = handler.getInitializedDataObj(f"{tag}_u::U")
+    return len(sample.v), len(sample.w)
+
+
+def test_files_that_include_a_changed_file_are_compiled_again(root, handler):
+    write(root, dependent_files("dep", 5))
+    assert import_paths(handler, root).errors == {}
+    assert sizes(handler, "dep") == (5, 5)
+
+    write(root, dependent_files("dep", 9))
+    # Selected without its folder this time
+    result = import_paths(handler, root / "dep" / "consts.idl")
+
+    assert (result.errors, result.broken, result.compiled) == ({}, {}, 1)
+    assert sizes(handler, "dep") == (9, 9)
+
+
+def test_project_does_not_need_the_original_files(root, handler):
+    write(root, {"app/a.idl": '#include "../common/b.idl"\nmodule keep_a { struct A { keep_b::B b; }; };\n',
+                 "common/b.idl": "module keep_b { struct B { long x; }; };\n",
+                 "z.idl": "module keep_z { struct Z { long y; }; };\n"})
+    import_paths(handler, root / "app" / "a.idl")
+    (root / "app" / "a.idl").unlink()
+    (root / "common" / "b.idl").unlink()
+
+    result = import_paths(handler, root / "z.idl")
+
+    assert (result.errors, result.broken) == ({}, {})
+    assert set(handler.topLevelTypes) == {"keep_a::A", "keep_b::B", "keep_z::Z"}
+
+
+def test_deleted_types_disappear(root, handler):
+    write(root, {"del.idl": "module del_t { struct A { long x; }; struct B { long x; }; };\n"})
+    import_paths(handler, root / "del.idl")
+    write(root, {"del.idl": "module del_t { struct A { long x; }; };\n"})
+    import_paths(handler, root / "del.idl")
+    assert set(handler.topLevelTypes) == {"del_t::A"}
+
+
+def test_failed_file_keeps_its_earlier_version(root, handler):
+    write(root, dependent_files("brk", 5))
+    import_paths(handler, root)
+    consts = root / "brk" / "consts.idl"
+
+    write(root, {"brk/consts.idl": "module brk_c { const long MAX = ; };\n",
+                 "new.idl": "module brk_n { struct N { long x; }; };\n"})
+    result = import_paths(handler, consts, root / "new.idl")
+
+    assert (list(result.errors), result.broken, result.compiled) == ([str(consts)], {}, 1)
+    assert sizes(handler, "brk") == (5, 5)
+    assert handler.hasType("brk_n::N")
+
+
+def test_file_that_does_not_compile_anymore_is_reported(root, handler):
+    write(root, dependent_files("old", 5))
+    import_paths(handler, root)
+    write(root, {"old/consts.idl": "module old_c { const long OTHER = 5; };\n"})
+
+    result = import_project(handler, "Default project", root / "old" / "consts.idl")
+
+    assert result.errors == {}
+    assert set(result.broken) == {os.path.join("old", "middle.idl"), os.path.join("old", "user.idl")}
+    assert not handler.hasType("old_u::U")
+    # They come back when the file is corrected.
+    write(root, dependent_files("old", 6))
+    import_project(handler, "Default project", root / "old" / "consts.idl")
+    assert sizes(handler, "old") == (6, 6)
+
+
+def test_import_of_the_released_version_is_the_default_project(root, handler):
+    """It stored all files in one folder and named the generated files after them."""
+    write(root / "datamodel", {
+        "idl/Time.idl": TIME % "rel_time", "idl/Clock.idl": CLOCK % ("rel_time", "rel_clock", "rel_time"),
+        "py/rel_time/__init__.py": "from ._Time import Old\n__all__ = ['Old']\n",
+        "py/rel_time/_Time.py": "from dataclasses import dataclass\nimport cyclonedds.idl as idl\n"
+                                "import cyclonedds.idl.types as types\n\n@dataclass\n"
+                                "class Old(idl.IdlStruct, typename='rel_time.Old'):\n    x: types.int32\n"})
+    model = DatamodelModel({}, handler)
+    handler.loadModules()
+    assert listed(model) == ["Default project", "  rel_time::Old"]
+
+    write(root, {"more.idl": "module rel_more { struct M { long x; }; };\n"})
+    result = import_project(handler, "Default project", root / "more.idl")
+
+    assert (result.errors, result.broken, handler.errors) == ({}, {}, [])
+    assert set(handler.topLevelTypes) == {"rel_time::msg::Time", "rel_clock::msg::Clock", "rel_more::M"}
+
+
+def test_interrupted_replacement_is_undone(root, handler):
+    write(root, {"i.idl": "module intr_t { struct A { long x; }; };\n"})
+    import_paths(handler, root / "i.idl")
+    os.rename(py_dir(handler), py_dir(handler) + ".old")
+    handler.loadModules()
+    assert handler.hasType("intr_t::A")
+
+
+def test_types_without_a_module_can_be_used_in_a_project(root, handler):
+    write(root, {"glob/a.idl": "struct GlobBase { long b1; };\n",
+                 "glob/b.idl": '#include "a.idl"\nmodule glob_t { struct A { GlobBase base; }; };\n'})
+    import_project(handler, "glob", root / "glob")
+    sample = handler.getInitializedDataObj("glob_t::A")
+    assert type(sample).deserialize(sample.serialize()) == sample
+
+
+# Projects
+
+ROBOT = {"robot/geo/pos.idl": "module geo { enum Kind { K1, K2 }; typedef sequence<long> Longs; "
+                              "struct Pos { long x1; }; union Un switch(long) { case 1: long l1; case 2: Pos p1; }; };\n"
+                              "struct Base { long b1; };\n",
+         "robot/car.idl": '#include "geo/pos.idl"\nmodule app { struct Car { geo::Pos where; sequence<geo::Pos> many; '
+                          "geo::Pos arr[2]; geo::Longs ls; @optional geo::Pos op; geo::Kind kk; geo::Un uu; "
+                          "sequence<geo::Kind> kinds; }; };\n"}
+
+
+def test_types_of_a_project_work_like_those_of_the_default_one(root, handler):
+    write(root, ROBOT)
+    expected = {"geo::Pos", "geo::Un", "Base", "app::Car"}
+    trees = {}
+    descriptions = {}
+
+    def tree(node):
+        return (node.itemName, str(node.itemTypeName), node.itemRole if hasattr(node, "itemRole") else None,
+                str(node.itemArrayTypeName), [tree(child) for child in node.childItems])
+
+    for name in ("Default project", "robot"):
+        assert import_project(handler, name, root / "robot").errors == {}
+        assert (set(handler.topLevelTypes), handler.errors) == (expected, [])
+        # What other DDS applications receive about the types
+        for typeName in expected:
+            description = handler.getType(typeName).__idl__
+            description.fill_type_data()
+            descriptions.setdefault(typeName, []).append(description._xt_bytedata)
+        missing = set()
+        trees[name] = tree(handler.getRootNode("app::Car", missing))
+        assert missing == set()
+        sample = handler.getInitializedDataObj("app::Car")
+        assert type(sample).__idl_typename__ == "app.Car"
+        assert type(sample).deserialize(sample.serialize()).serialize() == sample.serialize()
+        payload = handler.sampleToJson("app::Car", sample)
+        assert handler.sampleToJson("app::Car", handler.sampleFromJson("app::Car", payload["root"]
+                                                                       if "root" in payload else payload)) == payload
+        assert "idlprj_" not in str(payload)
+        assert handler.removeProject(name)
+        assert handler.count() == 0
+
+    assert trees["robot"] == trees["Default project"]
+    assert "idlprj_" not in str(trees)
+    for first, second in descriptions.values():
+        assert first == second
+        assert b"idlprj_" not in b"".join(second)
+
+
+def test_inheritance_across_modules_in_a_project(root, handler):
+    write(root, {
+        "inh/a_base.idl": "module inh_b { struct B { @key long id; }; module sub { struct S { long s1; }; }; };\n",
+        "inh/b_user.idl": '#include "a_base.idl"\nmodule inh_u { struct U : inh_b::B { long u1; }; '
+                          "struct V : inh_b::sub::S { long v1; }; struct W : U { long w1; }; };\n",
+        # The modules use each other as base.
+        "inh/c_more.idl": '#include "b_user.idl"\nmodule inh_b { struct C : inh_u::U { long c1; }; };\n'})
+    expected = {"inh_u::U": ["id", "u1"], "inh_u::V": ["s1", "v1"], "inh_u::W": ["id", "u1", "w1"],
+                "inh_b::C": ["id", "u1", "c1"]}
+    for name in ("Default project", "inh"):
+        result = import_project(handler, name, root / "inh")
+        assert (result.errors, result.broken, handler.errors) == ({}, {}, [])
+        assert set(handler.topLevelTypes) == {*expected, "inh_b::B", "inh_b::sub::S"}
+        for typeName, members in expected.items():
+            sample = handler.getInitializedDataObj(typeName)
+            assert list(vars(sample)) == members
+            assert type(sample).deserialize(sample.serialize()) == sample
+        handler.removeProject(name)
+
+
+def test_projects_can_have_the_same_modules_and_options_of_their_own(root, handler):
+    write(root, {"one/x.idl": "module shared_m { struct A { long a1; }; };\n",
+                 "two/x.idl": "module shared_m { struct B { long b1; }; };\n"})
+    import_project(handler, "one", root / "one", options=IdlcOptions(extensibility="appendable"))
+    import_project(handler, "My  second/project", root / "two")
+    model = DatamodelModel({}, handler)
+
+    assert listed(model) == ["My  second/project", "  shared_m::B", "one", "  shared_m::A"]
+    assert handler.getType("shared_m::A").__idl_annotations__["extensibility"] == "appendable"
+    assert handler.getType("shared_m::B").__idl_annotations__["extensibility"] == "final"
+    assert sorted(os.listdir(os.path.join(handler.datamodel_dir, "projects"))) == ["My_second_project", "one"]
+
+    # The same after a start
+    other = DataModelHandler()
+    other.datamodel_dir = handler.datamodel_dir
+    assert [project.name for project in other.projects] == ["My  second/project", "one"]
+    assert other.getProject("ONE").options.extensibility == "appendable"
+
+
+def test_deactivated_project(root, handler):
+    write(root, {"off/a.idl": "module off_t { struct A { long x; }; };\n"})
+    import_project(handler, "off", root / "off")
+    import_project(handler, "Default project", root / "off")
+    model = DatamodelModel({}, handler)
+    # A type that both have is listed once.
+    assert listed(model) == ["Default project", "  off_t::A", "off"]
+
+    assert handler.setProjectActive("Default project", False)
+    assert listed(model) == ["Default project", "off", "  off_t::A"]
+    assert handler.setProjectActive("off", False)
+    assert listed(model) == ["Default project", "off"]
+    assert not handler.hasType("off_t::A")
+    # Existing readers and writers still find it.
+    assert handler.getInitializedDataObj("off_t::A").x == 0
+
+    handler.loadModules()
+    assert listed(model) == ["Default project", "off"]
+    assert handler.setProjectActive("off", True)
+    wait_until(lambda: not handler.isLoading)
+    assert listed(model) == ["Default project", "off", "  off_t::A"]
+
+
+def test_different_types_with_the_same_name_deactivate_the_project(root, handler):
+    write(root, {"v1/a.idl": "module conf_t { struct A { long x; }; struct Same { long s1; }; };\n",
+                 "v2/a.idl": "module conf_t { struct A { long x; long y; }; struct Same { long s1; }; };\n"})
+    import_project(handler, "v1", root / "v1")
+    import_project(handler, "v2", root / "v2")
+
+    assert not handler.getProject("v2").active
+    assert len(handler.errors) == 1
+    assert list(handler.structMembers["conf_t::A"]) == ["x"]
+
+    # Possible when the other one is not active
+    handler.setProjectActive("v1", False)
+    handler.setProjectActive("v2", True)
+    wait_until(lambda: not handler.isLoading)
+    assert list(handler.structMembers["conf_t::A"]) == ["x", "y"]
+    assert len(handler.errors) == 1
+
+
+def test_removed_project(root, handler):
+    write(root, {"rm/a.idl": "module rm_t { struct A { long x; }; };\n",
+                 "keep.idl": "module rm_keep { struct K { long x; }; };\n"})
+    import_project(handler, "rm", root / "rm")
+    import_project(handler, "Default project", root / "keep.idl")
+
+    assert handler.removeProject("rm")
+    assert set(handler.topLevelTypes) == {"rm_keep::K"}
+    assert os.listdir(os.path.join(handler.datamodel_dir, "projects")) == []
+
+    # Another type with the same name afterwards
+    write(root, {"rm/a.idl": "module rm_t { struct A { string s; }; };\n"})
+    import_project(handler, "rm", root / "rm")
+    assert list(handler.structMembers["rm_t::A"]) == ["s"]
+    # The folder of the default project contains the others.
+    assert handler.removeProject("Default project")
+    assert set(handler.topLevelTypes) == {"rm_t::A"}
+
+
+def test_failed_import_leaves_no_project(root, handler):
+    write(root, {"bad.idl": "module nope_t { struct A { long x } };\n"})
+    assert not import_project(handler, "nope", root / "bad.idl").applied
+    assert handler.projects == []
+    assert os.listdir(os.path.join(handler.datamodel_dir, "projects")) == []
+
+
+def test_options_of_a_project_can_be_changed_without_files(root, handler, model):
+    write(root, {"optp/a.idl": "module optp_t { struct A { long x; }; };\n"})
+    import_project(handler, "optp", root / "optp")
+    model.setCreateProject(False)
+    model.setProject("optp")
+    assert not model.canStart
+    model.extensibility = "mutable"
+    assert model.canStart
+    model.start()
+    wait_until(lambda: model.results)
+    assert model.results == [(0, "")]
+    assert handler.getType("optp_t::A").__idl_annotations__["extensibility"] == "mutable"
+
+    # Options that do not work change nothing.
+    model.setCreateProject(False)
+    model.setProject("optp")
+    model.additional = "-f nonsense"
+    model.start()
+    wait_until(lambda: len(model.results) == 2)
+    assert "nonsense" in model.results[1][1]
+    assert handler.getProject("optp").options == IdlcOptions(extensibility="mutable")
+    assert handler.hasType("optp_t::A")
+
+
+def test_only_changed_rows_are_replaced(root, handler):
+    write(root, {"r1/a.idl": "module row_a { struct A { long x; }; };\n",
+                 "r2/b.idl": "module row_b { struct B { long x; }; };\n"})
+    model = DatamodelModel({}, handler)
+    changes = []
+    model.modelReset.connect(lambda: changes.append("reset"))
+    model.rowsInserted.connect(lambda parent, first, last: changes.append(("+", first, last)))
+    model.rowsRemoved.connect(lambda parent, first, last: changes.append(("-", first, last)))
+    import_project(handler, "r1", root / "r1")
+    import_project(handler, "r2", root / "r2")
+    handler.setProjectActive("r1", False)
+    assert changes == [("+", 0, 1), ("+", 2, 3), ("-", 1, 1)]
+    assert [model.data(model.index(row), model.CountRole) for row in (0, 1)] == [0, 1]
+    assert [model.data(model.index(row), model.ActiveRole) for row in (0, 1)] == [False, True]
+
+
+def test_list_is_collapsed_and_searched(root, handler):
+    write(root, {"s1/a.idl": "module find_a { struct Apple { long x; }; };\n",
+                 "s2/b.idl": "module find_b { struct Berry { long x; }; };\n"})
+    model = DatamodelModel({}, handler)
+    proxy = DatamodelProxyModel()
+    proxy.setSourceModel(model)
+    import_project(handler, "s1", root / "s1")
+    proxy.toggleCollapsed("s1")
+    import_project(handler, "s2", root / "s2")
+    assert listed(proxy) == ["s1", "s2", "  find_b::Berry"]
+    assert proxy.collapsed == ["s1"]
+    # The search also looks into collapsed projects.
+    proxy.setFilter("APPLE")
+    assert listed(proxy) == ["s1", "  find_a::Apple"]
+    write(root, {"s3/c.idl": "module find_c { struct Pineapple { long x; }; };\n"})
+    import_project(handler, "s3", root / "s3")
+    assert listed(proxy) == ["s1", "  find_a::Apple", "s3", "  find_c::Pineapple"]
+    proxy.setFilter("")
+    proxy.toggleCollapsed("s1")
+    assert len(listed(proxy)) == 6
+
+
+def test_dialog_suggests_the_project(root, handler, model):
+    write(root, {"arm/a.idl": "module sug_t { struct A { long x; }; };\n", "b.idl": "", "leg/c.idl": ""})
+    assert (model.projects, model.project, model.createProject) == ([], "Default project", True)
+    model.addUrls(urls(root / "b.idl"))
+    assert model.project == "Default project"
+    model.clear()
+    model.addUrls(urls(root / "arm"))
+    wait_until(lambda: not model.scanning)
+    assert (model.project, model.createProject) == ("arm", True)
+    model.extensibility = "appendable"
+    model.start()
+    wait_until(lambda: model.results)
+    assert model.projects == ["arm"]
+
+    # The next time, the project and its options are used again.
+    model.addUrls(urls(root / "arm"))
+    wait_until(lambda: not model.scanning)
+    assert (model.project, model.createProject, model.extensibility) == ("arm", False, "appendable")
+
+    # Other files get a project of their own, unless the user selected one.
+    model.clear()
+    model.addUrls(urls(root / "leg"))
+    wait_until(lambda: not model.scanning)
+    assert (model.project, model.createProject, model.extensibility) == ("leg", True, "final")
+    model.setCreateProject(False)
+    assert (model.project, model.extensibility) == ("arm", "appendable")
+
+
+def test_new_project_needs_a_name_of_its_own(root, handler, model):
+    write(root, {"v1/msgs/a.idl": "module own_t { struct A { long x; }; };\n",
+                 "v2/msgs/a.idl": "module own_t { struct A { long x; long y; }; };\n"})
+    import_project(handler, "msgs", root / "v1" / "msgs")
+    # Without files, there is nothing to suggest.
+    model.setCreateProject(True)
+    assert (model.project, model.canStart) == ("", False)
+
+    model.addUrls(urls(root / "v2" / "msgs"))
+    wait_until(lambda: not model.scanning)
+    assert (model.project, model.projectExists, model.canStart) == ("msgs 2", False, True)
+    model.setProject("MSGS")
+    assert (model.projectExists, model.canStart) == (True, False)
+    model.setProject(" ")
+    assert (model.project, model.projectExists, model.canStart) == ("", False, False)
+    model.setProject("v2 ")
+    assert (model.project, model.canStart) == ("v2", True)
+    model.start()
+    wait_until(lambda: model.results)
+    assert model.projects == ["msgs", "v2"]
+
+
+def test_failed_files_stay_in_the_new_project(root, handler, model):
+    write(root, {"mix/a.idl": "module mix_t { struct A { long x; }; };\n", "mix/bad.idl": "module mix_t {\n"})
+    model.addUrls(urls(root / "mix"))
+    wait_until(lambda: not model.scanning)
+    model.setProject("Mine")
+    model.start()
+    wait_until(lambda: model.results)
+    assert names(model) == ["bad.idl"]
+    assert (model.project, model.createProject, model.projectExists, model.canStart) == ("Mine", False, False, True)
+
+
+def test_switch_between_two_versions(root, handler):
+    write(root, {"v1/a.idl": "module ver_t { struct Pos { long x; }; struct A { Pos p; }; };\n",
+                 "v2/a.idl": "module ver_t { struct Pos { long x; long y; }; struct A { Pos p; string name; }; };\n"})
+    import_project(handler, "v1", root / "v1")
+    handler.setProjectActive("v1", False)
+    assert not handler.hasType("ver_t::A")
+    import_project(handler, "v2", root / "v2")
+
+    for name, members, position in (("v2", ["p", "name"], ["x", "y"]), ("v1", ["p"], ["x"]),
+                                    ("v2", ["p", "name"], ["x", "y"])):
+        for project in ("v1", "v2"):
+            handler.setProjectActive(project, False)
+        assert not handler.hasType("ver_t::A")
+        handler.setProjectActive(name, True)
+        wait_until(lambda: not handler.isLoading)
+        # Everything uses the active version, also the types within a type.
+        assert handler.hasType("ver_t::A")
+        assert list(handler.getType("ver_t::A").__annotations__) == members
+        assert list(handler.structMembers["ver_t::A"]) == members
+        sample = handler.getInitializedDataObj("ver_t::A")
+        assert list(vars(sample.p)) == position
+        assert type(sample) is handler.getType("ver_t::A")
+        assert type(sample).deserialize(sample.serialize()) == sample
+        assert len(handler.getRootNode("ver_t::A").childItems) == len(members)
+    assert handler.errors == []
 
 
 # Options
@@ -252,7 +739,7 @@ def test_reserved_arguments_are_refused(root, handler, additional):
     write(root, {"r.idl": "module reserved_t { struct A { long x; }; };\n"})
     result = import_paths(handler, root, options=IdlcOptions(additional=additional))
     assert list(result.errors) == [""]
-    assert not os.path.exists(handler.destination_folder_py)
+    assert not os.path.exists(py_dir(handler))
 
 
 def test_unknown_argument_is_reported(root, handler):
@@ -292,15 +779,12 @@ def test_unchanged_types_stay_the_same(root, handler):
 def test_topic_that_becomes_nested_is_removed(root, handler):
     write(root, {"n.idl": "module nest_t { struct A { long x; }; @topic struct B { long y; }; };\n"})
     model = DatamodelModel({}, handler)
-    resets = []
-    model.modelReset.connect(lambda: resets.append(True))
     import_paths(handler, root)
-    assert model.rowCount() == 2
+    assert model.rowCount() == 3
 
     import_paths(handler, root, options=IdlcOptions(nested=True))
 
-    assert [model.data(model.index(row), model.NameRole) for row in range(model.rowCount())] == ["nest_t::B"]
-    assert resets == [True]
+    assert listed(model) == ["Default project", "  nest_t::B"]
 
 
 def test_clear_allows_a_different_type_with_the_same_name(root, handler):
@@ -328,29 +812,29 @@ def test_name_of_an_application_module_is_reported(root, handler):
 
 def test_loading_runs_in_the_background(root, handler):
     write(root, {f"f{index}.idl": f"module bg_load {{ struct T{index} {{ long x; }}; }};\n" for index in range(5)})
-    result = compile_idl(find_idl_files([str(root)]), handler.destination_folder_py, handler.destination_folder_idl)
+    result = compile_idl(find_idl_files([str(root)]), py_dir(handler), idl_dir(handler))
     assert result.errors == {}
     model = DatamodelModel({}, handler)
     threads, loading, inserted = [], [], []
-    load = handler._loader.load
-    handler._loader.load = lambda *arguments: threads.append(threading.current_thread()) or load(*arguments)
+    load = handler._loadProjects
+    handler._loadProjects = lambda *arguments: threads.append(threading.current_thread()) or load(*arguments)
     handler.isLoadingSignal.connect(loading.append)
     model.rowsInserted.connect(lambda parent, first, last: inserted.append((first, last, threading.current_thread())))
 
     model.loadModules()
 
-    assert (model.loading, model.rowCount()) == (True, 0)
+    assert (model.loading, model.rowCount()) == (True, 1)
     wait_until(lambda: not model.loading)
     assert loading == [True, False]
     assert model.progress == 1.0
     # The types are loaded by the job, but the model changes in the thread of the user interface.
     assert threads[0] is not threading.main_thread()
-    assert inserted == [(0, 4, threading.main_thread())]
+    assert inserted == [(1, 5, threading.main_thread())]
 
 
 def test_what_needs_types_waits_for_them(root, handler):
     write(root, {"w.idl": "module bg_wait { struct A { long x; }; };\n"})
-    compile_idl(find_idl_files([str(root)]), handler.destination_folder_py, handler.destination_folder_idl)
+    compile_idl(find_idl_files([str(root)]), py_dir(handler), idl_dir(handler))
     model = DatamodelModel({}, handler)
     created, requested, presets = [], [], []
     model.createEndpoint = lambda *arguments: created.append(arguments)
@@ -382,6 +866,37 @@ def test_import_during_loading_is_done_afterwards(root, handler, model):
     assert handler.hasType("bg_queue::A")
 
 
+def test_cancel_during_loading_stops_the_waiting_import(root, handler, model):
+    write(root, {"cq.idl": "module bg_cancel_queue { struct A { long x; }; };\n"})
+    handler.startLoading()
+    model.addUrls(urls(root / "cq.idl"))
+    model.start()
+    model.cancel()
+    assert not model.importing
+    wait_until(lambda: not handler.isLoading)
+    assert handler.count() == 0
+    assert (names(model), model.results) == (["cq.idl"], [])
+
+    model.start()
+    wait_until(lambda: model.results)
+    assert handler.hasType("bg_cancel_queue::A")
+
+
+def test_files_added_during_an_import_stay_in_the_list(root, handler, model):
+    write(root, {"first.idl": "module add_first { struct A { long x; }; };\n",
+                 "late.idl": "module add_late { struct A { long x; }; };\n"})
+    model.addUrls(urls(root / "first.idl"))
+    model.start()
+    model.addUrls(urls(root / "late.idl"))
+    wait_until(lambda: model.results)
+    assert names(model) == ["late.idl"]
+
+    model.start()
+    wait_until(lambda: len(model.results) == 2)
+    assert model.count == 0
+    assert set(handler.topLevelTypes) == {"add_first::A", "add_late::A"}
+
+
 def test_the_event_loop_runs_during_a_large_import(root, handler, model):
     write(root, {f"p{index % 10}/T{index}.idl":
                  f"module bg_large{index % 10} {{ struct T{index} {{ long x; string s; sequence<double> v; }}; }};\n"
@@ -402,7 +917,7 @@ def test_the_event_loop_runs_during_a_large_import(root, handler, model):
     assert longest < 0.5
 
 
-def test_cancel_keeps_what_is_compiled(root, handler, model, monkeypatch):
+def test_cancel_changes_nothing(root, handler, model, monkeypatch):
     write(root, {f"f{index}.idl": f"module bg_cancel {{ struct T{index} {{ long x; }}; }};\n" for index in range(5)})
     compile_unit = idlc.compile_unit
     compiled = []
@@ -419,7 +934,8 @@ def test_cancel_keeps_what_is_compiled(root, handler, model, monkeypatch):
     model.start()
     wait_until(lambda: not model.importing)
 
-    assert set(handler.topLevelTypes) == {"bg_cancel::T0", "bg_cancel::T1"}
+    assert handler.count() == 0
+    assert not os.path.exists(idl_dir(handler))
     # The files stay in the list, to import them after all.
     assert model.count == 5
     assert model.results == []
@@ -490,7 +1006,7 @@ def test_failed_include_is_added_to_the_list(root, model):
     assert names(model) == ["a.idl", "b.idl"]
 
 
-def test_options_are_saved(root, handler, settings, model):
+def test_options_of_the_dialog(root, handler, model):
     assert model.optionsAreDefault
     model.extensibility = "appendable"
     model.caseSensitive = False
@@ -500,18 +1016,15 @@ def test_options_are_saved(root, handler, settings, model):
     model.addIncludeDir(QUrl.fromLocalFile(str(root)))
     model.additional = "-t"
 
-    other = IdlImportModel(handler)
-
     folder = os.path.normpath(str(root))
-    assert other.includeDirs == [folder]
-    assert other.options() == model.options() == IdlcOptions(
+    assert model.includeDirs == [folder]
+    assert model.options() == IdlcOptions(
         "appendable", False, True, defines=("A", "B=2"), include_dirs=(folder,), additional="-t")
-    assert other.command == f'idlc -x appendable -n true -D A -D B=2 -t -I "{folder}"'
-    other.removeIncludeDir(0)
-    assert other.includeDirs == []
-    other.resetOptions()
-    assert other.optionsAreDefault
-    assert IdlImportModel(handler).optionsAreDefault
+    assert model.command == f'idlc -x appendable -n true -D A -D B=2 -t -I "{folder}"'
+    model.removeIncludeDir(0)
+    assert model.includeDirs == []
+    model.resetOptions()
+    assert model.optionsAreDefault
 
 
 def test_reserved_arguments_stop_the_import(root, model):
@@ -521,3 +1034,24 @@ def test_reserved_arguments_stop_the_import(root, model):
     assert model.reservedArguments == "-o"
     model.start()
     assert not model.importing
+
+
+def test_the_model_can_be_imported_without_qprocess():
+    """Qt for iOS does not have it, and main.py imports the model on every platform."""
+    code = ("import sys, types\n"
+            "import PySide6.QtCore as core\n"
+            "class Core(types.ModuleType):\n"
+            "    def __getattr__(self, name):\n"
+            "        if name == 'QProcess':\n"
+            "            raise AttributeError(name)\n"
+            "        return getattr(core, name)\n"
+            "sys.modules['PySide6.QtCore'] = Core('PySide6.QtCore')\n"
+            "import utils.platform_utils as platform\n"
+            "platform.IS_MOBILE = True\n"
+            "from models.datamodel_model.idl_import_model import IdlImportModel\n"
+            "from dds_access.idlc import IdlcOptions\n"
+            "assert IdlcOptions(additional='-t').reserved() == []\n")
+    source = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
+    result = subprocess.run([sys.executable, "-c", code], env={**os.environ, "PYTHONPATH": source},
+                            capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stderr

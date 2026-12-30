@@ -20,7 +20,10 @@ import typing
 from models.data_tree_model import DataTreeModel, DataTreeNode
 import cyclonedds
 import re
-from module_loader import DataModelItem, LoadedTypes, ModuleLoader, getMemberFields, getStructMembers, isEnumClass
+from dds_access.idlc import CompileResult, compile_idl
+from dds_access.idl_projects import DEFAULT_PROJECT, new_project, read_projects
+from module_loader import (DataModelItem, LoadedTypes, ModuleLoader, getMemberFields, getStructMembers, isEnumClass,
+                           isSameType, typeKey, withoutProject)
 from utils.platform_utils import IS_MOBILE
 
 
@@ -38,6 +41,7 @@ class DataModelJob(QThread):
         self.cancelled = False
         # The application quits.
         self.aborted = False
+        self.isImport = False
         self._reported = -1.0
 
     def progress(self, value):
@@ -58,11 +62,8 @@ class DataModelHandler(QObject):
 
     isLoadingSignal: Signal = Signal(bool)
     progressChanged: Signal = Signal(float)
-    # First and last row
-    beginInsertModuleSignal: Signal = Signal(int, int)
-    endInsertModuleSignal: Signal = Signal()
-    beginResetSignal: Signal = Signal()
-    endResetSignal: Signal = Signal()
+    # The projects or the types of rows() changed
+    typesChanged: Signal = Signal()
     # CompileResult of an import, after its types were loaded
     importFinished: Signal = Signal(object)
     operationError: Signal = Signal(str)
@@ -72,24 +73,25 @@ class DataModelHandler(QObject):
 
         self.app_data_dir: str = QStandardPaths.writableLocation(QStandardPaths.AppDataLocation)
         self.datamodel_dir: str = os.path.join(self.app_data_dir, "datamodel")
-        self.destination_folder_idl: str = os.path.join(self.datamodel_dir, "idl")
-        self.destination_folder_py: str = os.path.join(self.datamodel_dir, "py")
 
+        # All known types by their name. Those of topLevelTypes can be used for topics.
         self.allTypes = {}
         self.topLevelTypes = {}
         self.structMembers = {}
         self.customTypes = {}
-        # Names of the top level types, to get one by its row
-        self._names = []
 
-        self._loader = ModuleLoader()
+        self._projects = None
+        # By the folder of the project
+        self._loaders = {}
+        self._loaded = {}
+        self._network = LoadedTypes()
         self._job = None
         self._pending = []
         self._waiting = []
         self._closed = False
 
     def count(self) -> int:
-        return len(self._names)
+        return len(self.topLevelTypes)
 
     def hasType(self, topicType: str) -> bool:
         return topicType in self.topLevelTypes
@@ -99,10 +101,134 @@ class DataModelHandler(QObject):
             return self.allTypes[topicTypeStr]
         return None
 
-    def getName(self, index: int):
-        if 0 <= index < len(self._names):
-            return self._names[index]
-        return None
+    # Projects
+
+    @property
+    def projects(self):
+        if self._projects is None:
+            self._projects = read_projects(self.datamodel_dir)
+        return self._projects
+
+    def getProject(self, name):
+        name = name.casefold()
+        return next((project for project in self.projects if project.name.casefold() == name), None)
+
+    def rows(self):
+        """Returns (project or None for the network, names of its types), as they are listed.
+
+        A type that several projects have is listed once.
+        """
+        rows, listed = [], set()
+        for project in self.projects:
+            types = self._loaded.get(project.folder) if project.active else None
+            names = [name for name in types.topLevelTypes if name not in listed] if types else []
+            listed.update(names)
+            rows.append((project, names))
+        names = [name for name in self._network.topLevelTypes if name not in listed]
+        if names:
+            rows.append((None, names))
+        return rows
+
+    def setProjectActive(self, name, active):
+        """Loads the types of a project or takes them out of use. Not possible while loading."""
+        project = self.getProject(name)
+        if project is None or self.isLoading:
+            return False
+        if project.active != active:
+            project.active = active
+            project.save()
+            if active:
+                self._start(lambda job: (None, self._loadProjects([project], job)))
+            self._updateTypes()
+        return True
+
+    def removeProject(self, name):
+        project = self.getProject(name)
+        if project is None or self.isLoading:
+            return False
+        self._unload(project)
+        try:
+            project.delete()
+        except OSError as error:
+            self.operationError.emit(str(error))
+        self._projects = None
+        self._updateTypes()
+        return True
+
+    def clear(self):
+        """Removes all projects and the types from the network."""
+        if self.isLoading:
+            return False
+        for project in self.projects:
+            self._unload(project)
+        delete_folder(self.datamodel_dir)
+        self._projects = None
+        self._loaded.clear()
+        self._network = LoadedTypes()
+        self._updateTypes()
+        return True
+
+    def _unload(self, project):
+        # Otherwise Python would keep the old types when they are imported again.
+        loader = self._loaders.pop(project.folder, None)
+        if loader is not None:
+            loader.unload(project.py_dir)
+        self._loaded.pop(project.folder, None)
+
+    def _loadProjects(self, projects, job, start=0.0):
+        """Loads types without changing the handler, as a job does it in its thread.
+
+        Returns (project, types, names of the types that another active project defines differently).
+        """
+        active = LoadedTypes()
+        for project in self.projects:
+            if project.active and project not in projects and project.folder in self._loaded:
+                active.update(self._loaded[project.folder])
+        loaded = []
+        for index, project in enumerate(projects):
+            loader = self._loaders.setdefault(project.folder, ModuleLoader())
+            types = loader.load(
+                project.py_dir,
+                lambda value: job.progress(start + (1 - start) * (index + value) / len(projects)),
+                lambda: job.aborted, project.package)
+            conflicts = [name for name, cls in types.allTypes.items()
+                         if name in active.allTypes and not isSameType(cls, active.allTypes[name])]
+            if not conflicts:
+                active.update(types)
+            loaded.append((project, types, conflicts))
+        return loaded
+
+    def _addLoaded(self, loaded):
+        errors = []
+        for project, types, conflicts in loaded:
+            self._loaded[project.folder] = types
+            errors += types.errors
+            if conflicts:
+                project.active = False
+                project.save()
+                names = ", ".join(sorted(conflicts)[:5]) + (", ..." if len(conflicts) > 5 else "")
+                errors.append(qtTrId("datamodel.project.conflict").replace("%1", project.name).replace("%2", names))
+        self._updateTypes()
+        if errors:
+            self.operationError.emit("\n".join(errors))
+
+    def _updateTypes(self):
+        """Puts the types of all projects together."""
+        known = LoadedTypes()
+        # Readers and writers can still use the types of a deactivated project.
+        for project in self.projects:
+            if not project.active and project.folder in self._loaded:
+                known.update(self._loaded[project.folder])
+        known.topLevelTypes = {}
+        known.update(self._network)
+        for project in reversed(self.projects):
+            if project.active and project.folder in self._loaded:
+                known.update(self._loaded[project.folder])
+        self.allTypes, self.structMembers, self.customTypes = known.allTypes, known.structMembers, known.customTypes
+        self.topLevelTypes = known.topLevelTypes
+        self.typesChanged.emit()
+
+    # Jobs
 
     @property
     def isLoading(self) -> bool:
@@ -115,46 +241,55 @@ class DataModelHandler(QObject):
         else:
             function()
 
-    def importIdl(self, sources, options):
-        """Compiles IDL files and loads their types in the background."""
+    def importIdl(self, sources, options, projectName=DEFAULT_PROJECT):
+        """Compiles IDL files and loads their types in the background.
+
+        Without any sources, the files of the project are compiled again with the options.
+        """
         if IS_MOBILE:
             logging.warning("IDL file compilation is unavailable on mobile devices; use types discovered from the network.")
             return
-        from dds_access.idlc import compile_idl
-
-        destination_py, destination_idl = self.destination_folder_py, self.destination_folder_idl
-
         def work(job):
-            result = compile_idl(sources, destination_py, destination_idl, options,
+            project = self.getProject(projectName) or new_project(self.datamodel_dir, projectName, self.projects)
+            result = compile_idl(sources, project.py_dir, project.idl_dir, options,
                                  lambda value: job.progress(value * 0.9),
-                                 lambda: job.cancelled or job.aborted)
+                                 lambda: job.cancelled or job.aborted, project.package)
+            if not result.applied or job.aborted:
+                if not project.exists():
+                    # A new project of which nothing remains
+                    project.delete()
+                return result, []
+            project.options = options
+            project.active = True
+            project.save()
             try:
-                types = self._loader.load(destination_py, lambda value: job.progress(0.9 + value * 0.1),
-                                          lambda: job.aborted)
+                return result, self._loadProjects([project], job, 0.9)
             except Exception as error:
                 logging.exception("Failed to load the imported types")
                 result.errors.setdefault("", str(error))
-                types = LoadedTypes()
-            return result, types
+                return result, [(project, LoadedTypes(), [])]
 
-        self._start(work)
+        self._start(work, isImport=True)
 
     def startLoading(self):
         """Loads the types of earlier imports in the background."""
-        destination_py = self.destination_folder_py
-        self._start(lambda job: (None, self._loader.load(destination_py, job.progress, lambda: job.aborted)))
+        self._start(lambda job: (None, self._loadProjects([project for project in self.projects if project.active], job)))
 
     def loadModules(self):
         """Loads the types and waits for it."""
-        self._addTypes(self._loader.load(self.destination_folder_py))
+        self._projects = None
+        job = DataModelJob(None, None)
+        self._addLoaded(self._loadProjects([project for project in self.projects if project.active], job))
 
-    def _start(self, work):
+    def _start(self, work, isImport=False):
+        """Runs the work in a job, after the running one."""
         if self._closed:
             return
         if self._job is not None:
-            self._pending.append(work)
+            self._pending.append((work, isImport))
             return
         self._job = DataModelJob(work, self)
+        self._job.isImport = isImport
         self._job.advanced.connect(self.progressChanged)
         self._job.finished.connect(self._jobFinished)
         self.isLoadingSignal.emit(True)
@@ -166,29 +301,46 @@ class DataModelHandler(QObject):
         job = self._job
         if job is None or self._closed:
             return
-        result = None
-        if job.result is not None:
-            result, types = job.result
-            self._addTypes(types)
+        result, loaded = job.result if job.result is not None else (None, [])
+        for project, _, _ in loaded:
+            if project not in self.projects:
+                self._projects.append(project)
+                self._projects.sort(key=lambda project: (bool(project.package), project.name.casefold()))
+        self._addLoaded(loaded)
         self._job = None
         job.result = None
         job.deleteLater()
         if job.error:
-            self.operationError.emit(job.error)
+            if job.isImport:
+                result = CompileResult(errors={"": job.error})
+            else:
+                self.operationError.emit(job.error)
+        if result is not None and result.broken:
+            files = "\n".join(f"{name}: {message}" for name, message in result.broken.items())
+            self.operationError.emit(qtTrId("datamodel.project.broken").replace("%1", loaded[0][0].name)
+                                     .replace("%2", files))
         if self._pending:
-            self._start(self._pending.pop(0))
+            self._start(*self._pending.pop(0))
         else:
             self.isLoadingSignal.emit(False)
             waiting, self._waiting = self._waiting, []
             for function in waiting:
-                function()
+                try:
+                    function()
+                except Exception as error:
+                    logging.exception("What waited for the data types failed")
+                    self.operationError.emit(str(error))
         if result is not None:
             self.importFinished.emit(result)
 
     def cancelImport(self):
-        """Stops compiling. The types of files that are compiled already get loaded."""
+        """Stops the import without changing the project."""
         if self._job is not None:
             self._job.cancelled = True
+        waiting = [job for job in self._pending if job[1]]
+        self._pending = [job for job in self._pending if not job[1]]
+        for _ in waiting:
+            self.importFinished.emit(CompileResult(cancelled=True))
 
     def shutdown(self):
         self._closed = True
@@ -199,54 +351,18 @@ class DataModelHandler(QObject):
             self._job.wait()
             self._job = None
 
-    def _addTypes(self, types):
-        self.allTypes.update(types.allTypes)
-        self.structMembers.update(types.structMembers)
-        self.customTypes.update(types.customTypes)
-
-        # Imported again with other options, a topic can become a nested type.
-        if any(name in types.allTypes and name not in types.topLevelTypes for name in self.topLevelTypes):
-            self.beginResetSignal.emit()
-            for name in types.allTypes:
-                self.topLevelTypes.pop(name, None)
-            self.topLevelTypes.update(types.topLevelTypes)
-            self._names = list(self.topLevelTypes)
-            self.endResetSignal.emit()
-        else:
-            self._insertTopLevelTypes(types.topLevelTypes)
-        if types.errors:
-            self.operationError.emit("\n".join(types.errors))
-
-    def _insertTopLevelTypes(self, items):
-        names = [name for name in items if name not in self.topLevelTypes]
-        if names:
-            self.beginInsertModuleSignal.emit(len(self._names), len(self._names) + len(names) - 1)
-            self._names += names
-            self.topLevelTypes.update((name, items[name]) for name in names)
-            self.endInsertModuleSignal.emit()
-
-    def clear(self):
-        if self.isLoading:
-            return False
-        delete_folder(self.datamodel_dir)
-        # Otherwise Python would keep the old types when they are imported again.
-        self._loader.unload(self.destination_folder_py)
-        self._names.clear()
-        self.topLevelTypes.clear()
-        self.structMembers.clear()
-        self.allTypes.clear()
-        self.customTypes.clear()
-        return True
+    # Types from the network
 
     def addTypeFromNetwork(self, typeName, dataType):
-        self.structMembers[typeName] = getStructMembers(dataType, self.structMembers)
-        self.allTypes[typeName] = dataType
+        found = LoadedTypes()
+        found.structMembers[typeName] = getStructMembers(dataType, found.structMembers)
+        found.allTypes[typeName] = dataType
 
         # Extract all types from within the type.
         # That is different from idl file import where all types
         # are at definition level available.
-        self.getAllTypesFromTypeFromNetwork(dataType)
-    
+        self.getAllTypesFromTypeFromNetwork(dataType, found)
+
         # insert in datamodel repo
         split = typeName.split("::")
         modName = typeName
@@ -254,33 +370,40 @@ class DataModelHandler(QObject):
         if len(split) > 1:
             modName = split[0]
             clsName = "::".join(split[1:])
-        self._insertTopLevelTypes({typeName: DataModelItem(typeName, [modName, clsName])})
+        found.topLevelTypes[typeName] = DataModelItem(typeName, [modName, clsName])
 
-    def getAllTypesFromTypeFromNetwork(self, dataType):
+        self._network.update(found)
+        self.allTypes.update(found.allTypes)
+        self.structMembers.update(found.structMembers)
+        self.customTypes.update(found.customTypes)
+        self.topLevelTypes.setdefault(typeName, found.topLevelTypes[typeName])
+        self.typesChanged.emit()
+
+    def getAllTypesFromTypeFromNetwork(self, dataType, found):
         for name, type_ in getMemberFields(dataType):
-            self.extractSingleFromNetwork(name, type_)
+            self.extractSingleFromNetwork(name, type_, found)
 
-    def extractSingleFromNetwork(self, name, type_):
+    def extractSingleFromNetwork(self, name, type_, found):
         if isinstance(type_, cyclonedds.idl._main.IdlMeta):
-            cppFullScopeName = type_.__idl_typename__.replace(".", "::")
-            self.allTypes[cppFullScopeName] = type_
-            self.structMembers[cppFullScopeName] = getStructMembers(type_, self.structMembers)
-            self.getAllTypesFromTypeFromNetwork(type_)
+            cppFullScopeName = typeKey(type_.__idl_typename__)
+            found.allTypes[cppFullScopeName] = type_
+            found.structMembers[cppFullScopeName] = getStructMembers(type_, found.structMembers)
+            self.getAllTypesFromTypeFromNetwork(type_, found)
             discriminator = getattr(type_, "__idl_discriminator__", None)
             if discriminator is not None:
-                self.extractSingleFromNetwork("", discriminator)
+                self.extractSingleFromNetwork("", discriminator, found)
         elif isinstance(type_, cyclonedds.idl.types.typedef):
-            self.extractSingleFromNetwork("", type_.subtype)
-            self.customTypes[type_.name.replace(".", "::")] = type_.subtype
+            self.extractSingleFromNetwork("", type_.subtype, found)
+            found.customTypes[typeKey(type_.name)] = type_.subtype
         elif isinstance(type_, cyclonedds.idl._main.IdlEnumMeta):
-            cppFullScopeName = type_.__idl_typename__.replace(".", "::")
-            self.allTypes[cppFullScopeName] = type_
+            cppFullScopeName = typeKey(type_.__idl_typename__)
+            found.allTypes[cppFullScopeName] = type_
         elif hasattr(type_, "__metadata__"):
             if len(type_.__metadata__) > 0:
                 x_type = type_.__metadata__[0]
                 if isinstance(x_type, (cyclonedds.idl.types.array, cyclonedds.idl.types.sequence,
                                        cyclonedds.idl.types.case, cyclonedds.idl.types.default)):
-                    self.extractSingleFromNetwork("", x_type.subtype)
+                    self.extractSingleFromNetwork("", x_type.subtype, found)
         else:
             pass # nothing
 
@@ -299,12 +422,12 @@ class DataModelHandler(QObject):
             topicType = topicType.__idl_typename__
         topicType = str(topicType)
 
-        if topicType.replace(".", "::") in self.structMembers or topicType.replace(".", "::") in self.allTypes or topicType.replace(".", "::") in self.customTypes:
-            topicType = topicType.replace(".", "::")
+        if typeKey(topicType) in self.structMembers or typeKey(topicType) in self.allTypes or typeKey(topicType) in self.customTypes:
+            topicType = typeKey(topicType)
         
         if topicType in self.customTypes:
             topicType = self.resolveCustomType(topicType)
-            topicType = str(topicType).replace(".", "::")
+            topicType = typeKey(topicType)
 
         if topicType in self.allTypes and topicType in self.structMembers:
             if self.isUnionType(self.allTypes[topicType]):
@@ -416,7 +539,7 @@ class DataModelHandler(QObject):
         theType = getattr(theType, "__forward_arg__", theType)
         if self.isUnionType(theType):
             return theType
-        name = str(getattr(theType, "__idl_typename__", theType)).replace(".", "::")
+        name = typeKey(getattr(theType, "__idl_typename__", theType))
         unionType = self.allTypes.get(name)
         return unionType if self.isUnionType(unionType) else None
 
@@ -529,7 +652,7 @@ class DataModelHandler(QObject):
         if isinstance(theType, cyclonedds.idl.IdlEnumMeta) or isinstance(theType, cyclonedds.idl.IdlEnum):
             return True
 
-        smiCol = str(theType).replace(".", "::")
+        smiCol = typeKey(theType)
         if smiCol in self.allTypes:
             ret = isEnumClass(self.allTypes[smiCol])
             rel = self.getRealType(self.allTypes[smiCol])
@@ -572,7 +695,7 @@ class DataModelHandler(QObject):
         return None
 
     def getEnumItemNames(self, theType):
-        smiCol = str(theType).replace(".", "::")
+        smiCol = typeKey(theType)
         if smiCol in self.allTypes:
             return getattr(self.allTypes[smiCol], "_member_names_")
         
@@ -596,7 +719,7 @@ class DataModelHandler(QObject):
         return theType == bool or str(theType).startswith("typing.Annotated[bool") or theType == "bool" or theType == "<class 'bool'>"
 
     def isArray(self, theType):
-        smiCol = str(theType).replace(".", "::")
+        smiCol = typeKey(theType)
         if smiCol in self.customTypes:
             cls = self.customTypes[smiCol]
             if hasattr(cls, "__metadata__"):
@@ -627,7 +750,7 @@ class DataModelHandler(QObject):
         return None
 
     def isSequence(self, theType):
-        smiCol = str(theType).replace(".", "::")
+        smiCol = typeKey(theType)
         if smiCol in self.customTypes:
             cls = self.customTypes[smiCol]
             if hasattr(cls, "__metadata__"):
@@ -657,7 +780,7 @@ class DataModelHandler(QObject):
         if isinstance(theType, cyclonedds.idl.IdlMeta):
             return True
 
-        return str(theType).replace(".", "::") in self.structMembers
+        return typeKey(theType) in self.structMembers
 
     def isBasic(self, theType):
         return self.isInt(theType) or self.isFloat(theType) or self.isStr(theType) or self.isBool(theType)
@@ -677,8 +800,9 @@ class DataModelHandler(QObject):
             self.appendMemberNode("", theType, rootNode, unresolved_types)
             return rootNode
 
-        if theType.replace(".", "::") in self.structMembers:
-            theType = theType.replace(".", "::")
+        theType = withoutProject(theType)
+        if typeKey(theType) in self.structMembers:
+            theType = typeKey(theType)
 
         theType = self.convert_to_cpp_style(theType)
 
@@ -731,11 +855,11 @@ class DataModelHandler(QObject):
                 match = re.search(regex, inner)
                 if match:
                     inner = match.group(1)
-                    inner = inner.replace(".", "::")
+                    inner = typeKey(inner)
                     inner = self.resolveCustomType(inner)
 
                 seqRootNode.dataType = self.getInitializedDataObj(inner)
-                seqRootNode.itemArrayTypeName = str(inner)
+                seqRootNode.itemArrayTypeName = withoutProject(inner)
                 seqRootNode.itemArrayType = inner
 
                 rootNode.appendChild(seqRootNode)
@@ -743,8 +867,8 @@ class DataModelHandler(QObject):
             # struct
             elif self.isStruct(theType):
                 subRootNode = DataTreeNode("", theType, DataTreeModel.IsStructRole, parent=rootNode)
-                subRootNode.dataType = self.getInitializedDataObj(str(theType).replace(".", "::"))
-                self.toNode(str(theType).replace(".", "::"), subRootNode, unresolved_types)
+                subRootNode.dataType = self.getInitializedDataObj(typeKey(theType))
+                self.toNode(typeKey(theType), subRootNode, unresolved_types)
                 rootNode.appendChild(subRootNode)
 
             else:
@@ -757,15 +881,14 @@ class DataModelHandler(QObject):
 
     def appendMemberNode(self, keyStructMem, memberType, rootNode, unresolved_types=None):
         """Appends the node for one struct member or union case of memberType."""
-        tt = str(getattr(memberType, "__idl_typename__", memberType)).replace(".", "::")
+        tt = typeKey(getattr(memberType, "__idl_typename__", memberType))
         realType = self.getRealType(memberType)
 
         if self.isOptional(realType):
             optionalNode = DataTreeNode(keyStructMem, tt, DataTreeModel.IsOptionalRole, parent=rootNode)
             optionalNode.maxElements = 1
             optType = self.getOptionalType(realType)
-            inner = (optType.__idl_typename__ if hasattr(optType, "__idl_typename__")
-                     else str(optType)).replace(".", "::")
+            inner = typeKey(getattr(optType, "__idl_typename__", optType))
             optionalNode.dataType = self.getInitializedDataObj(optType)
             optionalNode.itemArrayTypeName = inner
             optionalNode.itemArrayType = optType
@@ -806,7 +929,7 @@ class DataModelHandler(QObject):
             arrayLength = metaType.length
 
             arrayRootNode.dataType = self.getInitializedDataObj(innerType)
-            arrayRootNode.itemArrayTypeName = str(inner)
+            arrayRootNode.itemArrayTypeName = withoutProject(inner)
             arrayRootNode.itemArrayType = innerType
 
             for _ in range(arrayLength):
@@ -833,7 +956,7 @@ class DataModelHandler(QObject):
             inner = self.getRealType(inner)
 
             seqRootNode.dataType = self.getInitializedDataObj(inner)
-            seqRootNode.itemArrayTypeName = str(inner)
+            seqRootNode.itemArrayTypeName = withoutProject(inner)
             seqRootNode.itemArrayType = inner
 
             rootNode.appendChild(seqRootNode)
@@ -849,14 +972,14 @@ class DataModelHandler(QObject):
             subRootNode = DataTreeNode(keyStructMem, tt, DataTreeModel.IsStructRole, parent=rootNode)
             if isinstance(realType, cyclonedds.idl.IdlMeta):
                 realType = realType.__idl_typename__
-            subRootNode.dataType = self.getInitializedDataObj(str(realType).replace(".", "::"))
-            self.toNode(str(realType).replace(".", "::"), subRootNode, unresolved_types)
+            subRootNode.dataType = self.getInitializedDataObj(typeKey(realType))
+            self.toNode(typeKey(realType), subRootNode, unresolved_types)
             rootNode.appendChild(subRootNode)
 
         # Unknown
         else:
             if unresolved_types is not None:
-                unresolved_types.add(str(realType))
+                unresolved_types.add(withoutProject(realType))
             else:
                 logging.error(f"Unknown Datatype: {tt} {keyStructMem} {str(realType)}")
 
@@ -877,7 +1000,7 @@ class DataModelHandler(QObject):
             outType = self.getRealType(inType.subtype)
 
         elif isinstance(inType, str):
-            inTypeSemi = inType.replace(".", "::")
+            inTypeSemi = typeKey(inType)
             if inTypeSemi in self.customTypes:
                 outType = self.getRealType(self.customTypes[inTypeSemi])
 

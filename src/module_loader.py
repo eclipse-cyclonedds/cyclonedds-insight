@@ -16,6 +16,7 @@ import importlib
 import importlib.util
 import inspect
 import os
+import re
 import sys
 from dataclasses import dataclass, field, fields, is_dataclass
 from pathlib import Path
@@ -23,6 +24,39 @@ from pathlib import Path
 import cyclonedds
 import cyclonedds.idl
 from loguru import logger as logging
+
+
+# Python packages of the IDL projects start with it. It must not appear in the names of types.
+PACKAGE_PREFIX = "idlprj_"
+PROJECT_PACKAGE = re.compile(rf"\b{PACKAGE_PREFIX}\w+(?:\.|::)")
+
+
+def withoutProject(theType):
+    """Returns the name of a type without the package of its project."""
+    return PROJECT_PACKAGE.sub("", str(theType))
+
+
+def typeKey(theType):
+    """Returns the name of a type as in IDL, with which types are looked up."""
+    return withoutProject(theType).replace(".", "::")
+
+
+def isSameType(first, second):
+    """Whether two types with the same name are the same for DDS."""
+    if first is second:
+        return True
+    if isEnumClass(first) or isEnumClass(second):
+        return (getattr(first, "__members__", None) is not None and getattr(second, "__members__", None) is not None
+                and {name: member.value for name, member in first.__members__.items()}
+                == {name: member.value for name, member in second.__members__.items()})
+    try:
+        for cls in (first, second):
+            cls.__idl__.fill_type_data()
+        # It contains hashes of all members and of the types they use.
+        return first.__idl__._xt_bytedata == second.__idl__._xt_bytedata
+    except Exception as error:
+        logging.warning(f"Could not compare the types '{first}': {error}")
+        return False
 
 
 def getMemberFields(cls):
@@ -49,13 +83,13 @@ def getStructMembers(cls, structMembers):
     members = {}
     for name, type_ in getMemberFields(cls):
         if isinstance(type_, cyclonedds.idl._main.IdlMeta):
-            fullCppScopeName = type_.__idl_typename__.replace(".", "::")
+            fullCppScopeName = typeKey(type_.__idl_typename__)
             members[name] = fullCppScopeName
             structMembers[fullCppScopeName] = getStructMembers(type_, structMembers)
         elif isinstance(type_, cyclonedds.idl.types.typedef):
             members[name] = type_.name
         elif isinstance(type_, cyclonedds.idl._main.IdlEnumMeta):
-            members[name] = type_.__idl_typename__.replace(".", "::")
+            members[name] = typeKey(type_.__idl_typename__)
         else:
             members[name] = type_
     return members
@@ -74,6 +108,10 @@ class LoadedTypes:
     structMembers: dict = field(default_factory=dict)
     customTypes: dict = field(default_factory=dict)
     errors: list = field(default_factory=list)
+
+    def update(self, other):
+        for name in ("allTypes", "topLevelTypes", "structMembers", "customTypes"):
+            getattr(self, name).update(getattr(other, name))
 
 
 class ModuleLoader:
@@ -113,7 +151,8 @@ class ModuleLoader:
         self._loadedFiles = files
         importlib.invalidate_caches()
 
-    def load(self, folder, progress=lambda value: None, stopped=lambda: False):
+    def load(self, folder, progress=lambda value: None, stopped=lambda: False, package=""):
+        """Loads the types of a folder, whose modules are in the given package, if any."""
         types = LoadedTypes()
         folder = os.path.abspath(folder)
         if not os.path.isdir(folder):
@@ -125,13 +164,24 @@ class ModuleLoader:
         self._total = max(1, len(self._loadedFiles))
         self._done = 0
         self._progress, self._stopped = progress, stopped
+        prefix = f"{package}." if package else ""
+        if package:
+            if not os.path.isfile(os.path.join(folder, package, "__init__.py")):
+                return types
+            # Contains the types without any module
+            self._loadPackage(package, folder, types)
         # Structs without any module, can only appear on root level
-        for name in sorted(os.listdir(folder)):
-            path = os.path.join(folder, name)
+        # If several files define the same one, the file that was generated last counts.
+        paths = {path: (path.is_file() and path.stat().st_mtime_ns, path.name)
+                 for path in Path(folder, package).iterdir()}
+        for path in sorted(paths, key=paths.get):
+            name = path.name
             if name.endswith(".py"):
+                if package:
+                    continue
                 self._loadGlobalTypes(Path(name).stem, folder, types)
             elif name != "__pycache__" and os.path.isfile(os.path.join(path, "__init__.py")):
-                self._loadPackage(name, folder, types)
+                self._loadPackage(prefix + name, folder, types)
         progress(1.0)
         return types
 
@@ -182,7 +232,7 @@ class ModuleLoader:
                 if inspect.ismodule(item):
                     self._loadPackage(item.__name__, folder, types)
                 elif inspect.isclass(item):
-                    typeId = f"{moduleName}::{item.__name__}".replace(".", "::")
+                    typeId = typeKey(f"{moduleName}::{item.__name__}")
                     if not isNestedClass(item) and not isEnumClass(item):
                         types.topLevelTypes[typeId] = DataModelItem(typeId, [moduleName, item.__name__])
                     self._add(typeId, item, types)
@@ -190,7 +240,7 @@ class ModuleLoader:
                 else:
                     metadata = getattr(item, "__metadata__", ())
                     if metadata and isinstance(metadata[0], cyclonedds.idl.types.typedef):
-                        types.customTypes[metadata[0].name.replace(".", "::")] = metadata[0].subtype
+                        types.customTypes[typeKey(metadata[0].name)] = metadata[0].subtype
             except Exception as error:
                 self._fail(types, f"Failed to load IDL type '{moduleName}::{typeName}': {error}")
 

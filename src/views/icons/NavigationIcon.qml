@@ -206,6 +206,14 @@ Canvas {
                 ctx.lineTo(9 + side * 5, 13.5)
                 ctx.quadraticCurveTo(9 + side * 5, 15.5, 9 + side * 3, 15.5)
             }
+        } else if (root.symbol === "folder") {
+            ctx.moveTo(2, 14.5)
+            ctx.lineTo(2, 3.5)
+            ctx.lineTo(7, 3.5)
+            ctx.lineTo(9, 6)
+            ctx.lineTo(16, 6)
+            ctx.lineTo(16, 14.5)
+            ctx.closePath()
         } else if (root.symbol === "text") {
             ctx.moveTo(2.5, 4)
             ctx.lineTo(15.5, 4)

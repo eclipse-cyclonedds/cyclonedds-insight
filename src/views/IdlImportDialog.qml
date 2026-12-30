@@ -35,6 +35,19 @@ Popup {
         open()
     }
 
+    function showProject() {
+        // Keeps the cursor and a space at the end while the user edits the name.
+        if (projectName.text.trim() !== idlImportModel.project)
+            projectName.text = idlImportModel.project
+        projectSelector.currentIndex = idlImportModel.projects.indexOf(idlImportModel.project)
+    }
+
+    function openProject(project) {
+        idlImportModel.setCreateProject(false)
+        idlImportModel.setProject(project)
+        open()
+    }
+
     function failureText(failed, reason) {
         return reason.length > 0 ? reason : qsTrId("idl.import.failed").arg(failed)
     }
@@ -44,7 +57,7 @@ Popup {
     focus: true
     closePolicy: Popup.CloseOnEscape
     width: Math.min(700, Math.max(0, parent ? parent.width - 24 : 0))
-    height: Math.min(optionsVisible ? 760 : 470, Math.max(0, parent ? parent.height - 24 : 0))
+    height: Math.min(optionsVisible ? 850 : 560, Math.max(0, parent ? parent.height - 24 : 0))
     padding: 0
 
     onClosed: {
@@ -67,13 +80,18 @@ Popup {
         function onRejected(count) {
             dialog.message = qsTrId("idl.import.invalid-files").arg(count)
         }
+        function onProjectChanged() {
+            dialog.showProject()
+        }
         function onFinished(failed, message) {
             const success = failed === 0 && message.length === 0
             if (!dialog.opened) {
                 if (!success)
                     rootWindow.showOperationError(dialog.failureText(failed, message))
             } else if (success) {
-                dialog.close()
+                // Files that were added during the import are not imported yet.
+                if (idlImportModel.count === 0 && !idlImportModel.scanning)
+                    dialog.close()
             } else {
                 dialog.message = dialog.failureText(failed, message)
             }
@@ -106,6 +124,8 @@ Popup {
             Label {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
+                // Leaves the space to the controls in a small window.
+                visible: dialog.height >= 500
                 text: qsTrId("idl.import.hint")
                 color: dialog.labelColor
                 wrapMode: Text.Wrap
@@ -113,8 +133,85 @@ Popup {
 
             Card {
                 Layout.fillWidth: true
+                implicitHeight: projectContent.implicitHeight + 20
+                border.color: Constants.dialogBorderColor
+
+                ColumnLayout {
+                    id: projectContent
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: 10
+                    spacing: 7
+                    enabled: !idlImportModel.importing
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 9
+
+                        Label {
+                            text: qsTrId("idl.import.project")
+                            font.bold: true
+                        }
+                        SegmentedControl {
+                            objectName: "idlProjectMode"
+                            // Without any project, there is only a new one.
+                            visible: idlImportModel.projects.length > 0
+                            Layout.preferredWidth: 230
+                            options: [qsTrId("idl.import.project.new"), qsTrId("idl.import.project.existing")]
+                            currentIndex: idlImportModel.createProject ? 0 : 1
+                            onActivated: index => {
+                                idlImportModel.setCreateProject(index === 0)
+                                if (index === 0) {
+                                    projectName.forceActiveFocus()
+                                    projectName.selectAll()
+                                }
+                            }
+                        }
+                        TextField {
+                            id: projectName
+                            objectName: "idlProjectName"
+                            visible: idlImportModel.createProject
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            selectByMouse: true
+                            placeholderText: qsTrId("idl.import.project.name")
+                            Accessible.name: qsTrId("idl.import.project.name")
+                            Component.onCompleted: text = idlImportModel.project
+                            onTextEdited: idlImportModel.setProject(text)
+                        }
+                        ComboBox {
+                            id: projectSelector
+                            objectName: "idlProject"
+                            visible: !idlImportModel.createProject
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            model: idlImportModel.projects
+                            Accessible.name: qsTrId("idl.import.project")
+                            Component.onCompleted: dialog.showProject()
+                            // A new model selects its first entry afterwards.
+                            onModelChanged: Qt.callLater(dialog.showProject)
+                            onActivated: index => idlImportModel.setProject(textAt(index))
+                        }
+                    }
+                    Label {
+                        objectName: "idlProjectHint"
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        text: idlImportModel.projectExists
+                              ? qsTrId("idl.import.project.exists").arg(idlImportModel.project)
+                              : idlImportModel.createProject ? qsTrId("idl.import.project.new.hint")
+                                                             : qsTrId("idl.import.project.existing.hint")
+                        color: idlImportModel.projectExists ? Constants.errorColor : Constants.hintTextColor
+                        wrapMode: Text.Wrap
+                    }
+                }
+            }
+
+            Card {
+                Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.minimumHeight: 120
+                Layout.minimumHeight: dialog.optionsVisible ? 70 : 120
                 border.color: Constants.dialogBorderColor
 
                 ColumnLayout {
@@ -254,7 +351,7 @@ Popup {
                 Layout.fillHeight: true
                 Layout.preferredHeight: optionsHeader.implicitHeight + 20
                                         + (dialog.optionsVisible ? optionsGrid.implicitHeight + 8 : 0)
-                Layout.minimumHeight: dialog.optionsVisible ? 100 : Layout.preferredHeight
+                Layout.minimumHeight: dialog.optionsVisible ? 70 : Layout.preferredHeight
                 Layout.maximumHeight: Layout.preferredHeight
                 objectName: "idlOptions"
                 border.color: Constants.dialogBorderColor
@@ -317,6 +414,15 @@ Popup {
                             columns: 2
                             columnSpacing: 12
                             rowSpacing: 7
+
+                            Label {
+                                Layout.columnSpan: 2
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                text: qsTrId("idl.import.options.hint")
+                                color: Constants.hintTextColor
+                                wrapMode: Text.Wrap
+                            }
 
                             Label {
                                 text: qsTrId("idl.import.extensibility")
@@ -512,8 +618,7 @@ Popup {
                 Button {
                     objectName: "startIdlImport"
                     visible: !idlImportModel.importing
-                    enabled: idlImportModel.count > 0 && !idlImportModel.scanning
-                             && idlImportModel.reservedArguments.length === 0
+                    enabled: idlImportModel.canStart
                     text: qsTrId("idl.import.start")
                     highlighted: true
                     Layout.preferredHeight: 30

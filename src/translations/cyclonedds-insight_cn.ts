@@ -176,6 +176,30 @@
     <message id="datamodel.delete.confirm">
         <translation>确定要删除数据模型吗？</translation>
     </message>
+    <message id="datamodel.network">
+        <translation>来自网络</translation>
+    </message>
+    <message id="datamodel.project.activate">
+        <translation>启用项目</translation>
+    </message>
+    <message id="datamodel.project.add">
+        <translation>添加 IDL 文件...</translation>
+    </message>
+    <message id="datamodel.project.broken">
+        <translation>项目“%1”的以下文件无法再编译，其类型缺失：%2</translation>
+    </message>
+    <message id="datamodel.project.conflict">
+        <translation>项目“%1”已停用，因为另一个启用的项目对以下类型的定义不同：%2</translation>
+    </message>
+    <message id="datamodel.project.deactivate">
+        <translation>停用项目</translation>
+    </message>
+    <message id="datamodel.project.remove">
+        <translation>移除项目</translation>
+    </message>
+    <message id="datamodel.project.remove.confirm">
+        <translation>要移除项目“%1”及其导入的 IDL 文件和数据类型吗？</translation>
+    </message>
     <message id="datamodel.title">
         <translation>数据模型</translation>
     </message>
@@ -1768,6 +1792,30 @@
     </message>
     <message id="idl.import.add.folder">
         <translation>添加文件夹...</translation>
+    </message>
+    <message id="idl.import.options.hint">
+        <translation>这些选项适用于项目的所有文件。</translation>
+    </message>
+    <message id="idl.import.project">
+        <translation>项目</translation>
+    </message>
+    <message id="idl.import.project.existing">
+        <translation>现有项目</translation>
+    </message>
+    <message id="idl.import.project.existing.hint">
+        <translation>将文件添加到此项目。项目中已有的文件将被替换。</translation>
+    </message>
+    <message id="idl.import.project.exists">
+        <translation>名为“%1”的项目已存在。请输入其他名称，或选择“现有项目”。</translation>
+    </message>
+    <message id="idl.import.project.name">
+        <translation>项目名称</translation>
+    </message>
+    <message id="idl.import.project.new">
+        <translation>新建项目</translation>
+    </message>
+    <message id="idl.import.project.new.hint">
+        <translation>创建一个独立的项目，例如为数据模型的每个版本创建一个。</translation>
     </message>
     <message id="idl.import.remove.all">
         <translation>全部移除</translation>

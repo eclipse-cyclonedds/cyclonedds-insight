@@ -176,6 +176,30 @@
     <message id="datamodel.delete.confirm">
         <translation>データモデルを削除してもよろしいですか？</translation>
     </message>
+    <message id="datamodel.network">
+        <translation>ネットワークから取得</translation>
+    </message>
+    <message id="datamodel.project.activate">
+        <translation>プロジェクトを有効化</translation>
+    </message>
+    <message id="datamodel.project.add">
+        <translation>IDL ファイルを追加...</translation>
+    </message>
+    <message id="datamodel.project.broken">
+        <translation>プロジェクト「%1」の次のファイルはコンパイルできなくなり、その型は利用できません: %2</translation>
+    </message>
+    <message id="datamodel.project.conflict">
+        <translation>別の有効なプロジェクトが次の型を異なる形で定義しているため、プロジェクト「%1」を無効化しました: %2</translation>
+    </message>
+    <message id="datamodel.project.deactivate">
+        <translation>プロジェクトを無効化</translation>
+    </message>
+    <message id="datamodel.project.remove">
+        <translation>プロジェクトを削除</translation>
+    </message>
+    <message id="datamodel.project.remove.confirm">
+        <translation>プロジェクト「%1」を、インポートした IDL ファイルとデータ型とともに削除しますか？</translation>
+    </message>
     <message id="datamodel.title">
         <translation>データモデル</translation>
     </message>
@@ -1768,6 +1792,30 @@
     </message>
     <message id="idl.import.add.folder">
         <translation>フォルダーを追加...</translation>
+    </message>
+    <message id="idl.import.options.hint">
+        <translation>オプションはプロジェクトのすべてのファイルに適用されます。</translation>
+    </message>
+    <message id="idl.import.project">
+        <translation>プロジェクト</translation>
+    </message>
+    <message id="idl.import.project.existing">
+        <translation>既存のプロジェクト</translation>
+    </message>
+    <message id="idl.import.project.existing.hint">
+        <translation>ファイルをこのプロジェクトに追加します。すでに含まれているファイルは置き換えられます。</translation>
+    </message>
+    <message id="idl.import.project.exists">
+        <translation>「%1」という名前のプロジェクトはすでに存在します。別の名前を入力するか、「既存のプロジェクト」を選択してください。</translation>
+    </message>
+    <message id="idl.import.project.name">
+        <translation>プロジェクト名</translation>
+    </message>
+    <message id="idl.import.project.new">
+        <translation>新しいプロジェクト</translation>
+    </message>
+    <message id="idl.import.project.new.hint">
+        <translation>独立したプロジェクトを作成します。たとえば、データモデルのバージョンごとに 1 つ作成できます。</translation>
     </message>
     <message id="idl.import.remove.all">
         <translation>すべて削除</translation>
