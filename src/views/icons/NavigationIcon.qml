@@ -18,7 +18,7 @@ Canvas {
     // Supported symbols: home, shapes, configuration, log, import, more, plus,
     // search, close, expand, collapse, chevron-down, chevron-up, chevron-right, play, pause,
     // eye, eye-off, delete, tree, text, flag,
-    // maximize, restore, compare, reset.
+    // maximize, restore, compare, reset, datatype.
     property string symbol: "home"
     property color iconColor: "grey"
     property real lineWidth: 1.5
@@ -195,6 +195,17 @@ Canvas {
             ctx.lineTo(16, 9.3)
             ctx.moveTo(9.5, 14.5)
             ctx.lineTo(16, 14.5)
+        } else if (root.symbol === "datatype") {
+            // Curly brackets, as around the members of a type.
+            for (const side of [-1, 1]) {
+                ctx.moveTo(9 + side * 3, 2.5)
+                ctx.quadraticCurveTo(9 + side * 5, 2.5, 9 + side * 5, 4.5)
+                ctx.lineTo(9 + side * 5, 7)
+                ctx.quadraticCurveTo(9 + side * 5, 9, 9 + side * 7, 9)
+                ctx.quadraticCurveTo(9 + side * 5, 9, 9 + side * 5, 11)
+                ctx.lineTo(9 + side * 5, 13.5)
+                ctx.quadraticCurveTo(9 + side * 5, 15.5, 9 + side * 3, 15.5)
+            }
         } else if (root.symbol === "text") {
             ctx.moveTo(2.5, 4)
             ctx.lineTo(15.5, 4)

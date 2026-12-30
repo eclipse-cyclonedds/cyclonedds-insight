@@ -28,6 +28,7 @@ Rectangle {
     color: Constants.overviewBackgroundColor(rootWindow.isDarkMode)
     property string contextMenuTopicName: ""
     property bool collapsed: false
+    property string searchText: ""
     readonly property int headerHeight: 34
 
     Component.onCompleted: {
@@ -135,10 +136,15 @@ Rectangle {
             Layout.leftMargin: 10
             Layout.rightMargin: 10
             Layout.bottomMargin: 6
-            onSearchChanged: function(text) { datamodelRepoModelProxy.setFilter(text) }
+            onSearchChanged: function(text) {
+                dataModelOverviewId.searchText = text
+                datamodelRepoModelProxy.setFilter(text)
+            }
         }
 
         ListView {
+            id: dataModelList
+            objectName: "dataModelList"
             visible: !dataModelOverviewId.collapsed
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -146,6 +152,18 @@ Rectangle {
             clip: true
             ScrollBar.vertical: ScrollBar {}
             model: datamodelRepoModelProxy
+
+            Label {
+                objectName: "dataModelHint"
+                visible: dataModelList.count === 0
+                width: parent.width - 10
+                topPadding: 4
+                wrapMode: Text.Wrap
+                color: Constants.hintTextColor
+                text: dataModelOverviewId.searchText.length > 0 ? qsTrId("general.no.matches")
+                                                                : qsTrId("datamodel.empty")
+            }
+
             delegate: Item {
                 implicitWidth: dataModelOverviewId.width
                 implicitHeight: nameLabel.implicitHeight * 1.5
@@ -159,13 +177,31 @@ Rectangle {
                            ? Constants.selectionBackgroundColor(rootWindow.isDarkMode)
                            : "transparent"
                     opacity: 0.3
-                    radius: 5
+                    radius: Constants.rounded(5)
+                }
+
+                NavigationIcon {
+                    id: typeIcon
+                    x: 5
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 13
+                    height: 13
+                    lineWidth: 1.3
+                    symbol: "datatype"
+                    iconColor: Constants.placeholderTextColor
                 }
 
                 Label {
                     id: nameLabel
+                    anchors.left: typeIcon.right
+                    anchors.leftMargin: 7
+                    anchors.right: parent.right
+                    anchors.rightMargin: 25
+                    anchors.verticalCenter: parent.verticalCenter
+                    elide: Text.ElideMiddle
                     text: name
                 }
+
 
                 MouseArea {
                     id: dataModelItemMouseArea

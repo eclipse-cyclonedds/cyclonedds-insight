@@ -1727,5 +1727,11 @@
     <message id="statistics.endpoint.invalid">
         <translation>Onverwacht antwoord</translation>
     </message>
+    <message id="general.no.matches">
+        <translation>Geen resultaten</translation>
+    </message>
+    <message id="datamodel.empty">
+        <translation>Nog geen datatypen. Importeer IDL-bestanden om ze toe te voegen.</translation>
+    </message>
 </context>
 </TS>

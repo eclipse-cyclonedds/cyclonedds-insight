@@ -1727,5 +1727,11 @@
     <message id="statistics.endpoint.invalid">
         <translation>予期しない応答</translation>
     </message>
+    <message id="general.no.matches">
+        <translation>一致する項目はありません</translation>
+    </message>
+    <message id="datamodel.empty">
+        <translation>データ型はまだありません。IDL ファイルをインポートして追加してください。</translation>
+    </message>
 </context>
 </TS>
