@@ -146,8 +146,10 @@ jobs:
           export DYLD_LIBRARY_PATH="$CYCLONEDDS_HOME/lib"
           python -m pytest --junitxml=test-results.xml
 
+      # Only informative: a failed upload must not stop the packaging.
       - name: Upload test results
         if: ${{ !cancelled() }}
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results-${{ matrix.platform }}-${{ matrix.arch }}
@@ -220,12 +222,29 @@ jobs:
           tar -czf "dist/packages/cyclonedds-insight-${VERSION}-macos-${{ matrix.arch }}.tar.gz" \
               -C dist "CycloneDDS Insight.app"
 
+      # The upload action does not retry if the runner cannot resolve the address
+      # of GitHub, which happens on macOS x64. Hence the second attempt.
       - name: Upload packages
+        id: upload
+        continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cyclonedds-insight-${{ env.VERSION }}-${{ matrix.platform }}-${{ matrix.arch }}
           path: dist/packages/*
           if-no-files-found: error
+
+      - name: Wait before the second upload attempt
+        if: steps.upload.outcome == 'failure'
+        run: sleep 30
+
+      - name: Upload packages (second attempt)
+        if: steps.upload.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cyclonedds-insight-${{ env.VERSION }}-${{ matrix.platform }}-${{ matrix.arch }}
+          path: dist/packages/*
+          if-no-files-found: error
+          overwrite: true
 
   publish:
     name: Publish release
