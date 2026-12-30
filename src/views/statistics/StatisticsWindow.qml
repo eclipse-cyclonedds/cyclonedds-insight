@@ -397,29 +397,11 @@ Rectangle {
                 visible: statisticsMainViewId.hasData
             }
 
-            ColumnLayout {
+            EmptyState {
                 visible: !statisticsMainViewId.hasData || statisticModelId.visibleChartCount === 0
-                anchors.centerIn: parent
-                width: Math.min(380, Math.max(0, parent.width - 32))
-                spacing: 12
-
-                DetailBadge {
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: 44
-                    Layout.preferredHeight: 44
-                    radius: 13
-                    kind: "statistics"
-                    iconScale: 1.45
-                }
-                Label {
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    text: statisticModelId.visibleChartCount === 0 ? qsTrId("statistics.charts.none")
-                          : statisticsMainViewId.statsRunning ? qsTrId("statistics.waiting") : qsTrId("statistics.empty")
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.Wrap
-                    color: Constants.secondaryTextColor(rootWindow.isDarkMode)
-                }
+                kind: "statistics"
+                text: statisticModelId.visibleChartCount === 0 ? qsTrId("statistics.charts.none")
+                      : statisticsMainViewId.statsRunning ? qsTrId("statistics.waiting") : qsTrId("statistics.empty")
             }
         }
     }
