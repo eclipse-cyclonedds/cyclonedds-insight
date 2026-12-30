@@ -11,72 +11,37 @@
 */
 
 import QtQuick
-import QtQuick.Window
 import QtQuick.Controls
-import QtQuick.Layouts
-import QtQuick.Dialogs
 
 import org.eclipse.cyclonedds.insight
+import "qrc:/src/views/elements"
 
-
+// Covers its parent while files are dragged over it.
 DropArea {
     id: dropAreaId
+
+    signal urlsDropped(var urls)
+
     anchors.fill: parent
     enabled: !IS_MOBILE
-    property bool isEntered: false
-    Drag.dragType: Drag.Automatic
-    onEntered: {
-        isEntered = true;
-    }
-    onExited: {
-        isEntered = false;
-    }
-    onDropped: (drag) => {
-        isEntered = false;
-        var rejectedCount = 0
-
-        if (drag.hasUrls) {
-            for (let i = 0; i < drag.urls.length; ++i) {
-                let url = drag.urls[i];
-                if (url.toString().endsWith(".idl")) {
-                    console.log("Dropped file ok: " + url);
-                } else {
-                    rejectedCount += 1
-                    console.log("Dropped file is not a .idl file:" + url);
-                }
-            }
-        }
-
-        if (rejectedCount === 0) {
-            drag.accept(Qt.CopyAction)
-            datamodelRepoModel.addUrls(drag.urls)
-        } else {
-            rootWindow.showOperationError(
-                        qsTrId("idl.import.invalid-files").arg(rejectedCount))
-        }
+    onEntered: drag => drag.accepted = drag.hasUrls
+    onDropped: drop => {
+        drop.accept(Qt.CopyAction)
+        dropAreaId.urlsDropped(drop.urls)
     }
 
     Rectangle {
-        visible: dropAreaId.isEntered
+        visible: dropAreaId.containsDrag
         anchors.fill: parent
-        color: Constants.warningColor
-        border.color: Constants.borderColor(rootWindow.isDarkMode)
+        color: Constants.mainContentColor(rootWindow.isDarkMode)
+        border.color: Constants.accentColor
         border.width: 2
-        radius: 10
+        radius: Constants.rounded(10)
 
-        Label {
-            anchors.centerIn: parent
-            text: qsTrId("idl.drop")
-            font.pixelSize: 30
-            color: "black"
-        }
-
-        MouseArea {
-            enabled: dropAreaId.isEntered
-            anchors.fill: parent
-            onClicked: {
-                dropAreaId.isEntered = false
-            }
+        EmptyState {
+            kind: "datatype"
+            title: qsTrId("idl.drop")
+            text: qsTrId("idl.import.hint")
         }
     }
 }

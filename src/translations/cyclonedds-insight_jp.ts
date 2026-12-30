@@ -534,7 +534,7 @@
 
     <!-- idl -->
     <message id="idl.drop">
-        <translation>.idl ファイルをここにドロップ</translation>
+        <translation>IDL ファイルまたはフォルダーをここにドロップ</translation>
     </message>
 
     <!-- listener -->
@@ -1226,7 +1226,7 @@
         <translation>不明なエラー</translation>
     </message>
     <message id="idl.import.invalid-files">
-        <translation>IDL インポートでは .idl ファイルのみ使用できます。%1 個のファイルが拒否されました。</translation>
+        <translation>インポートできるのは IDL ファイルと、IDL ファイルを含むフォルダーだけです。スキップ: %1</translation>
     </message>
     <message id="errors.none">
         <translation>エラーなし</translation>
@@ -1759,6 +1759,81 @@
     </message>
     <message id="tester.presets.all.hidden">
         <translation>すべてのプリセットが非表示です。右上のメニューから表示できます。</translation>
+    </message>
+    <message id="idl.import.hint">
+        <translation>IDL ファイルまたはフォルダー全体を追加してください。インクルードされるファイルは、ほとんどの場合自動的に見つかります。</translation>
+    </message>
+    <message id="idl.import.add.files">
+        <translation>ファイルを追加...</translation>
+    </message>
+    <message id="idl.import.add.folder">
+        <translation>フォルダーを追加...</translation>
+    </message>
+    <message id="idl.import.remove.all">
+        <translation>すべて削除</translation>
+    </message>
+    <message id="idl.import.remove">
+        <translation>リストから削除</translation>
+    </message>
+    <message id="idl.import.count">
+        <translation>ファイル: %1</translation>
+    </message>
+    <message id="idl.import.scanning">
+        <translation>IDL ファイルを検索中...</translation>
+    </message>
+    <message id="idl.import.options">
+        <translation>IDL コンパイラー (idlc) のオプション</translation>
+    </message>
+    <message id="idl.import.options.reset">
+        <translation>オプションを元に戻す</translation>
+    </message>
+    <message id="idl.import.extensibility">
+        <translation>デフォルトの拡張性</translation>
+    </message>
+    <message id="idl.import.case">
+        <translation>名前の大文字と小文字を区別</translation>
+    </message>
+    <message id="idl.import.nested">
+        <translation>@topic の付いた型だけをトピックにする</translation>
+    </message>
+    <message id="idl.import.keylist">
+        <translation>常に #pragma keylist を使用</translation>
+    </message>
+    <message id="idl.import.unions">
+        <translation>共用体に従来のメンバー ID を使用</translation>
+    </message>
+    <message id="idl.import.defines">
+        <translation>マクロ</translation>
+    </message>
+    <message id="idl.import.include">
+        <translation>インクルードフォルダー</translation>
+    </message>
+    <message id="idl.import.additional">
+        <translation>追加の引数</translation>
+    </message>
+    <message id="idl.import.command">
+        <translation>コマンド</translation>
+    </message>
+    <message id="idl.import.reserved">
+        <translation>次の引数は CycloneDDS Insight が設定するため使用できません: %1</translation>
+    </message>
+    <message id="idl.import.start">
+        <translation>インポート</translation>
+    </message>
+    <message id="idl.import.background">
+        <translation>バックグラウンドで続行</translation>
+    </message>
+    <message id="idl.import.failed">
+        <translation>一部の IDL ファイルをインポートできませんでした: %1</translation>
+    </message>
+    <message id="idl.import.filter">
+        <translation>IDL ファイル (*.idl)</translation>
+    </message>
+    <message id="datamodel.loading">
+        <translation>データ型を読み込み中...</translation>
+    </message>
+    <message id="datamodel.importing">
+        <translation>データ型をインポート中...</translation>
     </message>
 </context>
 </TS>

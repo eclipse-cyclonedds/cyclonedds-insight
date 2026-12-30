@@ -12,51 +12,64 @@
 
 from loguru import logger as logging
 import os
-import sys
-import importlib
-import json
-from pathlib import Path
-from PySide6.QtCore import Slot, QDir
-from PySide6.QtCore import QThread, Signal, QStandardPaths, qtTrId
-from PySide6.QtCore import QObject
+from PySide6.QtCore import QObject, QStandardPaths, QThread, Signal, Slot, qtTrId
 import inspect
 import enum
 from utils.system import delete_folder
-from dataclasses import dataclass, fields, is_dataclass
 import typing
 from models.data_tree_model import DataTreeModel, DataTreeNode
 import cyclonedds
 import re
+from module_loader import DataModelItem, LoadedTypes, ModuleLoader, getMemberFields, getStructMembers, isEnumClass
 from utils.platform_utils import IS_MOBILE
 
-def getMemberFields(cls):
-    """Returns (name, type) pairs for the members of an IDL struct or union.
 
-    Structs are dataclasses. Unions are not: their annotations are a dict of
-    case name to cyclonedds.idl.types.case.
-    """
-    if is_dataclass(cls):
-        return [(field_.name, field_.type) for field_ in fields(cls)]
-    return list(cyclonedds.idl._type_helper.get_annotations(cls).items())
+class DataModelJob(QThread):
+    """Runs a function that compiles or loads types, without using the handler in it."""
 
+    advanced = Signal(float)
 
-@dataclass
-class DataModelItem:
-    id: str
-    parts: dict
+    def __init__(self, function, parent):
+        super().__init__(parent)
+        self.function = function
+        self.result = None
+        self.error = ""
+        # The import ends, but what is compiled gets loaded.
+        self.cancelled = False
+        # The application quits.
+        self.aborted = False
+        self._reported = -1.0
+
+    def progress(self, value):
+        # Some hundred updates are enough, however many types there are.
+        if value - self._reported >= 0.005 or value >= 1 > self._reported:
+            self._reported = value
+            self.advanced.emit(value)
+
+    def run(self):
+        try:
+            self.result = self.function(self)
+        except Exception as error:
+            logging.exception("The data model job failed")
+            self.error = str(error)
 
 
 class DataModelHandler(QObject):
 
     isLoadingSignal: Signal = Signal(bool)
-    beginInsertModuleSignal: Signal = Signal(int)
+    progressChanged: Signal = Signal(float)
+    # First and last row
+    beginInsertModuleSignal: Signal = Signal(int, int)
     endInsertModuleSignal: Signal = Signal()
+    beginResetSignal: Signal = Signal()
+    endResetSignal: Signal = Signal()
+    # CompileResult of an import, after its types were loaded
+    importFinished: Signal = Signal(object)
     operationError: Signal = Signal(str)
 
     def __init__(self, parent=typing.Optional[QObject]):
         super().__init__()
 
-        self.idlcWorker = None
         self.app_data_dir: str = QStandardPaths.writableLocation(QStandardPaths.AppDataLocation)
         self.datamodel_dir: str = os.path.join(self.app_data_dir, "datamodel")
         self.destination_folder_idl: str = os.path.join(self.datamodel_dir, "idl")
@@ -65,11 +78,18 @@ class DataModelHandler(QObject):
         self.allTypes = {}
         self.topLevelTypes = {}
         self.structMembers = {}
-        self.loaded_structs = {}
         self.customTypes = {}
+        # Names of the top level types, to get one by its row
+        self._names = []
+
+        self._loader = ModuleLoader()
+        self._job = None
+        self._pending = []
+        self._waiting = []
+        self._closed = False
 
     def count(self) -> int:
-        return len(self.topLevelTypes.keys())
+        return len(self._names)
 
     def hasType(self, topicType: str) -> bool:
         return topicType in self.topLevelTypes
@@ -80,72 +100,146 @@ class DataModelHandler(QObject):
         return None
 
     def getName(self, index: int):
-        if index < len(list(self.topLevelTypes.keys())):
-            return str(list(self.topLevelTypes.keys())[index])
+        if 0 <= index < len(self._names):
+            return self._names[index]
         return None
 
-    def addUrls(self, urls):
+    @property
+    def isLoading(self) -> bool:
+        return self._job is not None
+
+    def whenLoaded(self, function):
+        """Calls the function now, or after loading for what needs the types."""
+        if self.isLoading:
+            self._waiting.append(function)
+        else:
+            function()
+
+    def importIdl(self, sources, options):
+        """Compiles IDL files and loads their types in the background."""
         if IS_MOBILE:
             logging.warning("IDL file compilation is unavailable on mobile devices; use types discovered from the network.")
             return
-        if self.idlcWorker:
-            return
-        
-        self.isLoadingSignal.emit(True)
+        from dds_access.idlc import compile_idl
 
-        logging.debug("add urls:" + str(urls))
+        destination_py, destination_idl = self.destination_folder_py, self.destination_folder_idl
 
-        from dds_access.idlc import IdlcWorkerThread
+        def work(job):
+            result = compile_idl(sources, destination_py, destination_idl, options,
+                                 lambda value: job.progress(value * 0.9),
+                                 lambda: job.cancelled or job.aborted)
+            try:
+                types = self._loader.load(destination_py, lambda value: job.progress(0.9 + value * 0.1),
+                                          lambda: job.aborted)
+            except Exception as error:
+                logging.exception("Failed to load the imported types")
+                result.errors.setdefault("", str(error))
+                types = LoadedTypes()
+            return result, types
 
-        self.idlcWorker = IdlcWorkerThread(urls, self.destination_folder_py, self.destination_folder_idl)
-        self.idlcWorker.doneSignale.connect(self.idlcWorkerDone)
-        self.idlcWorker.start()
+        self._start(work)
 
-    @Slot(bool, str)
-    def idlcWorkerDone(self, success, message):
-        if success:
-            self.loadModules()
-        else:
-            self.operationError.emit(f"IDL import failed:\n{message}")
-        self.idlcWorker = None
-        self.isLoadingSignal.emit(False)
-
-    def clear(self):
-        delete_folder(self.datamodel_dir)
-        self.topLevelTypes.clear()
-        self.structMembers.clear()
-        self.loaded_structs.clear()
-        self.allTypes.clear()
-        self.customTypes.clear()
+    def startLoading(self):
+        """Loads the types of earlier imports in the background."""
+        destination_py = self.destination_folder_py
+        self._start(lambda job: (None, self._loader.load(destination_py, job.progress, lambda: job.aborted)))
 
     def loadModules(self):
-        logging.debug("loading modules")
+        """Loads the types and waits for it."""
+        self._addTypes(self._loader.load(self.destination_folder_py))
 
-        dir = QDir(self.destination_folder_py)
-        if not dir.exists():
+    def _start(self, work):
+        if self._closed:
             return
+        if self._job is not None:
+            self._pending.append(work)
+            return
+        self._job = DataModelJob(work, self)
+        self._job.advanced.connect(self.progressChanged)
+        self._job.finished.connect(self._jobFinished)
+        self.isLoadingSignal.emit(True)
+        self.progressChanged.emit(0.0)
+        self._job.start()
 
-        parent_dir = self.destination_folder_py
-        sys.path.insert(0, parent_dir)
+    @Slot()
+    def _jobFinished(self):
+        job = self._job
+        if job is None or self._closed:
+            return
+        result = None
+        if job.result is not None:
+            result, types = job.result
+            self._addTypes(types)
+        self._job = None
+        job.result = None
+        job.deleteLater()
+        if job.error:
+            self.operationError.emit(job.error)
+        if self._pending:
+            self._start(self._pending.pop(0))
+        else:
+            self.isLoadingSignal.emit(False)
+            waiting, self._waiting = self._waiting, []
+            for function in waiting:
+                function()
+        if result is not None:
+            self.importFinished.emit(result)
 
-        # Structs without any module, can only appear on root level
-        py_files = [f for f in os.listdir(parent_dir) if f.endswith('.py')]
-        for py_file in py_files:            
-            module_name = Path(py_file).stem
-            try:
-                module = importlib.import_module(module_name)
-                self.add_idl_without_module(module)
-            except Exception as e:
-                message = f"Failed to load generated IDL module '{module_name}': {e}"
-                logging.error(message)
-                self.operationError.emit(message)
+    def cancelImport(self):
+        """Stops compiling. The types of files that are compiled already get loaded."""
+        if self._job is not None:
+            self._job.cancelled = True
 
-        submodules = [name for name in os.listdir(parent_dir) if os.path.isdir(os.path.join(parent_dir, name))]
-        for submodule in submodules:
-            self.import_module_and_nested(submodule)
+    def shutdown(self):
+        self._closed = True
+        self._pending.clear()
+        self._waiting.clear()
+        if self._job is not None:
+            self._job.aborted = True
+            self._job.wait()
+            self._job = None
+
+    def _addTypes(self, types):
+        self.allTypes.update(types.allTypes)
+        self.structMembers.update(types.structMembers)
+        self.customTypes.update(types.customTypes)
+
+        # Imported again with other options, a topic can become a nested type.
+        if any(name in types.allTypes and name not in types.topLevelTypes for name in self.topLevelTypes):
+            self.beginResetSignal.emit()
+            for name in types.allTypes:
+                self.topLevelTypes.pop(name, None)
+            self.topLevelTypes.update(types.topLevelTypes)
+            self._names = list(self.topLevelTypes)
+            self.endResetSignal.emit()
+        else:
+            self._insertTopLevelTypes(types.topLevelTypes)
+        if types.errors:
+            self.operationError.emit("\n".join(types.errors))
+
+    def _insertTopLevelTypes(self, items):
+        names = [name for name in items if name not in self.topLevelTypes]
+        if names:
+            self.beginInsertModuleSignal.emit(len(self._names), len(self._names) + len(names) - 1)
+            self._names += names
+            self.topLevelTypes.update((name, items[name]) for name in names)
+            self.endInsertModuleSignal.emit()
+
+    def clear(self):
+        if self.isLoading:
+            return False
+        delete_folder(self.datamodel_dir)
+        # Otherwise Python would keep the old types when they are imported again.
+        self._loader.unload(self.destination_folder_py)
+        self._names.clear()
+        self.topLevelTypes.clear()
+        self.structMembers.clear()
+        self.allTypes.clear()
+        self.customTypes.clear()
+        return True
 
     def addTypeFromNetwork(self, typeName, dataType):
-        self.structMembers[typeName] = self.get_struct_members(dataType)
+        self.structMembers[typeName] = getStructMembers(dataType, self.structMembers)
         self.allTypes[typeName] = dataType
 
         # Extract all types from within the type.
@@ -154,15 +248,13 @@ class DataModelHandler(QObject):
         self.getAllTypesFromTypeFromNetwork(dataType)
     
         # insert in datamodel repo
-        self.beginInsertModuleSignal.emit(self.count())
         split = typeName.split("::")
         modName = typeName
         clsName = typeName
         if len(split) > 1:
             modName = split[0]
             clsName = "::".join(split[1:])
-        self.topLevelTypes[typeName] = DataModelItem(typeName, [modName, clsName])
-        self.endInsertModuleSignal.emit()
+        self._insertTopLevelTypes({typeName: DataModelItem(typeName, [modName, clsName])})
 
     def getAllTypesFromTypeFromNetwork(self, dataType):
         for name, type_ in getMemberFields(dataType):
@@ -172,7 +264,7 @@ class DataModelHandler(QObject):
         if isinstance(type_, cyclonedds.idl._main.IdlMeta):
             cppFullScopeName = type_.__idl_typename__.replace(".", "::")
             self.allTypes[cppFullScopeName] = type_
-            self.structMembers[cppFullScopeName] = self.get_struct_members(type_)
+            self.structMembers[cppFullScopeName] = getStructMembers(type_, self.structMembers)
             self.getAllTypesFromTypeFromNetwork(type_)
             discriminator = getattr(type_, "__idl_discriminator__", None)
             if discriminator is not None:
@@ -191,100 +283,6 @@ class DataModelHandler(QObject):
                     self.extractSingleFromNetwork("", x_type.subtype)
         else:
             pass # nothing
-
-    def import_module_and_nested(self, module_name):
-        try:
-            module = importlib.import_module(module_name)
-            all_types = getattr(module, '__all__', [])
-            for type_name in all_types:
-                try:
-                    cls = getattr(module, type_name)
-                    if inspect.isclass(cls):
-                        sId: str = f"{module_name}::{cls.__name__}".replace(".", "::")
-                        if sId not in self.topLevelTypes:
-                            if not self.has_nested_annotation(cls) and not self.is_enum(cls):
-                                    self.beginInsertModuleSignal.emit(self.count())
-                                    self.topLevelTypes[sId] = DataModelItem(sId, [module_name, cls.__name__])
-                                    self.endInsertModuleSignal.emit()
-                            else:
-                                pass
-
-                        if not self.is_enum(cls):
-                            self.structMembers[sId] = self.get_struct_members(cls)
-                        self.allTypes[sId] = cls
-
-                    elif inspect.ismodule(cls):
-                        self.import_module_and_nested(cls.__name__)
-                    else:
-                        if hasattr(cls, "__metadata__"):
-                            if len(cls.__metadata__) > 0:
-
-                                # Check for typedefs
-                                if isinstance(cls.__metadata__[0], cyclonedds.idl.types.typedef):
-                                    sId: str = cls.__metadata__[0].name.replace(".", "::")
-                                    self.customTypes[sId] = cls.__metadata__[0].subtype
-
-
-                except Exception as e:
-                    message = f"Failed to load IDL type '{module_name}::{type_name}': {e}"
-                    logging.error(message)
-                    self.operationError.emit(message)
-        except Exception as e:
-            message = f"Failed to load generated IDL module '{module_name}': {e}"
-            logging.error(message)
-            self.operationError.emit(message)
-
-        logging.trace(f"allTypes {json.dumps(self.allTypes, indent=2, default=str)}")
-        logging.trace(f"customTypes {json.dumps(self.customTypes, indent=2, default=str)}")
-        logging.trace(f"structMembers {json.dumps(self.structMembers, indent=2, default=str)}")
-
-    def has_nested_annotation(self, cls):
-        return 'nested' in getattr(cls, '__idl_annotations__', {})
-
-    def is_enum(self, cls):
-        return hasattr(cls, "__idl_enum_default_value__")
-
-    def print_class_attributes(self, cls):
-        logging.debug(f"Attributes of class {cls.__name__}:")
-        for attr_name in dir(cls):
-            logging.debug(f"  {attr_name}: {getattr(cls, attr_name)}")
-
-    def add_idl_without_module(self, module):
-        classes = [getattr(module, name) for name in dir(module) if isinstance(getattr(module, name), type)]
-        for cls in classes:
-            # Skip what the generated file imports, e.g. enum.auto or IdlStruct.
-            if getattr(cls, "__module__", None) != module.__name__:
-                continue
-            sId: str = f"{cls.__name__}"
-            if not self.has_nested_annotation(cls) and "(IdlStruct" in str(cls):
-                
-                if sId not in self.topLevelTypes:
-                    self.beginInsertModuleSignal.emit(self.count())
-                    self.topLevelTypes[sId] = DataModelItem(sId, [module.__name__, cls.__name__])
-                    self.endInsertModuleSignal.emit()
-
-            if not self.is_enum(cls):
-                self.structMembers[sId] = self.get_struct_members(cls)
-            self.allTypes[sId] = cls
-
-    def get_struct_members(self, cls):
-        members = {}
-        for name, type_ in getMemberFields(cls):
-            if inspect.isclass(type_) and type_ in self.loaded_structs:
-                members[name] = type_
-                self.structMembers[f"{type_.__module__}::{type_.__name__}".replace(".", "::")] = self.get_struct_members(type_)
-            elif isinstance(type_, cyclonedds.idl._main.IdlMeta):
-                fullCppScopeName = type_.__idl_typename__.replace(".", "::")
-                members[name] = fullCppScopeName
-                self.structMembers[fullCppScopeName] = self.get_struct_members(type_)
-            elif isinstance(type_, cyclonedds.idl.types.typedef):
-                members[name] = type_.name
-            elif isinstance(type_, cyclonedds.idl._main.IdlEnumMeta):
-                fullCppScopeName = type_.__idl_typename__.replace(".", "::")
-                members[name] = fullCppScopeName
-            else:
-                members[name] = type_
-        return members
 
     def getInitializedDataObj(self, topicType):
         """Returns an default initialized object of the given type"""
@@ -533,7 +531,7 @@ class DataModelHandler(QObject):
 
         smiCol = str(theType).replace(".", "::")
         if smiCol in self.allTypes:
-            ret = self.is_enum(self.allTypes[smiCol])
+            ret = isEnumClass(self.allTypes[smiCol])
             rel = self.getRealType(self.allTypes[smiCol])
             return ret
 

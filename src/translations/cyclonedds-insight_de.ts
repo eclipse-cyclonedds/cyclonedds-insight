@@ -534,7 +534,7 @@
 
     <!-- idl -->
     <message id="idl.drop">
-        <translation>.idl-Dateien hier ablegen</translation>
+        <translation>IDL-Dateien oder Ordner hier ablegen</translation>
     </message>
 
     <!-- listener -->
@@ -1226,7 +1226,7 @@
         <translation>Unbekannter Fehler</translation>
     </message>
     <message id="idl.import.invalid-files">
-        <translation>Der IDL-Import akzeptiert nur .idl-Dateien. %1 Datei(en) wurden abgelehnt.</translation>
+        <translation>Nur IDL-Dateien und Ordner mit IDL-Dateien können importiert werden. Übersprungen: %1</translation>
     </message>
     <message id="errors.none">
         <translation>Keine Fehler</translation>
@@ -1759,6 +1759,81 @@
     </message>
     <message id="tester.presets.all.hidden">
         <translation>Alle Presets sind ausgeblendet. Über das Menü oben rechts kannst du sie anzeigen.</translation>
+    </message>
+    <message id="idl.import.hint">
+        <translation>Füge IDL-Dateien oder ganze Ordner hinzu. Eingebundene Dateien werden meist automatisch gefunden.</translation>
+    </message>
+    <message id="idl.import.add.files">
+        <translation>Dateien hinzufügen...</translation>
+    </message>
+    <message id="idl.import.add.folder">
+        <translation>Ordner hinzufügen...</translation>
+    </message>
+    <message id="idl.import.remove.all">
+        <translation>Alle entfernen</translation>
+    </message>
+    <message id="idl.import.remove">
+        <translation>Aus der Liste entfernen</translation>
+    </message>
+    <message id="idl.import.count">
+        <translation>Dateien: %1</translation>
+    </message>
+    <message id="idl.import.scanning">
+        <translation>IDL-Dateien werden gesucht...</translation>
+    </message>
+    <message id="idl.import.options">
+        <translation>Optionen des IDL-Compilers (idlc)</translation>
+    </message>
+    <message id="idl.import.options.reset">
+        <translation>Optionen zurücksetzen</translation>
+    </message>
+    <message id="idl.import.extensibility">
+        <translation>Standard-Erweiterbarkeit</translation>
+    </message>
+    <message id="idl.import.case">
+        <translation>Groß-/Kleinschreibung bei Namen beachten</translation>
+    </message>
+    <message id="idl.import.nested">
+        <translation>Nur Typen mit @topic sind Topics</translation>
+    </message>
+    <message id="idl.import.keylist">
+        <translation>#pragma keylist immer verwenden</translation>
+    </message>
+    <message id="idl.import.unions">
+        <translation>Alte Member-IDs für Unions</translation>
+    </message>
+    <message id="idl.import.defines">
+        <translation>Makros</translation>
+    </message>
+    <message id="idl.import.include">
+        <translation>Include-Ordner</translation>
+    </message>
+    <message id="idl.import.additional">
+        <translation>Weitere Argumente</translation>
+    </message>
+    <message id="idl.import.command">
+        <translation>Befehl</translation>
+    </message>
+    <message id="idl.import.reserved">
+        <translation>Diese Argumente setzt CycloneDDS Insight selbst, sie können nicht verwendet werden: %1</translation>
+    </message>
+    <message id="idl.import.start">
+        <translation>Importieren</translation>
+    </message>
+    <message id="idl.import.background">
+        <translation>Im Hintergrund fortsetzen</translation>
+    </message>
+    <message id="idl.import.failed">
+        <translation>Einige IDL-Dateien konnten nicht importiert werden: %1</translation>
+    </message>
+    <message id="idl.import.filter">
+        <translation>IDL-Dateien (*.idl)</translation>
+    </message>
+    <message id="datamodel.loading">
+        <translation>Datentypen werden geladen...</translation>
+    </message>
+    <message id="datamodel.importing">
+        <translation>Datentypen werden importiert...</translation>
     </message>
 </context>
 </TS>

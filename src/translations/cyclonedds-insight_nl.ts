@@ -534,7 +534,7 @@
 
     <!-- idl -->
     <message id="idl.drop">
-        <translation>Sleep .idl-bestanden hierheen</translation>
+        <translation>Sleep IDL-bestanden of mappen hierheen</translation>
     </message>
 
     <!-- listener -->
@@ -1226,7 +1226,7 @@
         <translation>Onbekende fout</translation>
     </message>
     <message id="idl.import.invalid-files">
-        <translation>IDL-import accepteert alleen .idl-bestanden. %1 bestand(en) zijn geweigerd.</translation>
+        <translation>Alleen IDL-bestanden en mappen met IDL-bestanden kunnen worden geïmporteerd. Overgeslagen: %1</translation>
     </message>
     <message id="errors.none">
         <translation>Geen fouten</translation>
@@ -1759,6 +1759,81 @@
     </message>
     <message id="tester.presets.all.hidden">
         <translation>Alle presets zijn verborgen. Toon ze via het menu rechtsboven.</translation>
+    </message>
+    <message id="idl.import.hint">
+        <translation>Voeg IDL-bestanden of hele mappen toe. Ingesloten bestanden worden meestal automatisch gevonden.</translation>
+    </message>
+    <message id="idl.import.add.files">
+        <translation>Bestanden toevoegen...</translation>
+    </message>
+    <message id="idl.import.add.folder">
+        <translation>Map toevoegen...</translation>
+    </message>
+    <message id="idl.import.remove.all">
+        <translation>Alles verwijderen</translation>
+    </message>
+    <message id="idl.import.remove">
+        <translation>Uit de lijst verwijderen</translation>
+    </message>
+    <message id="idl.import.count">
+        <translation>Bestanden: %1</translation>
+    </message>
+    <message id="idl.import.scanning">
+        <translation>IDL-bestanden zoeken...</translation>
+    </message>
+    <message id="idl.import.options">
+        <translation>Opties van de IDL-compiler (idlc)</translation>
+    </message>
+    <message id="idl.import.options.reset">
+        <translation>Opties terugzetten</translation>
+    </message>
+    <message id="idl.import.extensibility">
+        <translation>Standaard uitbreidbaarheid</translation>
+    </message>
+    <message id="idl.import.case">
+        <translation>Hoofdlettergevoelige namen</translation>
+    </message>
+    <message id="idl.import.nested">
+        <translation>Alleen typen met @topic zijn topics</translation>
+    </message>
+    <message id="idl.import.keylist">
+        <translation>#pragma keylist altijd gebruiken</translation>
+    </message>
+    <message id="idl.import.unions">
+        <translation>Oude member-ID’s voor unions</translation>
+    </message>
+    <message id="idl.import.defines">
+        <translation>Macro’s</translation>
+    </message>
+    <message id="idl.import.include">
+        <translation>Include-mappen</translation>
+    </message>
+    <message id="idl.import.additional">
+        <translation>Extra argumenten</translation>
+    </message>
+    <message id="idl.import.command">
+        <translation>Opdracht</translation>
+    </message>
+    <message id="idl.import.reserved">
+        <translation>Deze argumenten worden door CycloneDDS Insight ingesteld en kunnen niet worden gebruikt: %1</translation>
+    </message>
+    <message id="idl.import.start">
+        <translation>Importeren</translation>
+    </message>
+    <message id="idl.import.background">
+        <translation>Op de achtergrond doorgaan</translation>
+    </message>
+    <message id="idl.import.failed">
+        <translation>Sommige IDL-bestanden konden niet worden geïmporteerd: %1</translation>
+    </message>
+    <message id="idl.import.filter">
+        <translation>IDL-bestanden (*.idl)</translation>
+    </message>
+    <message id="datamodel.loading">
+        <translation>Datatypen laden...</translation>
+    </message>
+    <message id="datamodel.importing">
+        <translation>Datatypen importeren...</translation>
     </message>
 </context>
 </TS>

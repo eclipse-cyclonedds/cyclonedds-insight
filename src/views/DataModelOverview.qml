@@ -100,14 +100,12 @@ Rectangle {
                 onClicked: searchField.toggle()
             }
             SidebarIconButton {
+                objectName: "importDataTypesButton"
                 enabled: !IS_MOBILE
                 opacity: enabled ? 1 : 0.4
                 symbol: "plus"
                 toolTipText: qsTrId("datamodel.import")
-                onClicked: {
-                    console.log("Import idl files clicked")
-                    idlDropAreaId.isEntered = true
-                }
+                onClicked: idlImportDialog.open()
             }
             SidebarIconButton {
                 id: dataModelMoreButton
@@ -122,6 +120,7 @@ Rectangle {
 
                     MenuItem {
                         text: qsTrId("datamodel.clear")
+                        enabled: !datamodelRepoModel.loading
                         onTriggered: clearDialog.open()
                     }
                 }
@@ -142,6 +141,28 @@ Rectangle {
             }
         }
 
+        ColumnLayout {
+            objectName: "dataModelLoading"
+            visible: datamodelRepoModel.loading && !dataModelOverviewId.collapsed
+            Layout.fillWidth: true
+            Layout.leftMargin: 10
+            Layout.rightMargin: 10
+            Layout.bottomMargin: 6
+            spacing: 3
+
+            Label {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                text: idlImportModel.importing ? qsTrId("datamodel.importing") : qsTrId("datamodel.loading")
+                color: Constants.hintTextColor
+                elide: Text.ElideRight
+            }
+            ProgressBar {
+                Layout.fillWidth: true
+                value: datamodelRepoModel.progress
+            }
+        }
+
         ListView {
             id: dataModelList
             objectName: "dataModelList"
@@ -155,7 +176,7 @@ Rectangle {
 
             Label {
                 objectName: "dataModelHint"
-                visible: dataModelList.count === 0
+                visible: dataModelList.count === 0 && !datamodelRepoModel.loading
                 width: parent.width - 10
                 topPadding: 4
                 wrapMode: Text.Wrap

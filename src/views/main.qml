@@ -27,7 +27,6 @@ import "qrc:/src/views/errors"
 
 ApplicationWindow {
     id: rootWindow
-    property bool dataModelLoading: false
     width: 1100
     height: 650
     visible: true
@@ -267,7 +266,13 @@ ApplicationWindow {
     }
 
     IdlDropArea {
-        id: idlDropAreaId
+        onUrlsDropped: urls => idlImportDialog.addUrls(urls)
+    }
+
+    IdlImportDialog {
+        id: idlImportDialog
+        objectName: "idlImportDialog"
+        parent: rootWindow.contentItem
     }
 
     QosSelector {
@@ -285,9 +290,6 @@ ApplicationWindow {
 
     Connections {
         target: datamodelRepoModel
-        function onIsLoadingSignal(loading) {
-            rootWindow.dataModelLoading = loading
-        }
         function onRequestedEndpointCreated(isWriter) {
             layout.currentIndex = 1
             if (isWriter)
@@ -331,11 +333,9 @@ ApplicationWindow {
     LoadingView {
         id: loadingViewId
         objectName: "presetLoading"
-        visible: rootWindow.dataModelLoading || presetIo.busy
-        message: presetIo.busy ? (presetIo.operation === "import"
-                                 ? qsTrId("preset.io.import") : qsTrId("preset.io.export"))
-                               : qsTrId("general.loading")
-        progress: presetIo.busy ? presetIo.progress : -1
+        visible: presetIo.busy
+        message: presetIo.operation === "import" ? qsTrId("preset.io.import") : qsTrId("preset.io.export")
+        progress: presetIo.progress
     }
 
     Connections {

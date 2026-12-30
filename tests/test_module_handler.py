@@ -18,12 +18,13 @@ import typing
 import unittest
 from dataclasses import dataclass
 
-from PySide6.QtCore import QCoreApplication, QUrl
+from PySide6.QtCore import QCoreApplication
 from cyclonedds.idl import IdlEnum, IdlStruct, IdlUnion
 from cyclonedds.idl.annotations import nested
 import cyclonedds.idl.types as t
 
-from dds_access.idlc import IdlcWorkerThread
+from dds_access.idl_sources import find_idl_files
+from dds_access.idlc import IdlcOptions, compile_idl
 from models.data_tree_model import DataTreeModel
 from module_handler import DataModelHandler, getMemberFields
 
@@ -118,21 +119,14 @@ class IdlImport:
         self.errors = []
         self.handler.operationError.connect(self.errors.append)
 
-    def compile(self):
-        results = []
-        worker = IdlcWorkerThread(
-            [QUrl.fromLocalFile(path) for path in self.idlFiles],
-            self.handler.destination_folder_py,
-            self.handler.destination_folder_idl,
-        )
-        worker.doneSignale.connect(lambda success, message: results.append((success, message)))
-        worker.run()
-        return results[0]
+    def compile(self, options=IdlcOptions()):
+        return compile_idl(find_idl_files(self.idlFiles), self.handler.destination_folder_py,
+                           self.handler.destination_folder_idl, options)
 
     def load(self):
-        success, message = self.compile()
-        if not success:
-            raise AssertionError(f"idlc failed: {message}")
+        result = self.compile()
+        if result.errors:
+            raise AssertionError(f"idlc failed: {result.errors}")
         self.handler.loadModules()
         return self.handler
 
@@ -269,15 +263,15 @@ class ImportedTypesTest(QtTestCase):
 
 class ImportSignalsTest(QtTestCase):
 
-    def test_insert_signals_wrap_each_new_topic(self):
+    def test_insert_signals_wrap_the_new_topics(self):
         idlImport = self.importIdl(EVERYTHING_IDL)
         events = []
-        idlImport.handler.beginInsertModuleSignal.connect(lambda row: events.append(("begin", row)))
+        idlImport.handler.beginInsertModuleSignal.connect(lambda first, last: events.append(("begin", first, last)))
         idlImport.handler.endInsertModuleSignal.connect(lambda: events.append(("end",)))
 
         idlImport.load()
 
-        self.assertEqual(events, [("begin", 0), ("end",), ("begin", 1), ("end",), ("begin", 2), ("end",)])
+        self.assertEqual(events, [("begin", 0, 2), ("end",)])
 
     def test_loading_again_adds_nothing(self):
         idlImport = self.importIdl(EVERYTHING_IDL)
@@ -301,28 +295,14 @@ class ImportErrorsTest(QtTestCase):
 
     def test_invalid_idl_is_reported(self):
         idlImport = self.importIdl("module broken { struct S { long a } };")
-        loading = []
-        idlImport.handler.isLoadingSignal.connect(loading.append)
 
-        success, message = idlImport.compile()
-        idlImport.handler.idlcWorkerDone(success, message)
+        result = idlImport.compile()
+        idlImport.handler.loadModules()
 
-        self.assertFalse(success)
-        self.assertIn("test.idl", message)
-        self.assertEqual(len(idlImport.errors), 1)
-        self.assertTrue(idlImport.errors[0].startswith("IDL import failed:"))
-        self.assertEqual(loading, [False])
+        self.assertEqual(list(result.errors), idlImport.idlFiles)
+        self.assertIn("test.idl", result.errors[idlImport.idlFile])
+        self.assertEqual(result.compiled, 0)
         self.assertEqual(idlImport.handler.count(), 0)
-
-    def test_non_local_url_is_reported(self):
-        results = []
-        with tempfile.TemporaryDirectory() as folder:
-            worker = IdlcWorkerThread([QUrl("https://example.com/a.idl")], folder + "/py", folder + "/idl")
-            worker.doneSignale.connect(lambda success, message: results.append((success, message)))
-            worker.run()
-
-        self.assertEqual(len(results), 1)
-        self.assertFalse(results[0][0])
 
     def test_broken_generated_module_is_reported(self):
         idlImport = self.importIdl(EVERYTHING_IDL)
