@@ -1733,8 +1733,26 @@
     <message id="datamodel.empty">
         <translation>Aucun type de données pour l’instant. Importez des fichiers IDL pour en ajouter.</translation>
     </message>
+    <message id="listener.messages.empty">
+        <translation>Aucun message reçu pour l’instant.</translation>
+    </message>
+    <message id="listener.messages.filtered">
+        <translation>Aucun message ne correspond à la recherche et aux Readers affichés.</translation>
+    </message>
     <message id="log.empty">
         <translation>Aucun message de journal pour l’instant.</translation>
+    </message>
+    <message id="topic.writers.empty">
+        <translation>Aucun Writer</translation>
+    </message>
+    <message id="topic.readers.empty">
+        <translation>Aucun Reader</translation>
+    </message>
+    <message id="tester.empty">
+        <translation>Ajoutez un Writer depuis les types de données à gauche ou importez un préréglage.</translation>
+    </message>
+    <message id="tester.presets.all.hidden">
+        <translation>Tous les préréglages sont masqués. Affichez-les avec le menu en haut à droite.</translation>
     </message>
 </context>
 </TS>

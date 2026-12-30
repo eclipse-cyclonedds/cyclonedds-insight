@@ -501,6 +501,15 @@ Rectangle {
                         }
                     }
 
+                    EmptyState {
+                        objectName: "listenerHint"
+                        visible: listView.count === 0
+                        kind: "listener"
+                        text: receiverModel.messageCount > 0 ? qsTrId("listener.messages.filtered")
+                              : listenerModel.count > 0 ? qsTrId("listener.messages.empty")
+                                                        : qsTrId("listener.readers.empty")
+                    }
+
                     Basic.Button {
                         id: autoScrollButton
                         objectName: "listenerAutoScroll"

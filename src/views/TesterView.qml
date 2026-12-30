@@ -785,6 +785,13 @@ Rectangle {
             clip: true
             z: 1
 
+            EmptyState {
+                objectName: "testerHint"
+                visible: librariesCombobox.count === 0
+                kind: "tester"
+                text: testerModel.count > 0 ? qsTrId("tester.presets.all.hidden") : qsTrId("tester.empty")
+            }
+
             Rectangle {
                 anchors.fill: parent
                 color: "transparent"

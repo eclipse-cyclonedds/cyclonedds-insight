@@ -1733,8 +1733,26 @@
     <message id="datamodel.empty">
         <translation>データ型はまだありません。IDL ファイルをインポートして追加してください。</translation>
     </message>
+    <message id="listener.messages.empty">
+        <translation>メッセージはまだ受信されていません。</translation>
+    </message>
+    <message id="listener.messages.filtered">
+        <translation>検索条件と表示中の Reader に一致するメッセージはありません。</translation>
+    </message>
     <message id="log.empty">
         <translation>ログメッセージはまだありません。</translation>
+    </message>
+    <message id="topic.writers.empty">
+        <translation>Writer はありません</translation>
+    </message>
+    <message id="topic.readers.empty">
+        <translation>Reader はありません</translation>
+    </message>
+    <message id="tester.empty">
+        <translation>左側のデータ型から Writer を追加するか、プリセットをインポートしてください。</translation>
+    </message>
+    <message id="tester.presets.all.hidden">
+        <translation>すべてのプリセットが非表示です。右上のメニューから表示できます。</translation>
     </message>
 </context>
 </TS>

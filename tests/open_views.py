@@ -285,6 +285,9 @@ def open_views():
         step = f"tab {tab}"
         call(overview, "showTab", tab)
         result["opened"].append(step)
+    step = "tester hint"
+    call(overview, "showTab", 3)
+    expect("the hint without presets", child_item(window.contentItem(), "testerHint").property("visible"), True)
     step = "data types"
     show_rows(window, "dataModelList", name="Module::Type")()
     result["opened"].append(step)

@@ -1733,8 +1733,26 @@
     <message id="datamodel.empty">
         <translation>Nog geen datatypen. Importeer IDL-bestanden om ze toe te voegen.</translation>
     </message>
+    <message id="listener.messages.empty">
+        <translation>Nog geen berichten ontvangen.</translation>
+    </message>
+    <message id="listener.messages.filtered">
+        <translation>Geen bericht komt overeen met de zoekopdracht en de getoonde readers.</translation>
+    </message>
     <message id="log.empty">
         <translation>Nog geen logberichten.</translation>
+    </message>
+    <message id="topic.writers.empty">
+        <translation>Geen writers</translation>
+    </message>
+    <message id="topic.readers.empty">
+        <translation>Geen readers</translation>
+    </message>
+    <message id="tester.empty">
+        <translation>Voeg links via de datatypen een writer toe of importeer een preset.</translation>
+    </message>
+    <message id="tester.presets.all.hidden">
+        <translation>Alle presets zijn verborgen. Toon ze via het menu rechtsboven.</translation>
     </message>
 </context>
 </TS>

@@ -1733,8 +1733,26 @@
     <message id="datamodel.empty">
         <translation>Noch keine Datentypen. Importiere IDL-Dateien, um sie hinzuzufügen.</translation>
     </message>
+    <message id="listener.messages.empty">
+        <translation>Noch keine Nachrichten empfangen.</translation>
+    </message>
+    <message id="listener.messages.filtered">
+        <translation>Keine Nachricht passt zur Suche und zu den angezeigten Readern.</translation>
+    </message>
     <message id="log.empty">
         <translation>Noch keine Logmeldungen.</translation>
+    </message>
+    <message id="topic.writers.empty">
+        <translation>Keine Writer</translation>
+    </message>
+    <message id="topic.readers.empty">
+        <translation>Keine Reader</translation>
+    </message>
+    <message id="tester.empty">
+        <translation>Lege links über die Datentypen einen Writer an oder importiere ein Preset.</translation>
+    </message>
+    <message id="tester.presets.all.hidden">
+        <translation>Alle Presets sind ausgeblendet. Über das Menü oben rechts kannst du sie anzeigen.</translation>
     </message>
 </context>
 </TS>
