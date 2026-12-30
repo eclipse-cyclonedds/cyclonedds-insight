@@ -1328,6 +1328,9 @@
     <message id="update.proxy.auth">
         <translation>プロキシ認証</translation>
     </message>
+    <message id="update.proxy.memory">
+        <translation>パスワードはアプリケーションを終了するまでメモリにのみ保持されます。</translation>
+    </message>
     <message id="update.proxy.password">
         <translation>パスワードを入力</translation>
     </message>

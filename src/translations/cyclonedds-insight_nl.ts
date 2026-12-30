@@ -1328,6 +1328,9 @@
     <message id="update.proxy.auth">
         <translation>Proxy-authenticatie</translation>
     </message>
+    <message id="update.proxy.memory">
+        <translation>Het wachtwoord blijft alleen in het geheugen tot de toepassing wordt gesloten.</translation>
+    </message>
     <message id="update.proxy.password">
         <translation>Wachtwoord invoeren</translation>
     </message>

@@ -1328,6 +1328,9 @@
     <message id="update.proxy.auth">
         <translation>代理身份验证</translation>
     </message>
+    <message id="update.proxy.memory">
+        <translation>密码仅保存在内存中，直到应用程序关闭。</translation>
+    </message>
     <message id="update.proxy.password">
         <translation>输入密码</translation>
     </message>

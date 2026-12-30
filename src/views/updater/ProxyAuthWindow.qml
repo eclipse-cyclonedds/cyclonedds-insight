@@ -15,6 +15,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import "qrc:/src/views"
+import "qrc:/src/views/selection_details"
+import "qrc:/src/views/elements"
 
 
 SecondaryWindow {
@@ -24,10 +26,11 @@ SecondaryWindow {
     visible: false
     flags: mobileWindow ? Qt.Window : (Qt.Dialog)
     modality: Qt.ApplicationModal
-    color: Constants.overviewBackgroundColor(rootWindow.isDarkMode)
+    color: Constants.mainContentColor(rootWindow.isDarkMode)
 
-    property int proxyAuthWidth: 300
-    property int proxyAuthHeight: 150
+    property int proxyAuthWidth: 420
+    // Fits the texts of every language.
+    property int proxyAuthHeight: content.implicitHeight + 2 * content.anchors.margins
     property var resultHandler
 
     width: proxyAuthWidth
@@ -37,63 +40,113 @@ SecondaryWindow {
     maximumWidth: mobileWindow ? 16777215 : proxyAuthWidth
     maximumHeight: mobileWindow ? 16777215 : proxyAuthHeight
 
+    onVisibleChanged: {
+        if (visible)
+            proxyUsername.forceActiveFocus()
+    }
+
+    function closeAndClear() {
+        proxyAuthWindow.visible = false
+        proxyUsername.text = ""
+        proxyPassword.text = ""
+    }
+
+    function submit() {
+        if (!submitButton.enabled)
+            return
+        updaterModel.setProxyCredentials(proxyUsername.text, proxyPassword.text)
+        closeAndClear()
+        resultHandler.showAndCheckForUpdates()
+    }
+
     ColumnLayout {
-        anchors.fill: parent
-        Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
-        spacing: 10
+        id: content
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: 18
+        spacing: 14
 
-        Label {
-            text: qsTrId("update.proxy.required")
-            font.bold: true
-            Layout.alignment: Qt.AlignHCenter
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 9
+
+            DetailBadge {
+                kind: "update"
+            }
+
+            Label {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                text: qsTrId("update.proxy.required")
+                font.pixelSize: Constants.pageTitleFontSize
+                font.bold: true
+                wrapMode: Text.Wrap
+            }
         }
 
-        TextField {
-            id: proxyUsername
-            placeholderText: qsTrId("update.proxy.username")
+        Card {
             Layout.fillWidth: true
-            Layout.leftMargin: 10
-            Layout.rightMargin: 10
-        }
+            implicitHeight: fields.implicitHeight + 28
+            radius: Constants.rounded(9)
 
-        TextField {
-            id: proxyPassword
-            placeholderText: qsTrId("update.proxy.password")
-            echoMode: TextInput.Password
-            Layout.fillWidth: true
-            Layout.leftMargin: 10
-            Layout.rightMargin: 10
-            onAccepted: submitButton.clicked()
+            ColumnLayout {
+                id: fields
+                anchors.fill: parent
+                anchors.margins: 14
+                spacing: 10
+
+                TextField {
+                    id: proxyUsername
+                    objectName: "proxyUsername"
+                    placeholderText: qsTrId("update.proxy.username")
+                    Accessible.name: placeholderText
+                    Layout.fillWidth: true
+                    onAccepted: proxyPassword.forceActiveFocus()
+                }
+
+                TextField {
+                    id: proxyPassword
+                    objectName: "proxyPassword"
+                    placeholderText: qsTrId("update.proxy.password")
+                    Accessible.name: placeholderText
+                    echoMode: TextInput.Password
+                    Layout.fillWidth: true
+                    onAccepted: proxyAuthWindow.submit()
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    text: qsTrId("update.proxy.memory")
+                    wrapMode: Text.Wrap
+                    color: Constants.secondaryTextColor(rootWindow.isDarkMode)
+                }
+            }
         }
 
         RowLayout {
-            Item { Layout.fillWidth: true }
+            Layout.fillWidth: true
+            spacing: 8
+
+            Item {
+                Layout.fillWidth: true
+            }
+
+            Button {
+                text: qsTrId("general.cancel")
+                onClicked: {
+                    proxyAuthWindow.closeAndClear()
+                    resultHandler.showWithoutUpdate()
+                }
+            }
+
             Button {
                 id: submitButton
                 text: qsTrId("update.proxy.submit")
-                flat: false
                 highlighted: true
                 enabled: proxyUsername.length > 0 && proxyPassword.length > 0
-                Layout.alignment: Qt.AlignHCenter
-                onClicked: {
-                    console.log("Submit button clicked")
-                    updaterModel.setProxyCredentials(proxyUsername.text, proxyPassword.text)
-                    proxyAuthWindow.visible = false
-                    resultHandler.showAndCheckForUpdates()
-                    proxyUsername.text = ""
-                    proxyPassword.text = ""
-                }
-            }
-            Button {
-                id: cancelButton
-                text: qsTrId("general.cancel")
-                Layout.alignment: Qt.AlignHCenter
-                onClicked: {
-                    proxyAuthWindow.visible = false
-                    resultHandler.showWithoutUpdate()
-                    proxyUsername.text = ""
-                    proxyPassword.text = ""
-                }
+                onClicked: proxyAuthWindow.submit()
             }
         }
     }

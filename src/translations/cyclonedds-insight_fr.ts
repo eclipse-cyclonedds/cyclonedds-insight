@@ -1328,6 +1328,9 @@
     <message id="update.proxy.auth">
         <translation>Authentification proxy</translation>
     </message>
+    <message id="update.proxy.memory">
+        <translation>Le mot de passe est uniquement conservé en mémoire jusqu’à la fermeture de l’application.</translation>
+    </message>
     <message id="update.proxy.password">
         <translation>Saisir le mot de passe</translation>
     </message>
