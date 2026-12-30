@@ -314,29 +314,11 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            ColumnLayout {
+            EmptyState {
+                objectName: "nodeStoppedHint"
                 visible: !nodeView.running
-                anchors.centerIn: parent
-                width: Math.min(380, Math.max(0, parent.width - 32))
-                spacing: 12
-
-                DetailBadge {
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: 44
-                    Layout.preferredHeight: 44
-                    radius: 13
-                    kind: "nodes"
-                    iconScale: 1.45
-                }
-                Label {
-                    objectName: "nodeStoppedHint"
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 0
-                    text: qsTrId("node.stopped")
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.Wrap
-                    color: Constants.hintTextColor
-                }
+                kind: "nodes"
+                text: qsTrId("node.stopped")
             }
         }
     }

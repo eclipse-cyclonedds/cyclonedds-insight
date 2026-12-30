@@ -424,39 +424,10 @@ SplitView {
                     SplitView.preferredWidth:
                         mainLayoutId.width / overviewRoot.visibleViewCount()
 
-                    ColumnLayout {
-                        anchors.centerIn: parent
-                        width: Math.min(380, Math.max(0, parent.width - 32))
-                        spacing: 8
-
-                        DetailBadge {
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.preferredWidth: 44
-                            Layout.preferredHeight: 44
-                            radius: 13
-                            kind: "selection"
-                            iconScale: 1.45
-                        }
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.topMargin: 4
-                            Layout.minimumWidth: 0
-                            wrapMode: Text.Wrap
-                            text: qsTrId("general.nothing.selected")
-                            horizontalAlignment: Text.AlignHCenter
-                            font.pixelSize: Constants.pageTitleFontSize
-                            font.bold: true
-                        }
-
-                        Label {
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: 0
-                            text: qsTrId("details.selection.hint")
-                            horizontalAlignment: Text.AlignHCenter
-                            wrapMode: Text.Wrap
-                            color: Constants.hintTextColor
-                        }
+                    EmptyState {
+                        kind: "selection"
+                        title: qsTrId("general.nothing.selected")
+                        text: qsTrId("details.selection.hint")
                     }
 
                     StackView {
