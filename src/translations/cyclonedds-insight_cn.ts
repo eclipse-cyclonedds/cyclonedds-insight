@@ -673,7 +673,7 @@
         <translation>应用程序日志</translation>
     </message>
     <message id="log.level">
-        <translation>日志级别</translation>
+        <translation>日志级别：%1</translation>
     </message>
     <message id="log.show">
         <translation>显示日志窗口</translation>
@@ -1732,6 +1732,9 @@
     </message>
     <message id="datamodel.empty">
         <translation>还没有数据类型。导入 IDL 文件即可添加。</translation>
+    </message>
+    <message id="log.empty">
+        <translation>还没有日志消息。</translation>
     </message>
 </context>
 </TS>

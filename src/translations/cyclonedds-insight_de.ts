@@ -673,7 +673,7 @@
         <translation>Anwendungsprotokoll</translation>
     </message>
     <message id="log.level">
-        <translation>Protokollstufe</translation>
+        <translation>Protokollstufe: %1</translation>
     </message>
     <message id="log.show">
         <translation>Logfenster anzeigen</translation>
@@ -1732,6 +1732,9 @@
     </message>
     <message id="datamodel.empty">
         <translation>Noch keine Datentypen. Importiere IDL-Dateien, um sie hinzuzufügen.</translation>
+    </message>
+    <message id="log.empty">
+        <translation>Noch keine Logmeldungen.</translation>
     </message>
 </context>
 </TS>

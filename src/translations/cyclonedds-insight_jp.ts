@@ -673,7 +673,7 @@
         <translation>アプリケーションログ</translation>
     </message>
     <message id="log.level">
-        <translation>ログレベル</translation>
+        <translation>ログレベル：%1</translation>
     </message>
     <message id="log.show">
         <translation>ログウィンドウを表示</translation>
@@ -1732,6 +1732,9 @@
     </message>
     <message id="datamodel.empty">
         <translation>データ型はまだありません。IDL ファイルをインポートして追加してください。</translation>
+    </message>
+    <message id="log.empty">
+        <translation>ログメッセージはまだありません。</translation>
     </message>
 </context>
 </TS>

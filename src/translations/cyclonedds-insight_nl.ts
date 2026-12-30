@@ -673,7 +673,7 @@
         <translation>Toepassingslog</translation>
     </message>
     <message id="log.level">
-        <translation>Logniveau</translation>
+        <translation>Logniveau: %1</translation>
     </message>
     <message id="log.show">
         <translation>Logvenster tonen</translation>
@@ -1732,6 +1732,9 @@
     </message>
     <message id="datamodel.empty">
         <translation>Nog geen datatypen. Importeer IDL-bestanden om ze toe te voegen.</translation>
+    </message>
+    <message id="log.empty">
+        <translation>Nog geen logberichten.</translation>
     </message>
 </context>
 </TS>
