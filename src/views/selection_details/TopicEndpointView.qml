@@ -30,6 +30,9 @@ Rectangle {
     property bool hasQosMismatch: false
     property int writerCount: 0
     property int readerCount: 0
+    // Until then it is not known whether there are endpoints.
+    property bool writersLoaded: false
+    property bool readersLoaded: false
 
     // Entity type to create once both endpoint lists are known, 0 = none.
     property int pendingCreateEntityType: 0
@@ -80,6 +83,7 @@ Rectangle {
         }
 
         function onEndpointsLoadedSignal() {
+            topicEndpointView.writersLoaded = true
             topicEndpointView.openPendingCreateEndpoint()
         }
     }
@@ -95,6 +99,7 @@ Rectangle {
         }
 
         function onEndpointsLoadedSignal() {
+            topicEndpointView.readersLoaded = true
             topicEndpointView.openPendingCreateEndpoint()
         }
     }
@@ -257,6 +262,15 @@ Rectangle {
                             policy: ScrollBar.AsNeeded
                         }
 
+                        Label {
+                            objectName: "writersHint"
+                            visible: topicEndpointView.writersLoaded && topicEndpointView.writerCount === 0
+                            width: parent.width
+                            wrapMode: Text.Wrap
+                            text: qsTrId("topic.writers.empty")
+                            color: Constants.hintTextColor
+                        }
+
                         delegate: EndpointCard {
                             domainId: topicEndpointView.domainId
                             onCreateEndpointRequested: (entityType) => topicEndpointView.createEndpoint(
@@ -312,6 +326,15 @@ Rectangle {
 
                         ScrollBar.vertical: ScrollBar {
                             policy: ScrollBar.AsNeeded
+                        }
+
+                        Label {
+                            objectName: "readersHint"
+                            visible: topicEndpointView.readersLoaded && topicEndpointView.readerCount === 0
+                            width: parent.width
+                            wrapMode: Text.Wrap
+                            text: qsTrId("topic.readers.empty")
+                            color: Constants.hintTextColor
                         }
 
                         delegate: EndpointCard {

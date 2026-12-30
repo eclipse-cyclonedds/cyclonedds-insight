@@ -1733,8 +1733,26 @@
     <message id="datamodel.empty">
         <translation>还没有数据类型。导入 IDL 文件即可添加。</translation>
     </message>
+    <message id="listener.messages.empty">
+        <translation>尚未收到消息。</translation>
+    </message>
+    <message id="listener.messages.filtered">
+        <translation>没有消息符合搜索条件和已显示的 Reader 。</translation>
+    </message>
     <message id="log.empty">
         <translation>还没有日志消息。</translation>
+    </message>
+    <message id="topic.writers.empty">
+        <translation>没有 Writer</translation>
+    </message>
+    <message id="topic.readers.empty">
+        <translation>没有 Reader</translation>
+    </message>
+    <message id="tester.empty">
+        <translation>请从左侧的数据类型添加 Writer，或导入预设。</translation>
+    </message>
+    <message id="tester.presets.all.hidden">
+        <translation>所有预设均已隐藏。可通过右上角的菜单显示。</translation>
     </message>
 </context>
 </TS>
