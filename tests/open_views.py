@@ -28,6 +28,7 @@ sys.path[0:1] = [resources, str(SRC)]
 
 from PySide6 import QtQml
 from PySide6.QtCore import QDirIterator, QEventLoop, QMetaObject, QObject, QSettings, Slot, QStandardPaths, QTimer, QtMsgType, QUrl, Q_ARG
+from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import QApplication
 from cyclonedds.core import Policy, Qos
 from cyclonedds.util import duration
@@ -219,6 +220,22 @@ def submit_qos(window):
     dialog.setProperty("model", model)
 
 
+def show_rows(window, list_name, **values):
+    """Shows a row in a list whose model is empty without other DDS applications."""
+    view = child_item(window.contentItem(), list_name)
+    before = view.property("model")
+    model = QStandardItemModel(view)
+    model.setItemRoleNames({256 + index: role.encode() for index, role in enumerate(values)})
+    item = QStandardItem()
+    for index, value in enumerate(values.values()):
+        item.setData(value, 256 + index)
+    model.appendRow(item)
+    view.setProperty("model", model)
+    wait(150)
+    expect(f"the number of rows in {list_name}", view.property("count"), 1)
+    return lambda: view.setProperty("model", before)
+
+
 def open_views():
     global step
     engine = engines[0]
@@ -243,6 +260,9 @@ def open_views():
         step = f"tab {tab}"
         call(overview, "showTab", tab)
         result["opened"].append(step)
+    step = "data types"
+    show_rows(window, "dataModelList", name="Module::Type")()
+    result["opened"].append(step)
     step = "chart lines"
     call(overview, "showTab", 2)
     draw_lines(window)

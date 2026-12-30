@@ -1727,5 +1727,11 @@
     <message id="statistics.endpoint.invalid">
         <translation>意外的响应</translation>
     </message>
+    <message id="general.no.matches">
+        <translation>没有匹配项</translation>
+    </message>
+    <message id="datamodel.empty">
+        <translation>还没有数据类型。导入 IDL 文件即可添加。</translation>
+    </message>
 </context>
 </TS>
