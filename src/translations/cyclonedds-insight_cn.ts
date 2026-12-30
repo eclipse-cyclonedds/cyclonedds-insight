@@ -1748,6 +1748,9 @@
     <message id="topic.readers.empty">
         <translation>没有 Reader</translation>
     </message>
+    <message id="shapes.manage.empty">
+        <translation>尚未发布或订阅任何内容。</translation>
+    </message>
     <message id="tester.empty">
         <translation>请从左侧的数据类型添加 Writer，或导入预设。</translation>
     </message>

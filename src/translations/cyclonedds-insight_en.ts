@@ -1748,6 +1748,9 @@
     <message id="topic.readers.empty">
         <translation>No readers</translation>
     </message>
+    <message id="shapes.manage.empty">
+        <translation>Nothing is published or subscribed yet.</translation>
+    </message>
     <message id="tester.empty">
         <translation>Add a writer from the data types on the left, or import a preset.</translation>
     </message>

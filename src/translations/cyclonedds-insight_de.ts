@@ -1748,6 +1748,9 @@
     <message id="topic.readers.empty">
         <translation>Keine Reader</translation>
     </message>
+    <message id="shapes.manage.empty">
+        <translation>Noch nichts veröffentlicht oder abonniert.</translation>
+    </message>
     <message id="tester.empty">
         <translation>Lege links über die Datentypen einen Writer an oder importiere ein Preset.</translation>
     </message>
