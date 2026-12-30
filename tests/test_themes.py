@@ -60,7 +60,7 @@ def test_themes_have_the_same_valid_colors(singletons):
 
 def test_constants_follow_the_mode_and_the_theme(singletons):
     constants, themes = singletons
-    assert len(PICKED) > 90
+    assert len(PICKED) > 80
 
     def color(text):
         return constants.property("accentBlue") if text == "accentBlue" else QColor(text.strip('"'))

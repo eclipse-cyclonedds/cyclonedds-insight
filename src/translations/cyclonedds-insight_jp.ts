@@ -1748,6 +1748,9 @@
     <message id="topic.readers.empty">
         <translation>Reader はありません</translation>
     </message>
+    <message id="shapes.manage.empty">
+        <translation>まだ公開も購読もされていません。</translation>
+    </message>
     <message id="tester.empty">
         <translation>左側のデータ型から Writer を追加するか、プリセットをインポートしてください。</translation>
     </message>

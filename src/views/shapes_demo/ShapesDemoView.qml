@@ -13,14 +13,12 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Controls
-import QtQuick.Controls.Basic as Basic
 import QtQuick.Layouts
 import QtQuick.Dialogs
 
 import org.eclipse.cyclonedds.insight
 import "qrc:/src/views"
 import "qrc:/src/views/selection_details"
-import "qrc:/src/views/icons"
 import "qrc:/src/views/elements"
 
 
@@ -33,8 +31,41 @@ Item {
     property bool paused: false
     property bool controlsCollapsed: false
     property int currentControlTab: 0
-    readonly property color surfaceColor: Constants.cardBackgroundColor(rootWindow.isDarkMode)
     readonly property color borderColor: Constants.designBorderColor(rootWindow.isDarkMode)
+
+    component FieldRow: RowLayout {
+        id: fieldRow
+        property string label: ""
+        Layout.fillWidth: true
+        spacing: 8
+
+        Label {
+            Layout.preferredWidth: 104
+            text: fieldRow.label
+            color: Constants.secondaryTextColor(rootWindow.isDarkMode)
+            elide: Text.ElideRight
+        }
+    }
+
+    component SliderRow: FieldRow {
+        id: sliderRow
+        property alias from: slider.from
+        property alias to: slider.to
+        property alias value: slider.value
+        property string unit: ""
+
+        Slider {
+            id: slider
+            Layout.fillWidth: true
+            Layout.preferredHeight: 22
+            stepSize: 1
+        }
+        Label {
+            Layout.preferredWidth: 28
+            text: slider.value + sliderRow.unit
+            horizontalAlignment: Text.AlignRight
+        }
+    }
 
     Component.onCompleted: {
         shapesMap = {};
@@ -194,326 +225,123 @@ Item {
                 Layout.fillHeight: true
                 spacing: 12
 
-                Item {
-                    Layout.preferredWidth: shapeDemoViewId.controlsCollapsed ? 24 : 245
-                    Layout.minimumWidth: shapeDemoViewId.controlsCollapsed ? 24 : 240
-                    Layout.maximumWidth: shapeDemoViewId.controlsCollapsed ? 24 : 250
-                    Layout.fillHeight: true
+                SidebarIconButton {
+                    visible: shapeDemoViewId.controlsCollapsed
+                    objectName: "shapeControlsExpandButton"
+                    Layout.alignment: Qt.AlignTop
+                    Layout.preferredHeight: 30
+                    symbol: "expand"
+                    toolTipText: qsTrId("sidebar.show")
+                    onClicked: shapeDemoViewId.controlsCollapsed = false
+                }
 
-                    Card {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.topMargin: shapeDemoViewId.controlsCollapsed ? 0 : 29
-                        anchors.bottom: parent.bottom
+                ColumnLayout {
+                    objectName: "shapeControls"
+                    visible: !shapeDemoViewId.controlsCollapsed
+                    Layout.preferredWidth: 300
+                    Layout.minimumWidth: 300
+                    Layout.maximumWidth: 300
+                    Layout.fillHeight: true
+                    spacing: 10
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 4
+
+                        SegmentedControl {
+                            objectName: "shapeControlTabs"
+                            Layout.fillWidth: true
+                            options: [qsTrId("demo.shapes.shapelab"), qsTrId("demo.shapes.manage")]
+                            currentIndex: shapeDemoViewId.currentControlTab
+                            onActivated: index => shapeDemoViewId.currentControlTab = index
+                        }
+                        SidebarIconButton {
+                            objectName: "shapeControlsCollapseButton"
+                            Layout.preferredHeight: 30
+                            symbol: "collapse"
+                            toolTipText: qsTrId("sidebar.hide")
+                            onClicked: shapeDemoViewId.controlsCollapsed = true
+                        }
                     }
 
-                    ColumnLayout {
-                        id: leftColumnOverview
-                        objectName: "shapeControls"
-                        visible: !shapeDemoViewId.controlsCollapsed
-                        anchors.fill: parent
-                        spacing: 0
+                    StackLayout {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        currentIndex: shapeDemoViewId.currentControlTab
 
-                        Row {
-                            Layout.preferredHeight: 30
-                            Layout.bottomMargin: -1
-                            spacing: 3
-                            z: 2
-
-                            Repeater {
-                                model: [
-                                    qsTrId("demo.shapes.shapelab"),
-                                    qsTrId("demo.shapes.manage")
-                                ]
-
-                                Rectangle {
-                                    id: controlTab
-
-                                    required property int index
-                                    required property string modelData
-                                    readonly property bool selected:
-                                        index === shapeDemoViewId.currentControlTab
-
-                                    width: (leftColumnOverview.width - controlsCollapseButton.width - 6) / 2
-                                    height: selected ? 30 : 27
-                                    y: selected ? 0 : 3
-                                    radius: Constants.controlRadius
-                                    color: selected
-                                           ? shapeDemoViewId.surfaceColor
-                                           : Constants.shapesTabColor
-                                    border.width: 1
-                                    border.color: selected
-                                                  ? shapeDemoViewId.borderColor
-                                                  : Constants.separatorColor(rootWindow.isDarkMode)
-                                    opacity: selected || tabMouseArea.containsMouse
-                                             ? 1 : 0.78
-
-                                    Bevel {}
-
-                                    Rectangle {
-                                        visible: controlTab.selected
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.bottom: parent.bottom
-                                        anchors.leftMargin: 1
-                                        anchors.rightMargin: 1
-                                        height: 2
-                                        color: parent.color
-                                    }
-
-                                    Label {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 6
-                                        anchors.rightMargin: 6
-                                        horizontalAlignment: Text.AlignHCenter
-                                        verticalAlignment: Text.AlignVCenter
-                                        elide: Text.ElideRight
-                                        text: controlTab.modelData
-                                        font.bold: controlTab.selected
-                                    }
-
-                                    MouseArea {
-                                        id: tabMouseArea
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            shapeDemoViewId.currentControlTab =
-                                                controlTab.index
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            radius: Constants.cardRadius
-                            color: "transparent"
+                        ScrollView {
+                            id: createTabItem
+                            objectName: "shapeLabScroll"
+                            implicitWidth: 0
+                            implicitHeight: 0
                             clip: true
-                            z: 1
+                            contentWidth: availableWidth
+                            contentHeight: leftColumn.implicitHeight
+                            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                            ScrollBar.vertical.policy: ScrollBar.AsNeeded
 
-                            StackLayout {
-                                id: mainLayoutId
-                                anchors.fill: parent
-                                anchors.margins: 10
-                                currentIndex: shapeDemoViewId.currentControlTab
+                            ColumnLayout {
+                                id: leftColumn
+                                width: createTabItem.availableWidth
+                                spacing: 10
 
-                                ScrollView {
-                                    id: createTabItem
-                                    objectName: "shapeLabScroll"
+                                DetailGroup {
                                     Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    Layout.minimumHeight: 0
-                                    implicitWidth: 0
-                                    implicitHeight: 0
-                                    clip: true
-                                    contentWidth: availableWidth
-                                    contentHeight: leftColumn.implicitHeight
-                                    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-                                    ScrollBar.vertical.policy: ScrollBar.AsNeeded
+                                    title: qsTrId("demo.shapes.publish.shape")
 
                                     ColumnLayout {
-                                        id: leftColumn
-                                        width: createTabItem.availableWidth
+                                        anchors.fill: parent
                                         spacing: 8
 
-                                            Rectangle {
+                                        FieldRow {
+                                            label: qsTrId("demo.shapes.shape")
+                                            ComboBox {
+                                                id: shapeSelector
                                                 Layout.fillWidth: true
-                                                implicitHeight:
-                                                    publishShapeLayout.implicitHeight
-                                                    + 16
-                                                radius: Constants.controlRadius
-                                                color: Constants.shapeRowColor
-
-                                    ColumnLayout {
-                                        id: publishShapeLayout
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.top: parent.top
-                                        anchors.margins: 8
-                                        spacing: 5
-
-                                        Label {
-                                            text: qsTrId("demo.shapes.publish.shape")
-                                            font.bold: true
-                                        }
-
-                                        GridLayout {
-                                            Layout.fillWidth: true
-                                            columns: 2
-                                            columnSpacing: 8
-                                            rowSpacing: 5
-
-                                            ColumnLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 2
-
-                                                Label {
-                                                    text: qsTrId("demo.shapes.shape")
-                                                }
-
-                                                ComboBox {
-                                                    id: shapeSelector
-                                                    Layout.fillWidth: true
-                                                    model: ["Square", "Triangle", "Circle", "<<ALL>>"]
-                                                    currentIndex: 0
-                                                    onCurrentIndexChanged: {
-                                                        console.log("Selected shape:", currentText)
-                                                    }
-                                                }
-                                            }
-
-                                            ColumnLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 2
-
-                                                Label {
-                                                    text: qsTrId("demo.shapes.color")
-                                                }
-
-                                                ComboBox {
-                                                    id: colorSelector
-                                                    Layout.fillWidth: true
-                                                    model: ["Red", "Blue", "Green", "Yellow", "Orange", "Cyan", "Magenta", "Purple", "Gray", "Black", "<<ALL>>"]
-                                                    currentIndex: 0
-                                                }
+                                                model: ["Square", "Triangle", "Circle", "<<ALL>>"]
                                             }
                                         }
-
-                                        ColumnLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 2
-
-                                            RowLayout {
+                                        FieldRow {
+                                            label: qsTrId("demo.shapes.color")
+                                            ComboBox {
+                                                id: colorSelector
                                                 Layout.fillWidth: true
-                                                spacing: 5
-
-                                                Label {
-                                                    Layout.preferredWidth: 92
-                                                    text: qsTrId(
-                                                              "demo.shapes.size")
-                                                    elide: Text.ElideRight
-                                                }
-                                                Slider {
-                                                    id: sizeSlider
-                                                    Layout.fillWidth: true
-                                                    Layout.preferredHeight: 22
-                                                    from: 1
-                                                    to: 99
-                                                    value: 30
-                                                    stepSize: 1
-                                                }
-                                                Label {
-                                                    Layout.preferredWidth: 22
-                                                    text: sizeSlider.value
-                                                    horizontalAlignment:
-                                                        Text.AlignRight
-                                                }
-                                            }
-
-                                            RowLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 5
-
-                                                Label {
-                                                    Layout.preferredWidth: 92
-                                                    text: qsTrId(
-                                                              "demo.shapes.speed")
-                                                    elide: Text.ElideRight
-                                                }
-                                                Slider {
-                                                    id: speedSlider
-                                                    Layout.fillWidth: true
-                                                    Layout.preferredHeight: 22
-                                                    from: 1
-                                                    to: 20
-                                                    value: 4
-                                                    stepSize: 1
-                                                }
-                                                Label {
-                                                    Layout.preferredWidth: 22
-                                                    text: speedSlider.value
-                                                    horizontalAlignment:
-                                                        Text.AlignRight
-                                                }
-                                            }
-
-                                            RowLayout {
-                                                Layout.fillWidth: true
-                                                enabled: rotationSpeedSlider.value === 0
-                                                spacing: 5
-
-                                                Label {
-                                                    Layout.preferredWidth: 92
-                                                    text: qsTrId(
-                                                              "demo.shapes.angle")
-                                                    elide: Text.ElideRight
-                                                }
-                                                Slider {
-                                                    id: rotationSlider
-                                                    Layout.fillWidth: true
-                                                    Layout.preferredHeight: 22
-                                                    from: 0
-                                                    to: 360
-                                                    value: 0
-                                                    stepSize: 1
-                                                }
-                                                Label {
-                                                    Layout.preferredWidth: 22
-                                                    text: rotationSlider.value
-                                                          + "\u00B0"
-                                                    horizontalAlignment:
-                                                        Text.AlignRight
-                                                }
-                                            }
-
-                                            RowLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 5
-
-                                                Label {
-                                                    Layout.preferredWidth: 92
-                                                    text: qsTrId(
-                                                              "demo.shapes.rotation.speed")
-                                                    elide: Text.ElideRight
-                                                }
-                                                Slider {
-                                                    id: rotationSpeedSlider
-                                                    Layout.fillWidth: true
-                                                    Layout.preferredHeight: 22
-                                                    from: 0
-                                                    to: 20
-                                                    value: 0
-                                                    stepSize: 1
-                                                }
-                                                Label {
-                                                    Layout.preferredWidth: 22
-                                                    text:
-                                                        rotationSpeedSlider.value
-                                                    horizontalAlignment:
-                                                        Text.AlignRight
-                                                }
+                                                model: ["Red", "Blue", "Green", "Yellow", "Orange", "Cyan", "Magenta", "Purple", "Gray", "Black", "<<ALL>>"]
                                             }
                                         }
-
-                                        RowLayout {
-                                            Layout.fillWidth: true
-
-                                            Label {
-                                                text: qsTrId("demo.shapes.fill")
-                                            }
+                                        FieldRow {
+                                            label: qsTrId("demo.shapes.fill")
                                             ComboBox {
                                                 id: fillKindSelector
                                                 Layout.fillWidth: true
                                                 model: ["SOLID_FILL", "TRANSPARENT_FILL", "HORIZONTAL_HATCH_FILL", "VERTICAL_HATCH_FILL"]
-                                                currentIndex: 0
-                                                onCurrentIndexChanged: {
-                                                    console.log("Selected fill:", currentText)
-                                                }
                                             }
+                                        }
+                                        SliderRow {
+                                            id: sizeSlider
+                                            label: qsTrId("demo.shapes.size")
+                                            from: 1
+                                            to: 99
+                                            value: 30
+                                        }
+                                        SliderRow {
+                                            id: speedSlider
+                                            label: qsTrId("demo.shapes.speed")
+                                            from: 1
+                                            to: 20
+                                            value: 4
+                                        }
+                                        SliderRow {
+                                            id: rotationSlider
+                                            enabled: rotationSpeedSlider.value === 0
+                                            label: qsTrId("demo.shapes.angle")
+                                            to: 360
+                                            unit: "\u00B0"
+                                        }
+                                        SliderRow {
+                                            id: rotationSpeedSlider
+                                            label: qsTrId("demo.shapes.rotation.speed")
+                                            to: 20
                                         }
 
                                         Button {
@@ -538,44 +366,22 @@ Item {
                                     }
                                 }
 
-                                Rectangle {
+                                DetailGroup {
                                     Layout.fillWidth: true
-                                    implicitHeight:
-                                        subscribeShapeLayout.implicitHeight + 16
-                                    radius: Constants.controlRadius
-                                    color: Constants.shapeRowColor
+                                    title: qsTrId("demo.shapes.subscribe.shape")
 
                                     ColumnLayout {
-                                        id: subscribeShapeLayout
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.top: parent.top
-                                        anchors.margins: 8
-                                        spacing: 5
+                                        anchors.fill: parent
+                                        spacing: 8
 
-                                        Label {
-                                            text: qsTrId("demo.shapes.subscribe.shape")
-                                            font.bold: true
-                                        }
-
-                                        RowLayout {
-                                            Layout.fillWidth: true
-
-                                            Label {
-                                                text: qsTrId("demo.shapes.shape")
-                                            }
-
+                                        FieldRow {
+                                            label: qsTrId("demo.shapes.shape")
                                             ComboBox {
                                                 id: shapeSelectorSubscribe
                                                 Layout.fillWidth: true
                                                 model: ["Square", "Triangle", "Circle", "<<ALL>>"]
-                                                currentIndex: 0
-                                                onCurrentIndexChanged: {
-                                                    console.log("Selected shape:", currentText)
-                                                }
                                             }
                                         }
-
                                         Button {
                                             Layout.fillWidth: true
                                             text: qsTrId("demo.shapes.subscribe")
@@ -588,251 +394,82 @@ Item {
                                         }
                                     }
                                 }
-                                Item {
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                }
                             }
                         }
 
-                                Item {
-                                    id: listTabItem
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
+                        Item {
+                            ListView {
+                                id: manageList
+                                objectName: "manageList"
+                                anchors.fill: parent
+                                clip: true
+                                ScrollBar.vertical: ScrollBar {}
+                                model: shapesDemoModel
+                                spacing: 6
 
-                                    ListView {
-                                        id: manageList
-                                        objectName: "manageList"
+                                delegate: Card {
+                                    id: manageDelegate
+
+                                    required property int index
+                                    required property string name
+                                    required property string qos
+                                    readonly property string qosText: qsTrId("shapes.qos.value").arg(qos)
+
+                                    width: ListView.view.width
+                                    height: 44
+
+                                    RowLayout {
                                         anchors.fill: parent
-                                        clip: true
-                                        ScrollBar.vertical: ScrollBar {}
-                                        model: shapesDemoModel
-                                        spacing: 4
+                                        anchors.leftMargin: 10
+                                        anchors.rightMargin: 8
+                                        spacing: 6
 
-                                        delegate: Rectangle {
-                                            id: manageDelegate
-
-                                            required property int index
-                                            required property string name
-                                            required property string qos
-                                            readonly property color textColor:
-                                                Constants.strongTextColor
-                                            readonly property color detailsColor:
-                                                Constants.rowDetailsColor
-
-                                            width: ListView.view.width
-                                            height: 44
-                                            radius: Constants.controlRadius
-                                            color: rowMouseArea.containsMouse
-                                                   ? Constants.shapeRowHoverColor
-                                                   : Constants.shapeRowColor
-                                            border.width: 1
-                                            border.color:
-                                                rowMouseArea.containsMouse
-                                                ? Constants.shapeRowHoverBorderColor
-                                                : shapeDemoViewId.borderColor
-
-                                            Bevel {}
-
-                                            Label {
-                                                text: manageDelegate.name
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                anchors.left: parent.left
-                                                anchors.leftMargin: 10
-                                                anchors.right: detailsButton.left
-                                                anchors.rightMargin: 8
-                                                color: manageDelegate.textColor
-                                                elide: Text.ElideRight
-                                            }
-
-                                            MouseArea {
-                                                id: rowMouseArea
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                acceptedButtons: Qt.NoButton
-                                            }
-
-                                            Rectangle {
-                                                id: detailsButton
-                                                width: detailsLabel.implicitWidth + 16
-                                                height: 28
-                                                radius: Constants.rounded(5)
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                anchors.right: removeButton.left
-                                                anchors.rightMargin: 5
-                                                color: detailsMouseArea.pressed
-                                                       ? Constants.neutralButtonPressedColor
-                                                       : detailsMouseArea.containsMouse
-                                                         ? Constants.neutralButtonHoverColor
-                                                         : Constants.neutralButtonColor
-                                                border.width: 1
-                                                border.color: Constants.controlOutlineColor
-
-                                                Bevel {}
-
-                                                Label {
-                                                    id: detailsLabel
-                                                    anchors.centerIn: parent
-                                                    text: qsTrId(
-                                                              "endpoint.details")
-                                                    color:
-                                                        manageDelegate.detailsColor
-                                                    font.bold: true
-                                                }
-
-                                                MouseArea {
-                                                    id: detailsMouseArea
-                                                    anchors.fill: parent
-                                                    hoverEnabled: true
-                                                    cursorShape:
-                                                        Qt.PointingHandCursor
-                                                    onClicked: {
-                                                        if (endpDetailWindow.visible) {
-                                                            endpDetailWindow.raise()
-                                                        } else {
-                                                            var centerPos =
-                                                                detailsButton
-                                                                .mapToGlobal(
-                                                                    width / 2,
-                                                                    height)
-                                                            endpDetailWindow.x =
-                                                                centerPos.x
-                                                                - endpDetailWindow
-                                                                  .width / 2
-                                                            endpDetailWindow.y =
-                                                                centerPos.y
-                                                            endpDetailWindow
-                                                                .visible = true
-                                                        }
-                                                    }
-                                                }
-
-                                                ThemedToolTip {
-                                                    id: infoTooltip
-                                                    parent: detailsButton
-                                                    visible:
-                                                        detailsMouseArea
-                                                        .containsMouse
-                                                    delay: 200
-                                                    text: qsTrId("shapes.qos.value").arg(manageDelegate.qos)
+                                        Label {
+                                            Layout.fillWidth: true
+                                            Layout.minimumWidth: 0
+                                            text: manageDelegate.name
+                                            color: Constants.strongTextColor
+                                            elide: Text.ElideRight
+                                        }
+                                        HeaderButton {
+                                            id: detailsButton
+                                            text: qsTrId("endpoint.details")
+                                            onClicked: {
+                                                if (endpDetailWindow.visible) {
+                                                    endpDetailWindow.raise()
+                                                } else {
+                                                    const position = detailsButton.mapToGlobal(width / 2, height)
+                                                    endpDetailWindow.x = position.x - endpDetailWindow.width / 2
+                                                    endpDetailWindow.y = position.y
+                                                    endpDetailWindow.visible = true
                                                 }
                                             }
 
-                                            Rectangle {
-                                                id: removeButton
-                                                width: 28
-                                                height: 28
-                                                radius: Constants.rounded(5)
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                anchors.right: parent.right
-                                                anchors.rightMargin: 7
-                                                color: removeMouseArea.pressed
-                                                       ? Constants.removeButtonPressedColor
-                                                       : removeMouseArea
-                                                         .containsMouse
-                                                         ? Constants.removeButtonHoverColor
-                                                         : "transparent"
-                                                border.width: 1
-                                                border.color: Constants.removeButtonBorderColor
-
-                                                Bevel {}
-
-                                                Item {
-                                                    anchors.centerIn: parent
-                                                    width: 10
-                                                    height: 10
-
-                                                    Rectangle {
-                                                        anchors.centerIn: parent
-                                                        width: 12
-                                                        height: 1.5
-                                                        radius: 1
-                                                        rotation: 45
-                                                        color:
-                                                            Constants.removeButtonIconColor
-                                                    }
-
-                                                    Rectangle {
-                                                        anchors.centerIn: parent
-                                                        width: 12
-                                                        height: 1.5
-                                                        radius: 1
-                                                        rotation: -45
-                                                        color:
-                                                            Constants.removeButtonIconColor
-                                                    }
-                                                }
-
-                                                MouseArea {
-                                                    id: removeMouseArea
-                                                    anchors.fill: parent
-                                                    hoverEnabled: true
-                                                    cursorShape:
-                                                        Qt.PointingHandCursor
-                                                    onClicked:
-                                                        shapesDemoModel.removeItem(
-                                                            manageDelegate.index)
-                                                }
-
-                                                ThemedToolTip {
-                                                    parent: removeButton
-                                                    visible:
-                                                        removeMouseArea
-                                                        .containsMouse
-                                                    delay: 300
-                                                    text: qsTrId("shapes.endpoint.remove")
-                                                }
-                                            }
-
-                                            EndpointDetailWindow {
-                                                id: endpDetailWindow
-                                                title: manageDelegate.name
-                                                endpointText: infoTooltip.text
+                                            ThemedToolTip {
+                                                visible: detailsButton.hovered
+                                                delay: 200
+                                                text: manageDelegate.qosText
                                             }
                                         }
+                                        IconActionButton {
+                                            icon: "delete"
+                                            destructive: true
+                                            tooltipText: qsTrId("shapes.endpoint.remove")
+                                            onClicked: shapesDemoModel.removeItem(manageDelegate.index)
+                                        }
+                                    }
+
+                                    EndpointDetailWindow {
+                                        id: endpDetailWindow
+                                        title: manageDelegate.name
+                                        endpointText: manageDelegate.qosText
                                     }
                                 }
                             }
-                        }
-                    }
-
-                    Basic.Button {
-                        id: controlsCollapseButton
-                        objectName: "shapeControlsCollapseButton"
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        z: 3
-                        width: 24
-                        height: 30
-                        padding: 0
-                        Accessible.name: shapeDemoViewId.controlsCollapsed
-                                         ? qsTrId("sidebar.show")
-                                         : qsTrId("sidebar.hide")
-                        onClicked: shapeDemoViewId.controlsCollapsed =
-                                       !shapeDemoViewId.controlsCollapsed
-
-                        contentItem: Item {
-                            ArrowIcon {
-                                anchors.centerIn: parent
-                                width: 10
-                                height: 10
-                                direction: shapeDemoViewId.controlsCollapsed
-                                           ? "right" : "left"
-                                iconColor: Constants.mutedForegroundColor(
-                                               rootWindow.isDarkMode)
-                                lineWidth: 1.5
-                                opacity: controlsCollapseButton.hovered || controlsCollapseButton.activeFocus ? 1 : 0.65
-                            }
-                        }
-                        background: Item {
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: Math.min(32, parent.width)
-                                height: 22
-                                radius: Constants.controlRadius
-                                color: Constants.shapeLegendColor
-                                visible: controlsCollapseButton.hovered
-                                         || controlsCollapseButton.activeFocus
+                            EmptyState {
+                                visible: manageList.count === 0
+                                kind: "shapes"
+                                text: qsTrId("shapes.manage.empty")
                             }
                         }
                     }

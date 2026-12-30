@@ -278,6 +278,8 @@ def open_views():
         call(window, page)
         if page == "openLogs":
             search_log(window)
+        if page == "openShapesDemo":
+            show_rows(window, "manageList", name="Square", qos="Qos()")()
         result["opened"].append(page)
 
     overview = window.findChild(object, "overview")
