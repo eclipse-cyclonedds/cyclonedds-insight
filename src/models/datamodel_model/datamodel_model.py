@@ -11,7 +11,7 @@
 """
 
 from PySide6.QtCore import Qt, QModelIndex, QAbstractListModel, Qt, QByteArray
-from PySide6.QtCore import QObject, Signal, Slot
+from PySide6.QtCore import QObject, Property, Signal, Slot
 from loguru import logger as logging
 import typing
 import uuid
@@ -39,6 +39,7 @@ class DatamodelModel(QAbstractListModel):
         str, str, object
     )
     isLoadingSignal = Signal(bool)
+    progressChanged = Signal()
     requestDataType = Signal(str, int, str, str)
     newWriterSignal = Signal(str, int, str, str, object)
     newReaderSignal = Signal(str, int, str, str, object)
@@ -54,6 +55,9 @@ class DatamodelModel(QAbstractListModel):
         self.dataModelHandler.isLoadingSignal.connect(self.moduleHanlderIsLoading)
         self.dataModelHandler.beginInsertModuleSignal.connect(self.beginInsertModule)
         self.dataModelHandler.endInsertModuleSignal.connect(self.endInsertModule)
+        self.dataModelHandler.beginResetSignal.connect(self.beginResetModel)
+        self.dataModelHandler.endResetSignal.connect(self.endResetModel)
+        self.dataModelHandler.progressChanged.connect(self._progressChanged)
         self.dataModelHandler.operationError.connect(self.operationError.emit)
 
         self.ddsData = DdsData()
@@ -64,6 +68,7 @@ class DatamodelModel(QAbstractListModel):
         self.readerRequests = {}
         self.pendingEndpoints = {}
         self._requestedEndpoints = set()
+        self._progress = 0.0
 
     def data(self, index: QModelIndex, role: int = Qt.DisplayRole) -> typing.Any:
         if not index.isValid():
@@ -83,11 +88,20 @@ class DatamodelModel(QAbstractListModel):
 
     @Slot()
     def loadModules(self):
-        self.dataModelHandler.loadModules()
+        self.dataModelHandler.startLoading()
 
-    @Slot(list)
-    def addUrls(self, urls):
-        self.dataModelHandler.addUrls(urls)
+    @Property(bool, notify=isLoadingSignal)
+    def loading(self):
+        return self.dataModelHandler.isLoading
+
+    @Property(float, notify=progressChanged)
+    def progress(self):
+        return self._progress
+
+    @Slot(float)
+    def _progressChanged(self, value):
+        self._progress = value
+        self.progressChanged.emit()
 
     @Slot(bool)
     def moduleHanlderIsLoading(self, loading: bool):
@@ -99,9 +113,9 @@ class DatamodelModel(QAbstractListModel):
         self.dataModelHandler.clear()
         self.endResetModel()
 
-    @Slot(int)
-    def beginInsertModule(self, position):
-        self.beginInsertRows(QModelIndex(), position, position)
+    @Slot(int, int)
+    def beginInsertModule(self, first, last):
+        self.beginInsertRows(QModelIndex(), first, last)
 
     @Slot()
     def endInsertModule(self):
@@ -181,6 +195,9 @@ class DatamodelModel(QAbstractListModel):
 
             logging.debug(str(class_type))
             self.createEndpoint(mId, domain_id, topic_name, class_type, qos, entityType, topic_type)
+        elif self.dataModelHandler.isLoading:
+            self.dataModelHandler.whenLoaded(lambda: self.handleEndpointCreation(
+                mId, domain_id, topic_name, topic_type, qos, entityType))
         else:
             typeRequestId = str(uuid.uuid4())
             self.readerRequests[typeRequestId] = (mId, domain_id, topic_type, topic_name, qos, entityType)

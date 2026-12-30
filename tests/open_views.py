@@ -27,8 +27,9 @@ sys.argv = ["main.py", "--loglevel=WARNING"]
 sys.path[0:1] = [resources, str(SRC)]
 
 from PySide6 import QtQml
-from PySide6.QtCore import QDirIterator, QEventLoop, QMetaObject, QObject, QSettings, Slot, QStandardPaths, QTimer, QtMsgType, QUrl, Q_ARG
-from PySide6.QtGui import QStandardItem, QStandardItemModel
+from PySide6.QtCore import (QDirIterator, QEventLoop, QMetaObject, QMimeData, QObject, QPoint, QPointF, QSettings,
+                            QStandardPaths, Qt, QTimer, QtMsgType, QUrl, Q_ARG, Slot)
+from PySide6.QtGui import QDragEnterEvent, QDropEvent, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import QApplication
 from cyclonedds.core import Policy, Qos
 from cyclonedds.util import duration
@@ -259,6 +260,77 @@ def show_rows(window, list_name, **values):
     return lambda: view.setProperty("model", before)
 
 
+def import_idl(window):
+    """Drops a folder on the window and imports it, first with an error in a file."""
+    step_folder = Path(work) / "idl files"
+    (step_folder / "sub").mkdir(parents=True)
+    good, bad = step_folder / "good.idl", step_folder / "sub" / "bad.idl"
+    good.write_text("module views { struct Good { long x; }; };\n")
+    bad.write_text("module views { struct Bad { long x } };\n")
+
+    dialog = window.findChild(QObject, "idlImportDialog")
+    content = dialog.property("contentItem")
+    types = child_item(window.contentItem(), "dataModelList")
+    call(child_item(window.contentItem(), "importDataTypesButton"), "clicked")
+    expect("the dialog", dialog.property("opened"), True)
+    expect("the import button", child_item(content, "startIdlImport").property("enabled"), False)
+    call(dialog, "close")
+
+    data = QMimeData()
+    data.setUrls([QUrl.fromLocalFile(str(step_folder))])
+    position = QPoint(window.width() // 2, window.height() // 2)
+    actions, buttons, keys = Qt.DropAction.CopyAction, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+    QApplication.sendEvent(window, QDragEnterEvent(position, actions, data, buttons, keys))
+    QApplication.sendEvent(window, QDropEvent(position.toPointF(), actions, data, buttons, keys))
+    wait(300)
+    files = child_item(content, "idlFileList")
+    expect("the dialog after the drop", dialog.property("opened"), True)
+    expect("the dropped files", files.property("count"), 2)
+
+    call(child_item(content, "idlOptionsHeader"), "toggle")
+    height = window.height()
+    window.setHeight(480)
+    wait(300)
+    options = child_item(content, "idlOptions")
+    bottom = options.mapToItem(content, QPointF(0, options.height())).y()
+    button = child_item(content, "startIdlImport")
+    top = button.mapToItem(content, QPointF(0, 0)).y()
+    expect("the options above the buttons in a small window", bottom <= top <= content.height() - button.height(), True)
+    window.setHeight(height)
+    QMetaObject.invokeMethod(child_item(content, "idlExtensibility"), "activated", Q_ARG(int, 1))
+    additional = child_item(content, "idlAdditional")
+    additional.setProperty("text", "-o /tmp")
+    QMetaObject.invokeMethod(additional, "textEdited")
+    expect("the reserved arguments", child_item(content, "idlReserved").property("visible"), True)
+    expect("the button with them", child_item(content, "startIdlImport").property("enabled"), False)
+    additional.setProperty("text", "-t")
+    QMetaObject.invokeMethod(additional, "textEdited")
+    expect("the command", child_item(content, "idlCommand").property("text"),
+           "idlc -x appendable -f case-sensitive -t")
+
+    call(child_item(content, "startIdlImport"), "clicked")
+    for _ in range(50):
+        if files.property("count") == 1:
+            break
+        wait(100)
+    expect("the dialog with a failed file", dialog.property("opened"), True)
+    expect("the failed files", files.property("count"), 1)
+    expect("the message", child_item(content, "idlImportMessage").property("visible"), True)
+    expect("the imported types", types.property("count"), 1)
+
+    bad.write_text("module views { struct Bad { long x; }; };\n")
+    call(child_item(content, "startIdlImport"), "clicked")
+    for _ in range(50):
+        if not dialog.property("opened"):
+            break
+        wait(100)
+    expect("the dialog after the import", dialog.property("opened"), False)
+    expect("all imported types", types.property("count"), 2)
+    call(child_item(content, "resetIdlOptions"), "clicked")
+    expect("the command after the reset", child_item(content, "idlCommand").property("text"),
+           "idlc -x final -f case-sensitive")
+
+
 def open_views():
     global step
     engine = engines[0]
@@ -292,6 +364,9 @@ def open_views():
     expect("the hint without presets", child_item(window.contentItem(), "testerHint").property("visible"), True)
     step = "data types"
     show_rows(window, "dataModelList", name="Module::Type")()
+    result["opened"].append(step)
+    step = "import idl"
+    import_idl(window)
     result["opened"].append(step)
     step = "chart lines"
     call(overview, "showTab", 2)

@@ -53,6 +53,7 @@ from models.endpoint_model import EndpointModel
 from models.qos_model import QosModel
 from models.endpoint_compare_model import EndpointCompareModel
 from models.datamodel_model.datamodel_model import DatamodelModel
+from models.datamodel_model.idl_import_model import IdlImportModel
 from models.datamodel_model.datamodel_proxy_model import DatamodelProxyModel
 from models.tester_model import TesterModel
 from models.replay_model import ReplayTabsModel
@@ -146,11 +147,15 @@ if __name__ == "__main__":
     threads = {}
     dataModelHandler: DataModelHandler = DataModelHandler()
     datamodelRepoModel = DatamodelModel(threads, dataModelHandler)
+    idlImportModel = IdlImportModel(dataModelHandler)
+    app.aboutToQuit.connect(idlImportModel.shutdown)
+    app.aboutToQuit.connect(dataModelHandler.shutdown)
     datamodelRepoModelProxy = DatamodelProxyModel()
     datamodelRepoModelProxy.setSourceModel(datamodelRepoModel)
 
     listenerModel = ListenerModel(threads)
     presetIo = PresetIo()
+    presetIo.whenReady = dataModelHandler.whenLoaded
     app.aboutToQuit.connect(presetIo.shutdown)
     receiverModel = ReceiverModel(dataModelHandler, listenerModel, presetIo=presetIo)
     datamodelRepoModel.newDataArrived.connect(receiverModel.addReceivedMsg, Qt.QueuedConnection)
@@ -195,6 +200,7 @@ if __name__ == "__main__":
     engine.rootContext().setContextProperty("treeModel", treeModel)
     engine.rootContext().setContextProperty("participantModelProxy", participantModelProxy)
     engine.rootContext().setContextProperty("datamodelRepoModel", datamodelRepoModel)
+    engine.rootContext().setContextProperty("idlImportModel", idlImportModel)
     engine.rootContext().setContextProperty("datamodelRepoModelProxy", datamodelRepoModelProxy)
     engine.rootContext().setContextProperty("testerModel", testerModel)
     engine.rootContext().setContextProperty("replayTabs", replayTabs)
@@ -279,6 +285,8 @@ if __name__ == "__main__":
     logging.debug("Shutdown shapes demo ...")
     shapesDemoModel.stop()
     logging.debug("Shutdown data model ...")
+    idlImportModel.shutdown()
+    dataModelHandler.shutdown()
     testerModel.sequencePlayback.shutdown()
     replayTabs.shutdown()
     presetIo.shutdown()

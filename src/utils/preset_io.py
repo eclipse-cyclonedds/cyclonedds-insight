@@ -64,6 +64,8 @@ class PresetIo(QObject):
         self._closed = False
         self._callback = None
         self.allowed = lambda: True
+        # Calls a function when the data types are loaded, because presets need them.
+        self.whenReady = lambda function: function()
 
     @Property(bool, notify=changed)
     def busy(self):
@@ -89,7 +91,7 @@ class PresetIo(QObject):
         self._job.advanced.connect(self._advanced)
         self._job.finished.connect(self._finished)
         self.changed.emit()
-        self._job.start()
+        self.whenReady(self._job.start)
         return True
 
     @Slot(float)

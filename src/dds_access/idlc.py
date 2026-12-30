@@ -10,120 +10,192 @@
  * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
 """
 
-from loguru import logger as logging
-import os
-import sys
-from PySide6.QtCore import QDir
-from PySide6.QtCore import QThread, Signal, QFile, QProcess
+"""Compiles IDL files to Python modules with idlc."""
+
 import glob
+import importlib
+import keyword
+import os
+import shutil
+import sys
+import tempfile
+from dataclasses import dataclass, field
+
+from loguru import logger as logging
+from PySide6.QtCore import QProcess
+
+from dds_access.idl_sources import IncludeResolver, parts_of
+
+EXTENSIBILITIES = ("final", "appendable", "mutable")
+# These decide what is generated and where to, which Insight relies on.
+RESERVED_ARGUMENTS = ("-l", "-o", "-b", "-p", "-E", "-S", "-h", "-v")
 
 
-class IdlcWorkerThread(QThread):
+@dataclass(frozen=True)
+class IdlcOptions:
+    """The options of idlc that the user can choose."""
+    extensibility: str = "final"
+    case_sensitive: bool = True
+    nested: bool = False
+    keylist: bool = False
+    legacy_union_ids: bool = False
+    defines: tuple = ()
+    include_dirs: tuple = ()
+    additional: str = ""
 
-    doneSignale = Signal(bool, str)
-    
-    def __init__(self, urls, destination_folder_py, destination_folder_idl, parent=None):
-        super().__init__(parent)
-        self.urls = urls
-        self.destination_folder_idl = destination_folder_idl
-        self.destination_folder_py = destination_folder_py
+    def arguments(self):
+        arguments = ["-x", self.extensibility]
+        if self.case_sensitive:
+            arguments += ["-f", "case-sensitive"]
+        if self.nested:
+            arguments += ["-n", "true"]
+        if self.keylist:
+            arguments += ["-f", "keylist"]
+        if self.legacy_union_ids:
+            arguments += ["-f", "legacy-union-member-ids"]
+        for define in self.defines:
+            arguments += ["-D", define]
+        return arguments + QProcess.splitCommand(self.additional)
 
-    def run(self):
-        logging.info("Start idlc ...")
-        errors = []
-        for url in self.urls:
-            logging.debug("Copy " + str(url) + " ...")
-            if url.isLocalFile():
-                # Copy idl source file
-                source_file = url.toLocalFile()
-                logging.debug("IDL-Folder: " + self.destination_folder_idl)
-                if not QDir(self.destination_folder_idl).exists():
-                    QDir().mkpath(self.destination_folder_idl)
+    def reserved(self):
+        """Returns the additional arguments that would break the import."""
+        return [argument for argument in QProcess.splitCommand(self.additional)
+                if argument[:2] in RESERVED_ARGUMENTS]
 
-                destination_file = os.path.join(self.destination_folder_idl, os.path.basename(source_file))
 
-                if (QFile.exists(destination_file)):
-                    QFile.remove(destination_file)
+@dataclass
+class CompileResult:
+    compiled: int = 0
+    cancelled: bool = False
+    # Path of the file ("" for all) -> message
+    errors: dict = field(default_factory=dict)
 
-                if QFile.copy(source_file, destination_file):
-                    logging.debug("File copied successfully. " + os.path.basename(source_file))
-                else:
-                    errors.append(f"Could not copy '{os.path.basename(source_file)}' into the application data folder.")
-            else:
-                errors.append(f"Only local IDL files can be imported: {url.toString()}")
 
-        parent_dir = self.destination_folder_idl
-        if not os.path.isdir(parent_dir):
-            message = "No IDL files could be prepared for import."
-            logging.error(message)
-            self.doneSignale.emit(False, message)
-            return
-        idls = [name for name in os.listdir(parent_dir) if os.path.isfile(os.path.join(parent_dir, name))]
+class CompileCancelled(Exception):
+    pass
 
-        for idl in idls:
-            logging.debug("Process " + idl + " ...")
 
-            destination_file = os.path.join(self.destination_folder_idl, idl)
+def find_idlc():
+    """Returns the paths of idlc and of its generator for Python."""
+    if getattr(sys, "frozen", False):
+        folder = sys._MEIPASS
+        generators = sorted(glob.glob(os.path.join(folder, "_idlpy.*")))
+        generator = generators[0] if generators else None
+    else:
+        folder = os.path.join(os.environ["CYCLONEDDS_HOME"], "bin") if "CYCLONEDDS_HOME" in os.environ else "."
+        # With "-l py", idlc starts Python for every file to ask for this path, which takes
+        # much longer than compiling the file.
+        generator = str(importlib.import_module("cyclonedds.__idlc__").idlpy_path)
+    if generator is None:
+        raise FileNotFoundError("The IDL Python generator library (_idlpy) was not found.")
+    return os.path.normpath(os.path.join(folder, "idlc")), os.path.normpath(generator)
 
-            # Compile idl to py file
-            if not QDir(self.destination_folder_py).exists():
-                QDir().mkpath(self.destination_folder_py)
 
-            arguments = ["-l"]
-            application_path = "./"
+def module_name(path):
+    """Returns the name for the generated file, which idlc takes from the IDL file."""
+    stem = os.path.splitext(os.path.basename(path))[0]
+    name = "".join(character if character.isalnum() or character == "_" else "_" for character in stem)
+    if not name.isidentifier():
+        name = "_" + name
+    if keyword.iskeyword(name) or name in sys.stdlib_module_names:
+        name += "_idl"
+    return name
 
-            if getattr(sys, 'frozen', False):
-                # Bundled as App - use idlc and _idlpy from app binaries
-                application_path = sys._MEIPASS
-                search_pattern = os.path.join(application_path, "_idlpy.*")
-                matching_files = glob.glob(search_pattern)
-                matching_files.sort()
-                if matching_files:
-                    arguments.append(os.path.normpath(matching_files[0]))
-                    logging.debug("Found _idlpy: " + matching_files[0])
-                else:
-                    errors.append("The IDL Python generator library (_idlpy) was not found.")
-                    continue
-            else:
-                arguments.append("py")
-                # Started as python program
-                #   - use idlc from cyclonedds_home
-                #   - use _idlpy from pip package
-                if "CYCLONEDDS_HOME" in os.environ:
-                    application_path = os.environ["CYCLONEDDS_HOME"] + "/bin"
 
-            arguments.append("-o")
-            arguments.append(os.path.normpath(self.destination_folder_py))
-            arguments.append("-I")
-            arguments.append(os.path.normpath(self.destination_folder_idl))
-            arguments.append("-f")
-            arguments.append("case-sensitive")
-            arguments.append(os.path.normpath(destination_file))
+def run_idlc(command, arguments, folder, cancelled):
+    process = QProcess()
+    process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
+    process.setWorkingDirectory(folder)
+    process.start(command, arguments)
+    if not process.waitForStarted():
+        return process.errorString()
+    while process.state() != QProcess.ProcessState.NotRunning:
+        process.waitForFinished(100)
+        if cancelled():
+            process.kill()
+            process.waitForFinished()
+            raise CompileCancelled()
+    output = bytes(process.readAll()).decode(errors="replace").strip()
+    if process.exitStatus() == QProcess.ExitStatus.NormalExit and process.exitCode() == 0:
+        logging.debug(output)
+        return ""
+    return output or f"idlc exited with code {process.exitCode()}"
 
-            command = os.path.normpath(f"{application_path}/idlc")
 
-            logging.debug("Execute: " + command + " " + " ".join(arguments))
+def compile_unit(unit, options, tools, destination_py, cancelled):
+    """Compiles one file and returns the message of a failure."""
+    command, generator = tools
+    with tempfile.TemporaryDirectory() as folder:
+        folder = os.path.realpath(folder)
+        path = unit.path
+        include_dirs = list(unit.include_dirs)
+        for include, file in unit.aliases.items():
+            alias = os.path.join(folder, "include", *parts_of(include))
+            os.makedirs(os.path.dirname(alias), exist_ok=True)
+            shutil.copyfile(file, alias)
+        if unit.aliases:
+            include_dirs.append(os.path.join(folder, "include"))
+        name = module_name(path)
+        if name != os.path.splitext(os.path.basename(path))[0]:
+            path = os.path.join(folder, name + ".idl")
+            shutil.copyfile(unit.path, path)
+            include_dirs.insert(0, os.path.dirname(unit.path))
 
-            process = QProcess()
-            process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
-            process.setWorkingDirectory(self.destination_folder_py)
-            process.start(command, arguments)
+        arguments = ["-l", generator, "-o", os.path.normpath(destination_py), *options.arguments()]
+        for include_dir in include_dirs:
+            arguments += ["-I", os.path.normpath(include_dir)]
+        arguments.append(os.path.normpath(path))
+        logging.debug(f"Execute: {command} {' '.join(arguments)}")
+        message = run_idlc(command, arguments, destination_py, cancelled)
+        return message.replace(path, unit.path)
 
-            if process.waitForFinished():
-                output = bytes(process.readAll()).decode(errors="replace").strip()
-                if process.exitStatus() == QProcess.NormalExit and process.exitCode() == 0:
-                    logging.debug(output)
-                    logging.debug("Process finished successfully.") 
-                else:
-                    detail = output or f"idlc exited with code {process.exitCode()}"
-                    errors.append(f"Failed to compile '{idl}': {detail}")
-            else:
-                errors.append(f"Failed to run idlc for '{idl}': {process.errorString()}")
 
-        logging.info("idlc done.")
-        if errors:
-            message = "\n\n".join(errors)
-            logging.error(message)
-            self.doneSignale.emit(False, message)
+def store_source(unit, destination_idl):
+    """Keeps a copy of the file, so that later imports can include it."""
+    target = os.path.join(destination_idl, unit.name)
+    try:
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        shutil.copyfile(unit.path, target)
+    except OSError as error:
+        logging.warning(f"Could not keep a copy of '{unit.path}': {error}")
+
+
+def compile_idl(sources, destination_py, destination_idl, options=IdlcOptions(),
+                progress=lambda value: None, cancelled=lambda: False):
+    """Compiles the sources and the files they include. Failures do not stop the others."""
+    result = CompileResult()
+    reserved = options.reserved()
+    if reserved:
+        result.errors[""] = f"These idlc arguments are set by CycloneDDS Insight: {' '.join(reserved)}"
+        return result
+    try:
+        tools = find_idlc()
+        os.makedirs(destination_py, exist_ok=True)
+        units = IncludeResolver(sources, options.include_dirs, destination_idl).units()
+    except (OSError, ImportError, IndexError) as error:
+        result.errors[""] = str(error)
+        return result
+
+    logging.info(f"Compile {len(units)} IDL file(s) ...")
+    for index, unit in enumerate(units):
+        progress(index / len(units))
+        if cancelled():
+            result.cancelled = True
+            break
+        try:
+            message = compile_unit(unit, options, tools, destination_py, cancelled)
+        except CompileCancelled:
+            result.cancelled = True
+            break
+        except OSError as error:
+            message = str(error)
+        if message:
+            if unit.missing:
+                message = f"Included file not found: {', '.join(unit.missing)}\n{message}"
+            logging.error(f"Failed to compile '{unit.path}': {message}")
+            result.errors[unit.path] = message
         else:
-            self.doneSignale.emit(True, "")
+            result.compiled += 1
+            store_source(unit, destination_idl)
+    logging.info(f"Compiled {result.compiled} IDL file(s), {len(result.errors)} failed.")
+    return result

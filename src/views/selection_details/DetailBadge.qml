@@ -70,6 +70,8 @@ Rectangle {
                 return aboutIcon
             if (badge.kind === "log")
                 return logIcon
+            if (badge.kind === "datatype")
+                return datatypeIcon
             if (badge.kind === "selection")
                 return selectionIcon
             return participantIcon
@@ -597,6 +599,15 @@ Rectangle {
 
         NavigationIcon {
             symbol: "log"
+            iconColor: badge.iconColor
+        }
+    }
+
+    Component {
+        id: datatypeIcon
+
+        NavigationIcon {
+            symbol: "datatype"
             iconColor: badge.iconColor
         }
     }

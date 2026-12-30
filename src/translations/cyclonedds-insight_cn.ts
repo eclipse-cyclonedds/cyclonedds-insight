@@ -534,7 +534,7 @@
 
     <!-- idl -->
     <message id="idl.drop">
-        <translation>将 .idl 文件拖放到此处</translation>
+        <translation>将 IDL 文件或文件夹拖放到此处</translation>
     </message>
 
     <!-- listener -->
@@ -1226,7 +1226,7 @@
         <translation>未知错误</translation>
     </message>
     <message id="idl.import.invalid-files">
-        <translation>IDL 导入仅接受 .idl 文件。已拒绝 %1 个文件。</translation>
+        <translation>只能导入 IDL 文件和包含 IDL 文件的文件夹。已跳过：%1</translation>
     </message>
     <message id="errors.none">
         <translation>无错误</translation>
@@ -1759,6 +1759,81 @@
     </message>
     <message id="tester.presets.all.hidden">
         <translation>所有预设均已隐藏。可通过右上角的菜单显示。</translation>
+    </message>
+    <message id="idl.import.hint">
+        <translation>添加 IDL 文件或整个文件夹。大多数情况下会自动找到被包含的文件。</translation>
+    </message>
+    <message id="idl.import.add.files">
+        <translation>添加文件...</translation>
+    </message>
+    <message id="idl.import.add.folder">
+        <translation>添加文件夹...</translation>
+    </message>
+    <message id="idl.import.remove.all">
+        <translation>全部移除</translation>
+    </message>
+    <message id="idl.import.remove">
+        <translation>从列表中移除</translation>
+    </message>
+    <message id="idl.import.count">
+        <translation>文件：%1</translation>
+    </message>
+    <message id="idl.import.scanning">
+        <translation>正在搜索 IDL 文件...</translation>
+    </message>
+    <message id="idl.import.options">
+        <translation>IDL 编译器 (idlc) 选项</translation>
+    </message>
+    <message id="idl.import.options.reset">
+        <translation>重置选项</translation>
+    </message>
+    <message id="idl.import.extensibility">
+        <translation>默认可扩展性</translation>
+    </message>
+    <message id="idl.import.case">
+        <translation>名称区分大小写</translation>
+    </message>
+    <message id="idl.import.nested">
+        <translation>仅将带 @topic 的类型作为主题</translation>
+    </message>
+    <message id="idl.import.keylist">
+        <translation>始终使用 #pragma keylist</translation>
+    </message>
+    <message id="idl.import.unions">
+        <translation>对联合体使用旧版成员 ID</translation>
+    </message>
+    <message id="idl.import.defines">
+        <translation>宏</translation>
+    </message>
+    <message id="idl.import.include">
+        <translation>包含文件夹</translation>
+    </message>
+    <message id="idl.import.additional">
+        <translation>附加参数</translation>
+    </message>
+    <message id="idl.import.command">
+        <translation>命令</translation>
+    </message>
+    <message id="idl.import.reserved">
+        <translation>以下参数由 CycloneDDS Insight 设置，不能使用：%1</translation>
+    </message>
+    <message id="idl.import.start">
+        <translation>导入</translation>
+    </message>
+    <message id="idl.import.background">
+        <translation>在后台继续</translation>
+    </message>
+    <message id="idl.import.failed">
+        <translation>部分 IDL 文件无法导入：%1</translation>
+    </message>
+    <message id="idl.import.filter">
+        <translation>IDL 文件 (*.idl)</translation>
+    </message>
+    <message id="datamodel.loading">
+        <translation>正在加载数据类型...</translation>
+    </message>
+    <message id="datamodel.importing">
+        <translation>正在导入数据类型...</translation>
     </message>
 </context>
 </TS>
