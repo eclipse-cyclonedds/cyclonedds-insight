@@ -673,7 +673,7 @@
         <translation>Application Log</translation>
     </message>
     <message id="log.level">
-        <translation>Log level</translation>
+        <translation>Log level: %1</translation>
     </message>
     <message id="log.show">
         <translation>Show Log Window</translation>
@@ -1732,6 +1732,9 @@
     </message>
     <message id="datamodel.empty">
         <translation>No data types yet. Import IDL files to add them.</translation>
+    </message>
+    <message id="log.empty">
+        <translation>No log messages yet.</translation>
     </message>
 </context>
 </TS>

@@ -673,7 +673,7 @@
         <translation>Journal de l’application</translation>
     </message>
     <message id="log.level">
-        <translation>Niveau de journalisation</translation>
+        <translation>Niveau de journalisation : %1</translation>
     </message>
     <message id="log.show">
         <translation>Afficher la fenêtre des journaux</translation>
@@ -1732,6 +1732,9 @@
     </message>
     <message id="datamodel.empty">
         <translation>Aucun type de données pour l’instant. Importez des fichiers IDL pour en ajouter.</translation>
+    </message>
+    <message id="log.empty">
+        <translation>Aucun message de journal pour l’instant.</translation>
     </message>
 </context>
 </TS>

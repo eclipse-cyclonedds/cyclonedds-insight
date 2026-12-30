@@ -220,6 +220,29 @@ def submit_qos(window):
     dialog.setProperty("model", model)
 
 
+def search_log(window):
+    view = child_item(window.contentItem(), "logView")
+    text = child_item(view, "logTextArea")
+    call(view, "logClear")
+    for line in ("First alpha", "beta", "Second alpha"):
+        call(view, "addLog", line)
+    call(view, "search", "ALPHA")
+    expect("the found lines", text.property("text"), "First alpha\nSecond alpha")
+    call(view, "addLog", "gamma")
+    call(view, "addLog", "Third alpha")
+    expect("the lines during a search", text.property("text"), "First alpha\nSecond alpha\nThird alpha")
+    call(view, "search", "nothing")
+    expect("the hint without matches", child_item(view, "logHint").property("visible"), True)
+    call(view, "search", "")
+    expect("all lines", text.property("text"), "First alpha\nbeta\nSecond alpha\ngamma\nThird alpha")
+    # Old output is removed from both texts, so that a search finds what is shown.
+    call(view, "addLog", "x" * int(view.property("maxLength")))
+    expect("the kept lines", text.property("text"), view.property("logText"))
+    expect("removed", text.property("text").startswith("Previous output was removed."), True)
+    call(view, "logClear")
+    expect("the hint without messages", child_item(view, "logHint").property("visible"), True)
+
+
 def show_rows(window, list_name, **values):
     """Shows a row in a list whose model is empty without other DDS applications."""
     view = child_item(window.contentItem(), list_name)
@@ -253,6 +276,8 @@ def open_views():
     for page in pages:
         step = page
         call(window, page)
+        if page == "openLogs":
+            search_log(window)
         result["opened"].append(page)
 
     overview = window.findChild(object, "overview")

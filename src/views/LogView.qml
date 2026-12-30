@@ -21,18 +21,53 @@ import "qrc:/src/views/elements"
 
 Rectangle {
     id: logView
+    objectName: "logView"
 
     property bool autoScrollEnabled: true
     readonly property color borderColor: Constants.designBorderColor(rootWindow.isDarkMode)
     property string logCache: ""
+    // Everything that is kept, also the lines that the search hides.
+    property string logText: ""
+    property string searchText: ""
+    property string logLevel: "INFO"
     readonly property var logLevels: ["CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG", "TRACE"]
     property int maxLength: 10000
     property int removeLength: 2500
-    readonly property color secondaryTextColor: Constants.secondaryTextColor(rootWindow.isDarkMode)
     property var viewHost: null
 
+    function addLog(text) {
+        logText += (logText.length > 0 ? "\n" : "") + text;
+        const shown = matchingLines(text);
+        if (searchText.length === 0 || shown.length > 0) {
+            logTextArea.append(shown);
+        }
+        if (logText.length >= maxLength) {
+            const notice = "Previous output was removed.\n";
+            logText = notice + logText.slice(removeLength);
+            if (searchText.length > 0) {
+                logTextArea.text = matchingLines(logText);
+            } else {
+                // Keeps the selection, in contrast to a new text.
+                logTextArea.remove(0, removeLength);
+                logTextArea.insert(0, notice);
+            }
+        }
+    }
+    function matchingLines(text) {
+        if (searchText.length === 0) {
+            return text;
+        }
+        const wanted = searchText.toLowerCase();
+        return text.split("\n").filter(line => line.toLowerCase().includes(wanted)).join("\n");
+    }
+    function search(text) {
+        searchText = text;
+        logTextArea.text = matchingLines(logText);
+        Qt.callLater(scrollToEnd);
+    }
     function logClear() {
         logTextArea.text = "";
+        logText = "";
         logCache = "";
     }
     function scrollToEnd() {
@@ -43,7 +78,7 @@ Rectangle {
         autoScrollEnabled = enabled;
         if (enabled) {
             if (logCache.length > 0) {
-                logTextArea.append(logCache.slice(0, -1));
+                addLog(logCache.slice(0, -1));
             }
             logCache = "";
             Qt.callLater(scrollToEnd);
@@ -56,18 +91,11 @@ Rectangle {
 
     Connections {
         function onLogLevelChanged(logLevel) {
-            const index = logView.logLevels.indexOf(logLevel);
-            if (index >= 0) {
-                logLevelCombo.currentIndex = index;
-            }
+            logView.logLevel = logLevel;
         }
         function onLogMessage(out) {
             if (logView.autoScrollEnabled) {
-                logTextArea.append(out);
-                if (logTextArea.text.length >= logView.maxLength) {
-                    logTextArea.remove(0, logView.removeLength);
-                    logTextArea.insert(0, "Previous output was removed.\n");
-                }
+                logView.addLog(out);
             } else {
                 logView.logCache += out + "\n";
             }
@@ -114,47 +142,53 @@ Rectangle {
                 visible: viewHost !== null
             }
         }
-        GridLayout {
+        RowLayout {
             Layout.fillWidth: true
-            columnSpacing: 8
-            columns: logView.width < 480 ? 1 : 2
-            rowSpacing: 8
+            spacing: 9
 
-            RowLayout {
+            SidebarSearchField {
                 Layout.fillWidth: true
-                spacing: 8
+                Layout.minimumWidth: 0
+                objectName: "logSearch"
+                placeholderText: qsTrId("sidebar.search.enter")
+                showToolTips: false
 
-                Button {
-                    text: logView.autoScrollEnabled ? qsTrId("general.pause") : qsTrId("general.resume")
+                onSearchChanged: text => logView.search(text)
+            }
+            HeaderButton {
+                id: logLevelButton
 
-                    onClicked: logView.setAutoScroll(!logView.autoScrollEnabled)
-                }
-                Button {
-                    text: qsTrId("general.clear")
+                dropDown: true
+                objectName: "logLevel"
+                text: logView.width < 580 ? logView.logLevel : qsTrId("log.level").arg(logView.logLevel)
 
-                    onClicked: logView.logClear()
-                }
-                Item {
-                    Layout.fillWidth: true
+                onClicked: logLevelMenu.open()
+
+                OptionMenu {
+                    id: logLevelMenu
+
+                    options: logView.logLevels
+                    selectedIndex: logView.logLevels.indexOf(logView.logLevel)
+                    y: logLevelButton.height + 4
+
+                    onSelected: index => loggerConfig.setGlobalLogLevel(logView.logLevels[index])
                 }
             }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
+            HeaderButton {
+                iconOnly: logView.width < 580
+                objectName: "logPause"
+                symbol: logView.autoScrollEnabled ? "pause" : "play"
+                text: logView.autoScrollEnabled ? qsTrId("general.pause") : qsTrId("general.resume")
 
-                Label {
-                    color: logView.secondaryTextColor
-                    text: qsTrId("log.level")
-                }
-                ComboBox {
-                    id: logLevelCombo
+                onClicked: logView.setAutoScroll(!logView.autoScrollEnabled)
+            }
+            HeaderButton {
+                iconOnly: logView.width < 580
+                objectName: "logClear"
+                symbol: "delete"
+                text: qsTrId("general.clear")
 
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 125
-                    model: logView.logLevels
-
-                    onActivated: loggerConfig.setGlobalLogLevel(currentText)
-                }
+                onClicked: logView.logClear()
             }
         }
         Card {
@@ -163,6 +197,12 @@ Rectangle {
             border.color: logView.autoScrollEnabled ? logView.borderColor : Constants.warningColor
             clip: true
 
+            EmptyState {
+                kind: "log"
+                objectName: "logHint"
+                text: logView.logText.length > 0 ? qsTrId("general.no.matches") : qsTrId("log.empty")
+                visible: logTextArea.length === 0
+            }
             ScrollView {
                 id: logScrollView
 

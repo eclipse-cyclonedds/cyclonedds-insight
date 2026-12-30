@@ -19,3 +19,8 @@ This is useful for debugging issues or just to see what |var-project| is doing i
 1. Click the log icon in the navigation bar on the left to open the log window
 
 .. image:: ../_static/images/log_window.png
+
+2. Enter a text in the search field and press Enter to show only the lines that contain it
+
+Press Escape or click the clear button in the field to show all lines again.
+"Pause" stops the output, "Resume" also shows the messages that arrived in the meantime.
