@@ -17,6 +17,7 @@ User Manual
 
    user_manual/topic_view
    user_manual/participant_view
+   user_manual/data_model
    user_manual/tester
    user_manual/listener
    user_manual/statistics
