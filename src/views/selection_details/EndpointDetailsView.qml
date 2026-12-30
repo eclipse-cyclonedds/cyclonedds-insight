@@ -47,30 +47,6 @@ Rectangle {
     color: Constants.mainContentColor(rootWindow.isDarkMode)
     clip: true
 
-    component DetailValue: ColumnLayout {
-        property string label: ""
-        property string value: ""
-
-        Layout.fillWidth: true
-        spacing: 2
-
-        Label {
-            text: parent.label
-            color: detailWindow.secondaryTextColor
-        }
-
-        TextEdit {
-            Layout.fillWidth: true
-            Layout.preferredHeight: contentHeight
-            text: parent.value.length > 0 ? parent.value : "-"
-            color: Constants.strongTextColor
-            readOnly: true
-            wrapMode: TextEdit.WrapAnywhere
-            selectByMouse: true
-            padding: 0
-        }
-    }
-
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Constants.pageMargin
@@ -157,27 +133,27 @@ Rectangle {
                         columnSpacing: 18
                         rowSpacing: 9
 
-                        DetailValue {
+                        LabeledValue {
                             label: qsTrId("entity.process")
                             value: detailWindow.processName
                         }
-                        DetailValue {
+                        LabeledValue {
                             label: qsTrId("entity.process.id")
                             value: detailWindow.processId
                         }
-                        DetailValue {
+                        LabeledValue {
                             label: qsTrId("entity.host")
                             value: detailWindow.hostname
                         }
-                        DetailValue {
+                        LabeledValue {
                             label: qsTrId("entity.addresses")
                             value: detailWindow.addresses
                         }
-                        DetailValue {
+                        LabeledValue {
                             label: qsTrId("entity.topic")
                             value: detailWindow.topicName
                         }
-                        DetailValue {
+                        LabeledValue {
                             label: qsTrId("qos.topic.type")
                             value: detailWindow.topicType
                         }
@@ -201,19 +177,19 @@ Rectangle {
                             text: qsTrId("endpoint.identifiers")
                             font.bold: true
                         }
-                        DetailValue {
+                        LabeledValue {
                             label: qsTrId("entity.endpoint.key")
                             value: detailWindow.endpointKey
                         }
-                        DetailValue {
+                        LabeledValue {
                             label: qsTrId("entity.participant.key")
                             value: detailWindow.participantKey
                         }
-                        DetailValue {
+                        LabeledValue {
                             label: qsTrId("entity.instance.handle")
                             value: detailWindow.instanceHandle
                         }
-                        DetailValue {
+                        LabeledValue {
                             label: qsTrId("entity.type.id")
                             value: detailWindow.typeId
                         }
