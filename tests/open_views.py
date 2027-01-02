@@ -313,6 +313,14 @@ def browse_types(window, types):
     press(Qt.Key.Key_Return, "Default project", count)
 
 
+def wait_for_dialog(dialog):
+    """It is open after its animation, which not all styles have."""
+    for _ in range(50):
+        if dialog.property("opened"):
+            break
+        wait(50)
+
+
 def import_idl(window):
     """Drops a folder on the window and imports it, first with an error in a file."""
     step_folder = Path(work) / "idl files"
@@ -325,6 +333,7 @@ def import_idl(window):
     content = dialog.property("contentItem")
     types = child_item(window.contentItem(), "dataModelList")
     call(child_item(window.contentItem(), "importDataTypesButton"), "clicked")
+    wait_for_dialog(dialog)
     expect("the dialog", dialog.property("opened"), True)
     expect("the import button", child_item(content, "startIdlImport").property("enabled"), False)
     call(dialog, "close")
@@ -335,6 +344,7 @@ def import_idl(window):
     actions, buttons, keys = Qt.DropAction.CopyAction, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
     QApplication.sendEvent(window, QDragEnterEvent(position, actions, data, buttons, keys))
     QApplication.sendEvent(window, QDropEvent(position.toPointF(), actions, data, buttons, keys))
+    wait_for_dialog(dialog)
     wait(300)
     files = child_item(content, "idlFileList")
     expect("the dialog after the drop", dialog.property("opened"), True)
