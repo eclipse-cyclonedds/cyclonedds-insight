@@ -20,7 +20,7 @@ import threading
 import time
 
 import pytest
-from PySide6.QtCore import QEventLoop, QThread, QSettings, QTimer, QUrl
+from PySide6.QtCore import QCoreApplication, QThread, QSettings, QTimer, QUrl
 
 from dds_access import idlc
 from dds_access.idl_projects import new_project
@@ -47,9 +47,9 @@ def wait_until(condition, timeout=20):
     end = time.monotonic() + timeout
     while not condition():
         assert time.monotonic() < end, "timeout"
-        loop = QEventLoop()
-        QTimer.singleShot(5, loop.quit)
-        loop.exec()
+        # Without a QEventLoop: deleting it while another thread uses Qt can block both forever.
+        QCoreApplication.processEvents()
+        time.sleep(0.005)
 
 
 @pytest.fixture

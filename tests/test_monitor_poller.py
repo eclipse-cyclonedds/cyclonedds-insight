@@ -18,7 +18,7 @@ import threading
 import time
 
 import pytest
-from PySide6.QtCore import QEventLoop, QTimer
+from PySide6.QtCore import QCoreApplication
 
 from models import monitor_poller
 from models.monitor_poller import MonitorClient, MonitorPoller, getMonitorAddress
@@ -102,10 +102,15 @@ def connect(poller, monitors, interval=0.2):
 
 
 def wait(milliseconds):
-    # QTest.qWait() does not let other Python threads run.
-    loop = QEventLoop()
-    QTimer.singleShot(milliseconds, loop.quit)
-    loop.exec()
+    # QTest.qWait() does not let other Python threads run. A QEventLoop for each call can block forever:
+    # when it is deleted, Qt holds a lock and waits for Python, while the poller does it the other way round.
+    end = time.monotonic() + milliseconds / 1000
+    while True:
+        QCoreApplication.processEvents()
+        remaining = end - time.monotonic()
+        if remaining <= 0:
+            break
+        time.sleep(min(remaining, 0.005))
 
 
 def waitFor(condition, seconds=5):
