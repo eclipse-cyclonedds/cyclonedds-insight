@@ -352,10 +352,14 @@ def import_idl(window):
     expect("the deactivated project", types.property("count"), 1)
     call(child_item(types, "toggleProject"), "clicked")
     for _ in range(50):
-        if types.property("count") == 4:
+        # Disabled while loading
+        if child_item(types, "toggleProject").property("enabled"):
             break
         wait(100)
-    expect("the activated project", types.property("count"), 4)
+    expect("the activated project, which stays collapsed", types.property("count"), 1)
+    types.property("model").toggleCollapsed("idl files")
+    wait(100)
+    expect("the opened project", types.property("count"), 4)
     popup = window.findChild(QObject, "renameProjectPopup")
     call(popup, "openProject", "idl files")
     wait(100)

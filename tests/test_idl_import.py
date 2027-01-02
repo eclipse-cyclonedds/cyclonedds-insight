@@ -746,6 +746,35 @@ def test_list_is_collapsed_and_searched(root, handler):
     assert len(listed(proxy)) == 6
 
 
+def test_activated_project_stays_collapsed(root, handler):
+    write(root, {"c1/a.idl": "module fold_a { struct A { long x; }; };\n",
+                 "c2/b.idl": "module fold_b { struct B { long x; }; };\n"})
+    model = DatamodelModel({}, handler)
+    proxy = DatamodelProxyModel()
+    proxy.setSourceModel(model)
+    import_project(handler, "c1", root / "c1")
+    import_project(handler, "c2", root / "c2")
+    everything = ["c1", "  fold_a::A", "c2", "  fold_b::B"]
+    assert listed(proxy) == everything
+
+    handler.setProjectActive("c1", False)
+    # A click on the deactivated project does not open it later.
+    proxy.toggleCollapsed("c1")
+    handler.setProjectActive("c1", True)
+    wait_until(lambda: not handler.isLoading)
+    assert handler.hasType("fold_a::A")
+    assert listed(proxy) == ["c1", "c2", "  fold_b::B"]
+    proxy.toggleCollapsed("c1")
+    assert listed(proxy) == everything
+
+    # A new project with the name of a removed one is open.
+    handler.setProjectActive("c1", False)
+    handler.removeProject("c1")
+    assert proxy.collapsed == []
+    import_project(handler, "c1", root / "c1")
+    assert listed(proxy) == everything
+
+
 def test_dialog_suggests_the_project(root, handler, model):
     write(root, {"arm/a.idl": "module sug_t { struct A { long x; }; };\n", "b.idl": "", "leg/c.idl": ""})
     assert (model.projects, model.project, model.createProject) == ([], "Default project", True)
