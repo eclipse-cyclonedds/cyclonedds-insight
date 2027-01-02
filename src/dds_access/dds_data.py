@@ -20,6 +20,7 @@ from queue import Queue
 from typing import Dict, List, Optional
 import gc
 import json
+import uuid
 
 from dds_access.builtin_observer import BuiltInObserver
 from dds_access.dds_utils import getDataType
@@ -139,9 +140,12 @@ class DataDomain:
         self.participants = {}
         self.pending_participant_updates = {}
         self.ready = False
-        self.obs_thread = BuiltInObserver(domain_id, queue)
-        self.obs_thread.sessionReady.connect(on_ready, Qt.ConnectionType.QueuedConnection)
-        self.obs_thread.initializationFailed.connect(on_failure, Qt.ConnectionType.QueuedConnection)
+        # Tells the events of this observer from those of an earlier one of the same domain.
+        observer = self.observer = str(uuid.uuid4())
+        # Without connecting signals: this runs in a thread, where Qt and Python can wait for each
+        # other forever.
+        self.obs_thread = BuiltInObserver(domain_id, queue, lambda: on_ready(observer, domain_id),
+                                          lambda detail: on_failure(observer, domain_id, detail))
         self.obs_thread.start()
 
     def add_participant(self, participant: DcpsParticipant):
@@ -338,6 +342,9 @@ class DdsData(QObject):
     domain_ready_signal = Signal(int)
     domain_initialization_failed_signal = Signal(int, str)
     removed_domain_signal = Signal(int)
+    # Sent in the thread of an observer
+    observer_ready_signal = Signal(str, int)
+    observer_failed_signal = Signal(str, int, str)
     new_endpoint_signal = Signal(str, int, DataEndpoint)
     endpoints_request_done_signal = Signal(str)
     removed_endpoint_signal = Signal(int, str)
@@ -372,6 +379,8 @@ class DdsData(QObject):
         self.receiver.removeEndpointSignal.connect(self.remove_endpoint, Qt.ConnectionType.QueuedConnection)
         self.receiver.updateParticipantSignal.connect(self.update_domain_participant, Qt.ConnectionType.QueuedConnection)
         self.receiver.newTopicSignal.connect(self.add_topic, Qt.ConnectionType.QueuedConnection)
+        self.observer_ready_signal.connect(self._observer_ready, Qt.ConnectionType.QueuedConnection)
+        self.observer_failed_signal.connect(self._observer_failed, Qt.ConnectionType.QueuedConnection)
         self.receiverThread.started.connect(self.receiver.run)
         self.receiverThread.finished.connect(self.receiver.deleteLater)
         self.receiverThread.start()
@@ -389,20 +398,21 @@ class DdsData(QObject):
             if self.the_domains[domain_id].ready:
                 self.domain_ready_signal.emit(domain_id)
             return
-        self.the_domains[domain_id] = DataDomain(domain_id, self.queue, self._observer_ready, self._observer_failed)
+        self.the_domains[domain_id] = DataDomain(domain_id, self.queue, self.observer_ready_signal.emit,
+                                                 self.observer_failed_signal.emit)
         self.new_domain_signal.emit(domain_id)
 
-    @Slot(int)
-    def _observer_ready(self, domain_id):
+    @Slot(str, int)
+    def _observer_ready(self, observer, domain_id):
         domain = self.the_domains.get(domain_id)
-        if domain is not None and self.sender() == domain.obs_thread:
+        if domain is not None and observer == domain.observer:
             domain.ready = True
             self.domain_ready_signal.emit(domain_id)
 
-    @Slot(int, str)
-    def _observer_failed(self, domain_id, detail):
+    @Slot(str, int, str)
+    def _observer_failed(self, observer, domain_id, detail):
         domain = self.the_domains.get(domain_id)
-        if domain is not None and self.sender() == domain.obs_thread:
+        if domain is not None and observer == domain.observer:
             domain.ready = False
             self.domain_initialization_failed_signal.emit(domain_id, detail)
 

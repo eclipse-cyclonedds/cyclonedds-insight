@@ -14,7 +14,7 @@ import sys
 from loguru import logger as logging
 from queue import Queue
 from threading import Event
-from PySide6.QtCore import QThread, Signal
+from PySide6.QtCore import QThread
 from cyclonedds import core, builtin, internal
 from cyclonedds.util import duration
 from cyclonedds.builtin import DcpsEndpoint, DcpsParticipant, DcpsTopic
@@ -54,13 +54,13 @@ class BuiltInDataItem():
 
 class BuiltInObserver(QThread):
 
-    sessionReady = Signal(int)
-    initializationFailed = Signal(int, str)
-
-    def __init__(self, domain_id: int, queue: Queue):
+    def __init__(self, domain_id: int, queue: Queue, on_ready, on_failure):
+        """on_ready() and on_failure(detail) are called in this thread."""
         super().__init__()
         self.domain_id = domain_id
         self.queue = queue
+        self.on_ready = on_ready
+        self.on_failure = on_failure
         self.running = False
         self.guardCondition = None
         self._stop_requested = Event()
@@ -92,7 +92,7 @@ class BuiltInObserver(QThread):
                         "Builtin observer domain {}: initialization/session failed; retrying in {} seconds. "
                         "Check DDS configuration and Local Network permission if this persists.",
                         self.domain_id, retry_delay)
-                    self.initializationFailed.emit(self.domain_id, str(error))
+                    self.on_failure(str(error))
                 finally:
                     self.guardCondition = None
 
@@ -151,7 +151,7 @@ class BuiltInObserver(QThread):
             ospl_read_condition = core.ReadCondition(ospl_reader, core.SampleState.Any | core.ViewState.Any | core.InstanceState.Any)
             waitset.attach(ospl_read_condition)
 
-            self.sessionReady.emit(self.domain_id)
+            self.on_ready()
             while self.running:
 
                 amount_triggered = 0
