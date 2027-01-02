@@ -237,6 +237,20 @@ def test_file_names_that_python_does_not_allow(root, handler):
     assert broken in result.errors[broken]
 
 
+def test_idlc_is_stopped_or_tells_why_it_failed(tmp_path):
+    def run(code, cancelled=lambda: False):
+        return idlc.run_idlc(sys.executable, ["-c", code], str(tmp_path), cancelled)
+
+    assert run("print('a warning')") == ""
+    assert run("import sys; print('out'); print('err', file=sys.stderr); sys.exit(1)").split() in (["out", "err"], ["err", "out"])
+    assert run("import sys; sys.exit(3)") == "idlc exited with code 3"
+    assert idlc.run_idlc(str(tmp_path / "missing"), [], str(tmp_path), lambda: False)
+    started = time.monotonic()
+    with pytest.raises(idlc.CompileCancelled):
+        run("import time; time.sleep(30)", lambda: True)
+    assert time.monotonic() - started < 10
+
+
 def test_paths_in_messages_are_replaced():
     copy, file = r"C:\Temp\x 1\a_b.idl", r"D:\my files\a-b.idl"
     for path in (copy, "C:/Temp/x 1/a_b.idl"):
