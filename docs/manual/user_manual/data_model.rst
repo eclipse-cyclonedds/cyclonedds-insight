@@ -43,6 +43,8 @@ was imported before there were projects is in the "Default project", as
 are single files that you import without choosing a project. You can rename it like any other project.
 
 * Click on a project to collapse or expand it
+* Use the up and down arrow keys to move through the list. The right arrow key expands a project
+  or goes to its first type, the left one collapses it or goes from a type to its project
 * Use the switch to deactivate or activate a project. The types of a deactivated project are
   not listed and not loaded at the next start, but its files are kept. Existing readers and
   writers continue to work. An activated project stays collapsed until you click on it

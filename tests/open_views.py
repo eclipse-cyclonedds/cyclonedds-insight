@@ -284,6 +284,34 @@ def move_handle(window):
     expect_cursor("the cursor after moving the line", start - QPoint(0, 40), Qt.CursorShape.ArrowCursor)
 
 
+def browse_types(window, types):
+    """Goes through the data model with the mouse and the arrow keys."""
+    def expect_row(text, name, count):
+        expect(f"the row after {text}", types.property("currentItem").property("name"), name)
+        expect(f"the rows after {text}", types.property("count"), count)
+
+    def press(key, name, count):
+        QTest.keyClick(window, key)
+        wait(50)
+        expect_row(key.name, name, count)
+
+    count = types.property("count")
+    first = next(item for item in types.property("contentItem").childItems() if item.property("index") == 0)
+    QTest.mouseClick(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                     first.mapToScene(QPointF(60, first.height() / 2)).toPoint())
+    wait(50)
+    # The click has collapsed the project with its only type.
+    expect_row("a click", "Default project", count - 1)
+    press(Qt.Key.Key_Right, "Default project", count)
+    press(Qt.Key.Key_Right, "views::Other", count)
+    press(Qt.Key.Key_Down, "idl files", count)
+    press(Qt.Key.Key_Up, "views::Other", count)
+    press(Qt.Key.Key_Left, "Default project", count)
+    press(Qt.Key.Key_Left, "Default project", count - 1)
+    press(Qt.Key.Key_Left, "Default project", count - 1)
+    press(Qt.Key.Key_Return, "Default project", count)
+
+
 def import_idl(window):
     """Drops a folder on the window and imports it, first with an error in a file."""
     step_folder = Path(work) / "idl files"
@@ -397,6 +425,7 @@ def import_idl(window):
             break
         wait(100)
     expect("both projects", [project.name for project in handler.projects], ["Default project", "idl files"])
+    browse_types(window, types)
     popup = window.findChild(QObject, "renameProjectPopup")
     call(popup, "openProject", "idl files")
     wait(100)
