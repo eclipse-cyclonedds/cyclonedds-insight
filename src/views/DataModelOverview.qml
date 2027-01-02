@@ -35,6 +35,16 @@ Rectangle {
         datamodelRepoModel.loadModules()
     }
 
+    // Loading a project mostly takes only a moment. Showing that would make the list flicker.
+    property bool showLoading: false
+
+    Timer {
+        interval: 300
+        running: datamodelRepoModel.loading
+        onRunningChanged: if (!datamodelRepoModel.loading) dataModelOverviewId.showLoading = false
+        onTriggered: dataModelOverviewId.showLoading = true
+    }
+
     function toggleCollapsed() {
         collapsed = !collapsed
     }
@@ -143,7 +153,7 @@ Rectangle {
 
         ColumnLayout {
             objectName: "dataModelLoading"
-            visible: datamodelRepoModel.loading && !dataModelOverviewId.collapsed
+            visible: dataModelOverviewId.showLoading && !dataModelOverviewId.collapsed
             Layout.fillWidth: true
             Layout.leftMargin: 10
             Layout.rightMargin: 10
@@ -293,7 +303,7 @@ Rectangle {
                     ToggleSwitch {
                         objectName: "toggleProject"
                         anchors.verticalCenter: parent.verticalCenter
-                        enabled: !datamodelRepoModel.loading
+                        enabled: !dataModelOverviewId.showLoading
                         checked: typeRow.active
                         toolTipText: typeRow.active ? qsTrId("datamodel.project.deactivate")
                                                     : qsTrId("datamodel.project.activate")
