@@ -194,11 +194,17 @@
     <message id="datamodel.project.deactivate">
         <translation>Projekt deaktivieren</translation>
     </message>
+    <message id="datamodel.project.name.taken">
+        <translation>Es gibt bereits ein Projekt mit diesem Namen.</translation>
+    </message>
     <message id="datamodel.project.remove">
         <translation>Projekt entfernen</translation>
     </message>
     <message id="datamodel.project.remove.confirm">
         <translation>Projekt „%1“ mit seinen importierten IDL-Dateien und Datentypen entfernen?</translation>
+    </message>
+    <message id="datamodel.project.rename">
+        <translation>Projekt umbenennen</translation>
     </message>
     <message id="datamodel.title">
         <translation>Datenmodell</translation>

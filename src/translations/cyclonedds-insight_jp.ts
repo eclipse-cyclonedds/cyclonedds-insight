@@ -194,11 +194,17 @@
     <message id="datamodel.project.deactivate">
         <translation>プロジェクトを無効化</translation>
     </message>
+    <message id="datamodel.project.name.taken">
+        <translation>この名前のプロジェクトは既に存在します。</translation>
+    </message>
     <message id="datamodel.project.remove">
         <translation>プロジェクトを削除</translation>
     </message>
     <message id="datamodel.project.remove.confirm">
         <translation>プロジェクト「%1」を、インポートした IDL ファイルとデータ型とともに削除しますか？</translation>
+    </message>
+    <message id="datamodel.project.rename">
+        <translation>プロジェクト名を変更</translation>
     </message>
     <message id="datamodel.title">
         <translation>データモデル</translation>

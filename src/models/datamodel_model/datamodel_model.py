@@ -165,6 +165,14 @@ class DatamodelModel(QAbstractListModel):
     def setProjectActive(self, name, active):
         self.dataModelHandler.whenLoaded(lambda: self.dataModelHandler.setProjectActive(name, active))
 
+    @Slot(str, str, result=bool)
+    def canRenameProject(self, name, newName):
+        return self.dataModelHandler.canRenameProject(name, newName.strip())
+
+    @Slot(str, str)
+    def renameProject(self, name, newName):
+        self.dataModelHandler.whenLoaded(lambda: self.dataModelHandler.renameProject(name, newName.strip()))
+
     @Slot(str)
     def removeProject(self, name):
         self.dataModelHandler.whenLoaded(lambda: self.dataModelHandler.removeProject(name))

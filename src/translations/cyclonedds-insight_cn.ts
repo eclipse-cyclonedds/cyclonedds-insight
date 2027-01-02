@@ -194,11 +194,17 @@
     <message id="datamodel.project.deactivate">
         <translation>停用项目</translation>
     </message>
+    <message id="datamodel.project.name.taken">
+        <translation>已存在同名项目。</translation>
+    </message>
     <message id="datamodel.project.remove">
         <translation>移除项目</translation>
     </message>
     <message id="datamodel.project.remove.confirm">
         <translation>要移除项目“%1”及其导入的 IDL 文件和数据类型吗？</translation>
+    </message>
+    <message id="datamodel.project.rename">
+        <translation>重命名项目</translation>
     </message>
     <message id="datamodel.title">
         <translation>数据模型</translation>

@@ -46,7 +46,7 @@ are single files that you import without choosing a project.
 * Use the switch to deactivate or activate a project. The types of a deactivated project are
   not listed and not loaded at the next start, but its files are kept. Existing readers and
   writers continue to work
-* The menu of a project adds IDL files to it or removes it
+* The menu of a project adds IDL files to it, renames it or removes it. The default project keeps its name
 
 Two projects can have modules with the same name. Types with the same name have to be the same
 in all active projects. If they differ, the project that was activated or imported last is
