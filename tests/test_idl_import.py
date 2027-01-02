@@ -20,7 +20,7 @@ import threading
 import time
 
 import pytest
-from PySide6.QtCore import QEventLoop, QSettings, QTimer, QUrl
+from PySide6.QtCore import QEventLoop, QThread, QSettings, QTimer, QUrl
 
 from dds_access import idlc
 from dds_access.idl_projects import new_project
@@ -706,6 +706,18 @@ def test_options_of_a_project_can_be_changed_without_files(root, handler, model)
     assert "nonsense" in model.results[1][1]
     assert handler.getProject("optp").options == IdlcOptions(extensibility="mutable")
     assert handler.hasType("optp_t::A")
+
+
+def test_finished_jobs_are_deleted_at_once(root, handler, model):
+    """Deleting them later, while the next job was running, crashed now and then."""
+    write(root, {"j/a.idl": "module job_t { struct A { long x; }; };\n"})
+    jobs = []
+    handler.importFinished.connect(lambda result: jobs.append(len(handler.findChildren(QThread))))
+    import_project(handler, "j", root / "j")
+    assert jobs == [0]
+    model.addUrls(urls(root / "j"))
+    wait_until(lambda: not model.scanning)
+    assert (model.count, model.findChildren(QThread)) == (1, [])
 
 
 def test_only_changed_rows_are_replaced(root, handler):
