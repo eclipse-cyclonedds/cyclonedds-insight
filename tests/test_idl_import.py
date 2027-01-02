@@ -602,7 +602,7 @@ def test_renamed_project(root, handler):
     id = handler.getProject("a").id
     cls = handler.getType("ren_t::A")
 
-    for name, newName in (("a", ""), ("a", " "), ("a", "B"), ("a", "default project"), ("Default project", "x"), ("?", "x")):
+    for name, newName in (("a", ""), ("a", " "), ("a", "B"), ("a", "default project"), ("Default project", "b"), ("?", "x")):
         assert not model.canRenameProject(name, newName)
         model.renameProject(name, newName)
     assert [project.name for project in handler.projects] == ["Default project", "a", "b"]
@@ -773,6 +773,38 @@ def test_activated_project_stays_collapsed(root, handler):
     assert proxy.collapsed == []
     import_project(handler, "c1", root / "c1")
     assert listed(proxy) == everything
+
+
+def test_default_project_is_renamed(root, handler, model):
+    write(root, {"a.idl": "module def_a { struct A { long x; }; };\n",
+                 "b.idl": "module def_b { struct B { long x; }; };\n",
+                 "c.idl": "module def_c { struct C { long x; }; };\n"})
+    import_project(handler, "Default project", root / "a.idl")
+    import_project(handler, "a", root / "b.idl")
+    assert handler.renameProject("Default project", "robot")
+    assert saved_settings()["default/name"] == "robot"
+
+    # It is still the first one, the one for single files, and at the same place.
+    handler = restarted(handler)
+    assert [(project.name, project.id == "default") for project in handler.projects] == [("robot", True), ("a", False)]
+    assert handler.hasType("def_a::A")
+    model = IdlImportModel(handler)
+    model.addUrls(urls(root / "c.idl"))
+    assert (model.project, model.createProject) == ("robot", False)
+
+    # Another project can have the old name without getting into its files.
+    import_project(handler, "Default project", root / "c.idl")
+    assert [project.name for project in handler.projects] == ["robot", "a", "Default project"]
+    assert handler.getProject("Default project").id != "default"
+    assert os.listdir(handler.getProject("robot").idl_dir) == ["a.idl"]
+
+    # The original name is not saved, and without settings the project has it again.
+    assert handler.removeProject("Default project")
+    assert handler.renameProject("robot", "Default project")
+    assert "default/name" not in saved_settings()
+    assert handler.renameProject("Default project", "robot")
+    QSettings().remove("idlProjects")
+    assert restarted(handler).projects[0].name == "Default project"
 
 
 def test_dialog_suggests_the_project(root, handler, model):

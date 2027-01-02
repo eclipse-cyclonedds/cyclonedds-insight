@@ -91,7 +91,7 @@ class IdlProject:
         settings = QSettings()
         settings.beginGroup(f"{SETTINGS_GROUP}/{self.id}")
         settings.remove("")
-        if self.package:
+        if self.package or self.name != DEFAULT_PROJECT:
             settings.setValue("name", self.name)
         settings.setValue("active", self.active)
         defaults = IdlcOptions()
@@ -139,7 +139,9 @@ def read_projects(base):
 
 def new_project(base, name):
     """Returns a project that is not saved yet, with a random id."""
-    if name.casefold() == DEFAULT_PROJECT.casefold():
-        return default_project(base)
+    default = default_project(base)
+    # If the default project was renamed, another project can have this name.
+    if name.casefold() == DEFAULT_PROJECT.casefold() and not default.exists():
+        return default
     entry = uuid.uuid4().hex[:8]
     return IdlProject(name, os.path.join(base, PROJECTS_FOLDER, entry), PACKAGE_PREFIX + entry)

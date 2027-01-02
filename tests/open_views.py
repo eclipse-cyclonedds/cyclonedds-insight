@@ -37,6 +37,8 @@ from cyclonedds.util import duration
 import utils.logger_config as logger_config
 from dds_access.datatypes.entity_type import EntityType
 from dds_access.dds_data import DataEndpoint
+from dds_access.idl_sources import find_idl_files
+from dds_access.idlc import IdlcOptions
 from models.statistics_model import VALUE_UNITS, StatisticsModel
 
 # Neither read nor change the settings and files of the user.
@@ -360,6 +362,15 @@ def import_idl(window):
     types.property("model").toggleCollapsed("idl files")
     wait(100)
     expect("the opened project", types.property("count"), 4)
+    other = Path(work) / "other.idl"
+    other.write_text("module views { struct Other { long x; }; };\n")
+    handler = types.property("model").sourceModel().dataModelHandler
+    handler.importIdl(find_idl_files([str(other)]), IdlcOptions(), "Default project")
+    for _ in range(50):
+        if not handler.isLoading:
+            break
+        wait(100)
+    expect("both projects", [project.name for project in handler.projects], ["Default project", "idl files"])
     popup = window.findChild(QObject, "renameProjectPopup")
     call(popup, "openProject", "idl files")
     wait(100)
