@@ -21,6 +21,7 @@ from dds_access.dds_utils import getAppName, getHostname
 from models.monitor_poller import MonitorClient, getMonitorAddress
 from array import array
 from bisect import bisect_left
+from functools import partial
 import colorsys
 import math
 import random
@@ -67,6 +68,11 @@ def aggregate(entries, participants, aggregateBy):
             if name in values:
                 values[name][key] = values[name].get(key, 0) + value
     return values
+
+
+def aggregateFor(aggregateBy, entries, participants):
+    """Called in the thread of the poller, therefore without the model."""
+    return aggregateBy, aggregate(entries, participants, aggregateBy)
 
 
 class StatisticsSortModel(QSortFilterProxyModel):
@@ -126,7 +132,7 @@ class StatisticsModel(QAbstractTableModel):
 
         self.aggregateBy = "writer"
         self.colors = {}
-        self.client = MonitorClient(self._aggregate)
+        self.client = MonitorClient(partial(aggregateFor, self.aggregateBy))
         self.client.data.connect(self._onData)
         self.client.statusChanged.connect(self._onStatus)
         self._status = {"total": 0, "answering": 0, "failed": {}}
@@ -164,11 +170,6 @@ class StatisticsModel(QAbstractTableModel):
                  "address": f"{address[0]}:{address[1]}", "error": error}
                 for address, error in self._status["failed"].items() if address in processes]
         return sorted(rows, key=lambda row: (row["host"], row["process"], row["address"]))
-
-    def _aggregate(self, entries, participants):
-        # Called in the thread of the poller.
-        aggregateBy = self.aggregateBy
-        return aggregateBy, aggregate(entries, participants, aggregateBy)
 
     @Slot(object)
     def _onStatus(self, status):
@@ -324,7 +325,7 @@ class StatisticsModel(QAbstractTableModel):
     def setAggregation(self, aggre: str):
         self.aggregateBy = aggre.lower()
         self.colors.clear()
-        self.client.refresh()
+        self.client.setProcess(partial(aggregateFor, self.aggregateBy))
 
     @Slot()
     def clearStatistics(self):
