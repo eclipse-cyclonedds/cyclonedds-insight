@@ -18,6 +18,7 @@ import keyword
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass, field
@@ -137,23 +138,28 @@ def module_names(units):
 
 
 def run_idlc(command, arguments, folder, cancelled):
-    process = QProcess()
-    process.setProcessChannelMode(QProcess.ProcessChannelMode.MergedChannels)
-    process.setWorkingDirectory(folder)
-    process.start(command, arguments)
-    if not process.waitForStarted():
-        return process.errorString()
-    while process.state() != QProcess.ProcessState.NotRunning:
-        process.waitForFinished(100)
-        if cancelled():
-            process.kill()
-            process.waitForFinished()
-            raise CompileCancelled()
-    output = bytes(process.readAll()).decode(errors="replace").strip()
-    if process.exitStatus() == QProcess.ExitStatus.NormalExit and process.exitCode() == 0:
+    # Without QProcess: this runs in a thread, where Qt and Python can wait for each other forever.
+    try:
+        process = subprocess.Popen([command, *arguments], cwd=folder, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except OSError as error:
+        return str(error)
+    with process:
+        while True:
+            try:
+                output, _ = process.communicate(timeout=0.1)
+                break
+            except subprocess.TimeoutExpired:
+                if cancelled():
+                    process.kill()
+                    process.communicate()
+                    raise CompileCancelled()
+    output = output.decode(errors="replace").strip()
+    if process.returncode == 0:
         logging.debug(output)
         return ""
-    return output or f"idlc exited with code {process.exitCode()}"
+    return output or f"idlc exited with code {process.returncode}"
 
 
 def replace_path(message, path, replacement):
