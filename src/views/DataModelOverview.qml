@@ -204,6 +204,7 @@ Rectangle {
                     if (isProject) {
                         projectMenu.project = project
                         projectMenu.projectIsActive = active
+                        projectMenu.canRename = datamodelRepoModel.canRenameProject(project, project)
                         projectMenu.popup()
                     } else if (!isGroup) {
                         dataModelOverviewId.contextMenuTopicName = name
@@ -315,6 +316,7 @@ Rectangle {
         id: projectMenu
         property string project: ""
         property bool projectIsActive: true
+        property bool canRename: false
 
         MenuItem {
             text: projectMenu.projectIsActive ? qsTrId("datamodel.project.deactivate")
@@ -326,6 +328,11 @@ Rectangle {
             text: qsTrId("datamodel.project.add")
             enabled: !IS_MOBILE && !idlImportModel.importing
             onTriggered: idlImportDialog.openProject(projectMenu.project)
+        }
+        MenuItem {
+            text: qsTrId("datamodel.project.rename")
+            enabled: projectMenu.canRename && !datamodelRepoModel.loading
+            onTriggered: renameProjectPopup.openProject(projectMenu.project)
         }
         MenuItem {
             text: qsTrId("datamodel.project.remove")
@@ -354,6 +361,86 @@ Rectangle {
                 readerTesterDialogId.setType(
                             dataModelOverviewId.contextMenuTopicName, 4)
                 readerTesterDialogId.open()
+            }
+        }
+    }
+
+    Popup {
+        id: renameProjectPopup
+        objectName: "renameProjectPopup"
+        property string project: ""
+        readonly property string newName: projectNameField.text.trim()
+        readonly property bool canRename: datamodelRepoModel.canRenameProject(project, newName)
+
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        width: 340
+        padding: Constants.pageMargin
+        background: Card {}
+
+        function openProject(name) {
+            project = name
+            projectNameField.text = name
+            open()
+        }
+
+        function rename() {
+            if (!canRename)
+                return
+            datamodelRepoModel.renameProject(project, newName)
+            close()
+        }
+
+        onOpened: {
+            projectNameField.forceActiveFocus()
+            projectNameField.selectAll()
+        }
+
+        contentItem: ColumnLayout {
+            spacing: 8
+
+            Label {
+                text: qsTrId("datamodel.project.rename")
+                font.bold: true
+                font.pixelSize: Constants.sectionTitleFontSize
+                color: Constants.secondaryTextColor(rootWindow.isDarkMode)
+                Layout.fillWidth: true
+            }
+            TextField {
+                id: projectNameField
+                objectName: "renameProjectName"
+                selectByMouse: true
+                placeholderText: qsTrId("idl.import.project.name")
+                Accessible.name: qsTrId("idl.import.project.name")
+                Layout.fillWidth: true
+                onAccepted: renameProjectPopup.rename()
+            }
+            Label {
+                objectName: "renameProjectHint"
+                visible: renameProjectPopup.newName.length > 0 && !renameProjectPopup.canRename
+                text: qsTrId("datamodel.project.name.taken")
+                color: Constants.errorColor
+                wrapMode: Text.Wrap
+                Layout.fillWidth: true
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 6
+                Item {
+                    Layout.fillWidth: true
+                }
+                Button {
+                    objectName: "renameProjectButton"
+                    text: qsTrId("datamodel.project.rename")
+                    highlighted: true
+                    enabled: renameProjectPopup.canRename
+                    onClicked: renameProjectPopup.rename()
+                }
+                Button {
+                    text: qsTrId("general.cancel")
+                    onClicked: renameProjectPopup.close()
+                }
             }
         }
     }

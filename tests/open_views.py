@@ -356,6 +356,19 @@ def import_idl(window):
             break
         wait(100)
     expect("the activated project", types.property("count"), 4)
+    popup = window.findChild(QObject, "renameProjectPopup")
+    call(popup, "openProject", "idl files")
+    wait(100)
+    field, button = (popup.findChild(QObject, name) for name in ("renameProjectName", "renameProjectButton"))
+    field.setProperty("text", "Default project")
+    expect("the button for a name that is taken", button.property("enabled"), False)
+    field.setProperty("text", "My System")
+    expect("the button for a new name", button.property("enabled"), True)
+    call(button, "clicked")
+    wait(200)
+    expect("the closed popup", popup.property("opened"), False)
+    rows = [item.property("name") for item in types.property("contentItem").childItems() if item.property("isProject")]
+    expect("the renamed project", "My System" in rows and "idl files" not in rows, True)
     call(child_item(content, "resetIdlOptions"), "clicked")
     expect("the command after the reset", child_item(content, "idlCommand").property("text"),
            "idlc -x final -f case-sensitive")

@@ -20,9 +20,10 @@ import threading
 import time
 
 import pytest
-from PySide6.QtCore import QEventLoop, QTimer, QUrl
+from PySide6.QtCore import QEventLoop, QSettings, QTimer, QUrl
 
 from dds_access import idlc
+from dds_access.idl_projects import new_project
 from dds_access.idl_sources import IncludeResolver, find_idl_files, read_includes
 from dds_access.idlc import IdlcOptions, compile_idl, module_name
 from models.datamodel_model.datamodel_model import DatamodelModel
@@ -383,6 +384,8 @@ def test_import_of_the_released_version_is_the_default_project(root, handler):
     model = DatamodelModel({}, handler)
     handler.loadModules()
     assert listed(model) == ["Default project", "  rel_time::Old"]
+    # Active, although that version saved no settings for it
+    assert saved_settings() == {} and handler.getProject("Default project").active
 
     write(root, {"more.idl": "module rel_more { struct M { long x; }; };\n"})
     result = import_project(handler, "Default project", root / "more.idl")
@@ -485,13 +488,133 @@ def test_projects_can_have_the_same_modules_and_options_of_their_own(root, handl
     assert listed(model) == ["My  second/project", "  shared_m::B", "one", "  shared_m::A"]
     assert handler.getType("shared_m::A").__idl_annotations__["extensibility"] == "appendable"
     assert handler.getType("shared_m::B").__idl_annotations__["extensibility"] == "final"
-    assert sorted(os.listdir(os.path.join(handler.datamodel_dir, "projects"))) == ["My_second_project", "one"]
+    assert sorted(os.listdir(os.path.join(handler.datamodel_dir, "projects"))) == sorted(
+        project.id for project in handler.projects)
 
     # The same after a start
     other = DataModelHandler()
     other.datamodel_dir = handler.datamodel_dir
     assert [project.name for project in other.projects] == ["My  second/project", "one"]
     assert other.getProject("ONE").options.extensibility == "appendable"
+
+
+def restarted(handler):
+    """Returns a handler that reads the projects again, like after a start of the application."""
+    other = DataModelHandler()
+    other.datamodel_dir = handler.datamodel_dir
+    other.errors = []
+    other.operationError.connect(other.errors.append)
+    other.loadModules()
+    return other
+
+
+def saved_settings():
+    settings = QSettings()
+    settings.beginGroup("idlProjects")
+    return {key: settings.value(key) for key in settings.allKeys()}
+
+
+@pytest.mark.parametrize("options", [
+    IdlcOptions(),
+    IdlcOptions("appendable", False, True, True, True, ("ONE",), ("/a folder, or two",), "-t"),
+    IdlcOptions(defines=("A", 'B="x, y"', "C=1"), include_dirs=("/one", "C:\\two")),
+])
+def test_settings_of_a_project_are_kept(root, handler, options):
+    write(root, {"a.idl": "module kept_t { struct A { long x; }; };\n"})
+    project = new_project(handler.datamodel_dir, "My System: v1 ä")
+    os.makedirs(project.idl_dir)
+    project.options = options
+    project.active = False
+    project.save()
+    QSettings().sync()
+
+    read, = restarted(handler).projects
+    assert (read.id, read.name, read.active, read.options) == (project.id, "My System: v1 ä", False, options)
+
+
+def test_only_changed_options_are_saved(root, handler):
+    write(root, {"a.idl": "module set_t { struct A { long x; }; };\n"})
+    import_project(handler, "My System", root / "a.idl", options=IdlcOptions(extensibility="appendable"))
+    id = handler.getProject("My System").id
+    # Both define the type differently, so only one can be active.
+    handler.setProjectActive("My System", False)
+    import_project(handler, "Default project", root / "a.idl")
+    assert {key: str(value).lower() for key, value in saved_settings().items()} == {
+        f"{id}/name": "my system", f"{id}/active": "false",
+        f"{id}/options/extensibility": "appendable", "default/active": "true"}
+
+    # An option that is the default again is not saved anymore.
+    import_project(handler, "My System", root / "a.idl")
+    assert f"{id}/options/extensibility" not in saved_settings()
+
+    handler.removeProject("My System")
+    assert list(saved_settings()) == ["default/active"]
+    handler.clear()
+    assert saved_settings() == {}
+
+
+def test_ids_do_not_depend_on_the_names(root, handler):
+    write(root, {"a.idl": "module sim_t { struct A { long x; }; };\n"})
+    for name in ("a b", "a-b", "Default", "???"):
+        import_project(handler, name, root / "a.idl")
+    removed = handler.getProject("a b").id
+    handler.removeProject("a b")
+    import_project(handler, "a b", root / "a.idl")
+    found = [(project.name, project.id) for project in handler.projects]
+    # Sorted by name
+    assert [name for name, _ in found] == ["???", "a b", "a-b", "Default"]
+    assert len({removed, "default", *(id for _, id in found)}) == 6
+
+    other = restarted(handler)
+    assert [(project.name, project.id) for project in other.projects] == found
+    assert other.errors == [] and other.hasType("sim_t::A")
+
+
+def test_project_without_settings_is_active(root, handler):
+    write(root, {"a.idl": "module lost_t { struct A { long x; }; };\n"})
+    import_project(handler, "My System", root / "a.idl", options=IdlcOptions(extensibility="mutable"))
+    QSettings().clear()
+    other = restarted(handler)
+    project, = other.projects
+    assert (project.name, project.active, project.options) == (project.id, True, IdlcOptions())
+    assert other.hasType("lost_t::A")
+
+    # The user can give it a name again.
+    assert other.renameProject(project.id, "My System")
+    assert [(project.name, project.active) for project in restarted(other).projects] == [("My System", True)]
+
+
+def test_unusable_settings_are_ignored(root, handler):
+    write(root, {"a.idl": "module bad_t { struct A { long x; }; };\n"})
+    import_project(handler, "My System", root / "a.idl")
+    id = handler.projects[0].id
+    QSettings().setValue(f"idlProjects/{id}/name", " ")
+    QSettings().setValue(f"idlProjects/{id}/options/extensibility", "nonsense")
+    project, = restarted(handler).projects
+    assert (project.name, project.options) == (id, IdlcOptions())
+
+
+def test_renamed_project(root, handler):
+    write(root, {"a.idl": "module ren_t { struct A { long x; }; };\n"})
+    model = DatamodelModel({}, handler)
+    for name in ("Default project", "a", "b"):
+        import_project(handler, name, root / "a.idl")
+    id = handler.getProject("a").id
+    cls = handler.getType("ren_t::A")
+
+    for name, newName in (("a", ""), ("a", " "), ("a", "B"), ("a", "default project"), ("Default project", "x"), ("?", "x")):
+        assert not model.canRenameProject(name, newName)
+        model.renameProject(name, newName)
+    assert [project.name for project in handler.projects] == ["Default project", "a", "b"]
+
+    # Only upper and lower case differ
+    model.renameProject("a", "A")
+    model.renameProject("A", " z: new ")
+    assert [project.name for project in handler.projects] == ["Default project", "b", "z: new"]
+    assert [row for row in listed(model) if not row.startswith(" ")] == ["Default project", "b", "z: new"]
+    # Only the name changes
+    assert handler.getProject("z: new").id == id and handler.getType("ren_t::A") is cls
+    assert restarted(handler).getProject("z: new").id == id
 
 
 def test_deactivated_project(root, handler):

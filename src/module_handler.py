@@ -21,7 +21,7 @@ from models.data_tree_model import DataTreeModel, DataTreeNode
 import cyclonedds
 import re
 from dds_access.idlc import CompileResult, compile_idl
-from dds_access.idl_projects import DEFAULT_PROJECT, new_project, read_projects
+from dds_access.idl_projects import DEFAULT_PROJECT, delete_settings, new_project, read_projects, sort_projects
 from module_loader import (DataModelItem, LoadedTypes, ModuleLoader, getMemberFields, getStructMembers, isEnumClass,
                            isSameType, typeKey, withoutProject)
 from utils.platform_utils import IS_MOBILE
@@ -142,6 +142,22 @@ class DataModelHandler(QObject):
             self._updateTypes()
         return True
 
+    def canRenameProject(self, name, newName):
+        """The default project keeps its name, and two projects cannot have the same one."""
+        project, other = self.getProject(name), self.getProject(newName)
+        return bool(project and project.package and newName and other in (None, project)
+                    and newName.casefold() != DEFAULT_PROJECT.casefold())
+
+    def renameProject(self, name, newName):
+        if self.isLoading or not self.canRenameProject(name, newName):
+            return False
+        project = self.getProject(name)
+        project.name = newName
+        project.save()
+        self._projects = sort_projects(self._projects)
+        self._updateTypes()
+        return True
+
     def removeProject(self, name):
         project = self.getProject(name)
         if project is None or self.isLoading:
@@ -162,6 +178,7 @@ class DataModelHandler(QObject):
         for project in self.projects:
             self._unload(project)
         delete_folder(self.datamodel_dir)
+        delete_settings()
         self._projects = None
         self._loaded.clear()
         self._network = LoadedTypes()
@@ -250,7 +267,7 @@ class DataModelHandler(QObject):
             logging.warning("IDL file compilation is unavailable on mobile devices; use types discovered from the network.")
             return
         def work(job):
-            project = self.getProject(projectName) or new_project(self.datamodel_dir, projectName, self.projects)
+            project = self.getProject(projectName) or new_project(self.datamodel_dir, projectName)
             result = compile_idl(sources, project.py_dir, project.idl_dir, options,
                                  lambda value: job.progress(value * 0.9),
                                  lambda: job.cancelled or job.aborted, project.package)
@@ -304,8 +321,7 @@ class DataModelHandler(QObject):
         result, loaded = job.result if job.result is not None else (None, [])
         for project, _, _ in loaded:
             if project not in self.projects:
-                self._projects.append(project)
-                self._projects.sort(key=lambda project: (bool(project.package), project.name.casefold()))
+                self._projects = sort_projects([*self._projects, project])
         self._addLoaded(loaded)
         self._job = None
         job.result = None

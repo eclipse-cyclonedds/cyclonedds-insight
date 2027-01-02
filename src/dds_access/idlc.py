@@ -68,11 +68,6 @@ class IdlcOptions:
             arguments += ["-D", define]
         return arguments + split_arguments(self.additional)
 
-    @classmethod
-    def from_dict(cls, values):
-        return cls(**{key: tuple(value) if isinstance(value, list) else value for key, value in values.items()
-                      if key in cls.__dataclass_fields__})
-
     def reserved(self):
         """Returns the additional arguments that would break the import."""
         return [argument for argument in split_arguments(self.additional)
