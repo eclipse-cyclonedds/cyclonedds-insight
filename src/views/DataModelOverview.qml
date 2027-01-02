@@ -36,13 +36,22 @@ Rectangle {
     }
 
     // Loading a project mostly takes only a moment. Showing that would make the list flicker.
-    property bool showLoading: false
+    readonly property bool loading: datamodelRepoModel.loading
+    property bool loadingTakesLong: false
+    readonly property bool showLoading: loading && loadingTakesLong
+
+    onLoadingChanged: {
+        loadingTakesLong = false
+        if (loading)
+            loadingDelay.restart()
+        else
+            loadingDelay.stop()
+    }
 
     Timer {
+        id: loadingDelay
         interval: 300
-        running: datamodelRepoModel.loading
-        onRunningChanged: if (!datamodelRepoModel.loading) dataModelOverviewId.showLoading = false
-        onTriggered: dataModelOverviewId.showLoading = true
+        onTriggered: dataModelOverviewId.loadingTakesLong = true
     }
 
     function toggleCollapsed() {
