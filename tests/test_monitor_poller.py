@@ -10,15 +10,17 @@
  * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
 """
 
+import gc
 import json
 import socket
 import subprocess
 import sys
 import threading
 import time
+import weakref
 
 import pytest
-from PySide6.QtCore import QCoreApplication
+from PySide6.QtCore import QCoreApplication, QObject
 
 from models import monitor_poller
 from models.monitor_poller import MonitorClient, MonitorPoller, getMonitorAddress
@@ -274,7 +276,7 @@ client.setParticipants({{"a": ({monitor.address!r},)}})
 client.start()
 QTimer.singleShot(500, app.quit)
 app.exec()
-print("finished", MonitorPoller.instance().pollingThread.isFinished())
+print("finished", not MonitorPoller.instance().pollingThread.is_alive())
 """
     result = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=20)
     assert monitor.requests
@@ -329,6 +331,49 @@ def test_wrong_answers_are_invalid(poller, answer):
     waitFor(lambda: client.states and client.states[-1]["failed"])
     assert client.states[-1]["failed"] == {monitor.address: "invalid"}
     client.stop()
+
+
+def test_a_problem_does_not_stop_the_thread(poller):
+    monitor = Monitor("a")
+    client = connect(poller, [monitor])
+    client.setProcess(lambda entries, participants: 1 / 0)
+    client.start()
+    poller.post(lambda: 1 / 0)
+    waitFor(lambda: client.states and client.states[-1]["answering"] == 1)
+    assert client.received == []
+    client.setProcess(lambda entries, participants: len(entries))
+    waitFor(lambda: client.received)
+    assert client.received[-1] == 1
+    client.stop()
+
+
+@pytest.mark.skipif(not socket.has_ipv6, reason="No IPv6")
+def test_monitors_with_ipv6(poller):
+    monitor = Monitor("a")
+    monitor.server.close()
+    try:
+        monitor.server = socket.create_server(("::1", 0), family=socket.AF_INET6)
+    except OSError:
+        pytest.skip("No IPv6")
+    monitor.address = monitor.server.getsockname()[:2]
+    threading.Thread(target=monitor.run, daemon=True).start()
+    client = connect(poller, [monitor])
+    client.start()
+    waitFor(lambda: client.received and "a" in client.received[-1])
+    client.stop()
+
+
+def test_the_thread_does_not_know_objects_of_qt(poller):
+    # It would delete them if it had the last reference, which can block the application.
+    client = connect(poller, [Monitor("a")])
+    client.start()
+    waitFor(lambda: client.received)
+    assert poller.clients and not any(isinstance(item, QObject) for item in [poller, *poller.clients])
+    gone = weakref.ref(client)
+    client.stop()
+    del client
+    gc.collect()
+    assert gone() is None
 
 
 def test_retries_become_rarer():

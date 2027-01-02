@@ -10,16 +10,21 @@
  * SPDX-License-Identifier: EPL-2.0 OR BSD-3-Clause
 """
 
+import errno
 import io
 import json
 import re
+import selectors
+import socket
+import threading
 import time
+from collections import deque
 from dataclasses import dataclass, field
 from http.client import HTTPResponse
 
 from loguru import logger as logging
-from PySide6.QtCore import QCoreApplication, QObject, Qt, QThread, QTimer, QUrl, Signal, Slot
-from PySide6.QtNetwork import QAbstractSocket, QNetworkAccessManager, QNetworkProxy, QNetworkRequest, QTcpSocket
+from PySide6.QtCore import QCoreApplication, QObject, Qt, QTimer, QUrl, Signal, Slot
+from PySide6.QtNetwork import QNetworkAccessManager, QNetworkProxy, QNetworkRequest
 
 from dds_access import dds_utils
 from dds_access.dds_utils import DEBUG_MONITORS, getProperty
@@ -34,6 +39,8 @@ ANSWER_TIMEOUT = 10.0
 MAX_RETRY_DELAY = 60.0
 # The values of a round are published after this time, late ones with the next round.
 ROUND_TIME = 1.5
+# How often requests are started and results are collected.
+TICK_TIME = 0.05
 # For how long the last values of an endpoint are used while it does not answer.
 MIN_BRIDGE_TIME = 15.0
 BRIDGED_ROUNDS = 3
@@ -171,8 +178,9 @@ class MonitorEndpoint:
     result: tuple = None
     receivedAt: float = 0.0
     startedAt: float = None
-    # Used for all requests, one after the other.
-    socket: QTcpSocket = None
+    # Of the running request
+    socket: socket.socket = None
+    request: bytes = b""
     running: bool = False
     answer: bytearray = field(default_factory=bytearray)
     connected: bool = False
@@ -198,24 +206,37 @@ class ClientState:
     addresses: set = field(default_factory=set)
 
 
+class ClientQueue:
+    """What the thread of the poller knows of a client. It has no reference to an object of Qt."""
+
+    def __init__(self, process):
+        self.process = process
+        # The user interface can be busy for a while, and needs only the latest ones then.
+        self.results = deque(maxlen=20)
+
+
 class MonitorClient(QObject):
     """Receives the values of its participants regularly. All methods return immediately."""
 
     # The result of the process function, and the state of the endpoints.
     data = Signal(object)
     statusChanged = Signal(object)
-    _deliver = Signal(int, object, object)
 
     def __init__(self, process, poller=None):
-        """process(entries, participants) prepares the values in the thread of the poller."""
+        """process(entries, participants) prepares the values in the thread of the poller.
+
+        It must not use Qt, nor an object that does.
+        """
         super().__init__()
-        self.process = process
+        self.queue = ClientQueue(process)
         self.poller = poller
         self.active = False
         self.run = 0
         self.interval = 3
         self.participants = {}
-        self._deliver.connect(self._onDeliver, Qt.ConnectionType.QueuedConnection)
+        self.timer = QTimer(self)
+        self.timer.setInterval(round(TICK_TIME * 1000))
+        self.timer.timeout.connect(self._deliver)
 
     def start(self):
         if self.active:
@@ -225,11 +246,13 @@ class MonitorClient(QObject):
         self.active = True
         self.run += 1
         self._update()
+        self.timer.start()
 
     def stop(self):
         if self.active:
             self.active = False
-            self.poller.post(lambda: self.poller.removeClient(self))
+            self.timer.stop()
+            self.poller.post(self.poller.removeClient, self.queue)
 
     def setInterval(self, seconds):
         self.interval = seconds
@@ -240,75 +263,118 @@ class MonitorClient(QObject):
         self.participants = participants.copy()
         self._update()
 
+    def setProcess(self, process):
+        """Replaces the process function and processes the last values again."""
+        self.queue.process = process
+        self.refresh()
+
     def refresh(self):
         """Processes the last values again, without waiting for the next round."""
         if self.active:
-            self.poller.post(lambda: self.poller.refreshClient(self))
+            self.poller.post(self.poller.refreshClient, self.queue)
 
     def _update(self):
         if self.active:
             state = ClientState(self.interval, self.run, self.participants)
-            self.poller.post(lambda: self.poller.updateClient(self, state))
+            self.poller.post(self.poller.updateClient, self.queue, state)
 
-    @Slot(int, object, object)
-    def _onDeliver(self, run, data, status):
-        # Values which were on their way while it was stopped are outdated.
-        if self.active and run == self.run:
-            self.statusChanged.emit(status)
-            if data is not None:
-                self.data.emit(data)
+    @Slot()
+    def _deliver(self):
+        while self.queue.results:
+            run, data, status = self.queue.results.popleft()
+            # Values which were on their way while it was stopped are outdated.
+            if self.active and run == self.run:
+                self.statusChanged.emit(status)
+                if data is not None:
+                    self.data.emit(data)
 
 
-class MonitorPoller(QObject):
+class MonitorPoller:
     """Requests the statistics of all endpoints in parallel, in a thread of its own.
 
     Each endpoint is requested only once at a time, no matter how many clients need it,
     because Cyclone DDS serves one connection after the other.
 
-    It uses sockets instead of QNetworkAccessManager, which has a thread of its own and creates an
-    object for each request. With many requests that could block, and on Windows replies got mixed up.
+    The thread does not use Qt. Qt takes locks to connect or delete objects, and calls Python while
+    it holds them. A thread that uses Qt from Python takes both in the opposite order, and sometimes
+    blocked the application forever.
     """
 
-    _call = Signal(object)
     _instance = None
 
     @classmethod
     def instance(cls):
         if cls._instance is None:
             cls._instance = MonitorPoller()
-            # Directly, because the poller belongs to its own thread, which cannot wait for itself.
             QCoreApplication.instance().aboutToQuit.connect(cls._instance.shutdown, Qt.ConnectionType.DirectConnection)
         return cls._instance
 
     def __init__(self):
-        super().__init__()
         self.clients = {}
         self.endpoints = {}
-        self.timer = None
-        self.pollingThread = QThread()
-        self.pollingThread.setObjectName("MonitorPoller")
-        self.moveToThread(self.pollingThread)
-        self._call.connect(self._onCall, Qt.ConnectionType.QueuedConnection)
+        self.calls = deque()
+        self.selector = selectors.DefaultSelector()
+        # Ends the waiting for the sockets when there is a call.
+        self.waker, self.wakeSocket = socket.socketpair()
+        self.waker.setblocking(False)
+        self.wakeSocket.setblocking(False)
+        self.selector.register(self.wakeSocket, selectors.EVENT_READ)
+        self.stopped = False
+        self.nextTick = 0.0
+        self.pollingThread = threading.Thread(target=self._run, name="MonitorPoller", daemon=True)
         self.pollingThread.start()
 
-    def post(self, function):
+    def post(self, function, *arguments):
         """Runs a function in the thread of the poller."""
-        self._call.emit(function)
+        self.calls.append((function, arguments))
+        try:
+            self.waker.send(b"\0")
+        except OSError:
+            pass # It is awake already, or has ended.
 
     def shutdown(self):
-        if self.pollingThread.isRunning():
+        if self.pollingThread.is_alive():
             self.post(self._shutdown)
-            self.pollingThread.wait()
-
-    @Slot(object)
-    def _onCall(self, function):
-        function()
+            self.pollingThread.join()
 
     def _shutdown(self):
         self.clients.clear()
         self._updateEndpoints()
-        self.timer = None
-        self.pollingThread.quit()
+        self.stopped = True
+
+    def _run(self):
+        while not self.stopped:
+            timeout = max(0.0, self.nextTick - time.monotonic()) if self.clients else None
+            for key, events in self.selector.select(timeout):
+                if key.data is None:
+                    self._guard(self._runCalls)
+                # Otherwise the request has ended because of an event before this one.
+                elif key.fileobj is key.data.socket:
+                    self._guard(self._onEvent, key.data, events)
+            if self.clients and time.monotonic() >= self.nextTick:
+                self.nextTick = time.monotonic() + TICK_TIME
+                self._guard(self._tick)
+        self.selector.close()
+        self.waker.close()
+        self.wakeSocket.close()
+
+    @staticmethod
+    def _guard(function, *arguments):
+        # Whatever it was, it must not stop the statistics of the others.
+        try:
+            function(*arguments)
+        except Exception:
+            logging.exception("The statistics thread had a problem")
+
+    def _runCalls(self):
+        try:
+            while self.wakeSocket.recv(1000):
+                pass
+        except BlockingIOError:
+            pass
+        while self.calls:
+            function, arguments = self.calls.popleft()
+            self._guard(function, *arguments)
 
     def updateClient(self, client, state):
         previous = self.clients.get(client)
@@ -316,6 +382,8 @@ class MonitorPoller(QObject):
             state.nextRound = min(previous.nextRound, time.monotonic() + state.interval)
             state.deadline = previous.deadline
         state.addresses = {info[0] for info in state.participants.values()}
+        if not self.clients:
+            self.nextTick = time.monotonic() + TICK_TIME
         self.clients[client] = state
         self._updateEndpoints()
 
@@ -332,21 +400,10 @@ class MonitorPoller(QObject):
     def _updateEndpoints(self):
         addresses = set().union(*(state.addresses for state in self.clients.values()))
         for address in self.endpoints.keys() - addresses:
-            self._remove(self.endpoints.pop(address))
+            self._abort(self.endpoints.pop(address))
         for address in addresses - self.endpoints.keys():
             self.endpoints[address] = MonitorEndpoint(address)
 
-        if self.clients and self.timer is None:
-            self.timer = QTimer(self)
-            self.timer.setInterval(50)
-            self.timer.timeout.connect(self._tick)
-        if self.timer is not None:
-            if not self.clients:
-                self.timer.stop()
-            elif not self.timer.isActive():
-                self.timer.start()
-
-    @Slot()
     def _tick(self):
         now = time.monotonic()
         for endpoint in self.endpoints.values():
@@ -420,59 +477,74 @@ class MonitorPoller(QObject):
         endpoint.startedAt = time.monotonic()
         endpoint.running = True
         endpoint.answer.clear()
-        if endpoint.socket is None:
-            endpoint.socket = self._createSocket(endpoint)
-        endpoint.socket.connectToHost(*endpoint.address)
-
-    def _createSocket(self, endpoint):
-        socket = QTcpSocket(self)
-        # The monitors are in the same network as DDS.
-        socket.setProxy(QNetworkProxy(QNetworkProxy.ProxyType.NoProxy))
-        socket.connected.connect(lambda: self._onConnected(endpoint))
-        socket.readyRead.connect(lambda: self._onReadyRead(endpoint))
-        socket.errorOccurred.connect(lambda error: self._onError(endpoint, error))
-        return socket
+        host, port = endpoint.address
+        name = f"[{host}]" if ":" in host else host
+        endpoint.request = f"GET / HTTP/1.1\r\nHost: {name}:{port}\r\nConnection: close\r\n\r\n".encode()
+        try:
+            # Only numbers, because looking up a name would delay the others. Cyclone DDS has no names.
+            family, kind, protocol, _, address = socket.getaddrinfo(
+                host, port, type=socket.SOCK_STREAM, flags=socket.AI_NUMERICHOST)[0]
+            endpoint.socket = socket.socket(family, kind, protocol)
+            endpoint.socket.setblocking(False)
+            try:
+                endpoint.socket.connect(address)
+            except BlockingIOError:
+                pass # It is connected when it can be written to.
+            self.selector.register(endpoint.socket, selectors.EVENT_WRITE, endpoint)
+        except OSError as error:
+            self._onError(endpoint, error)
 
     def _abort(self, endpoint):
-        # First, because closing the socket emits signals.
         endpoint.running = False
         if endpoint.socket is not None:
+            try:
+                self.selector.unregister(endpoint.socket)
+            except KeyError:
+                pass # It failed before.
             # Cyclone DDS serves the next connection only after this one is closed.
-            endpoint.socket.abort()
-
-    def _remove(self, endpoint):
-        self._abort(endpoint)
-        if endpoint.socket is not None:
-            endpoint.socket.deleteLater()
+            endpoint.socket.close()
             endpoint.socket = None
 
-    def _onConnected(self, endpoint):
-        if endpoint.running:
-            endpoint.connected = True
-            host, port = endpoint.address
-            host = f"[{host}]" if ":" in host else host
-            endpoint.socket.write(f"GET / HTTP/1.1\r\nHost: {host}:{port}\r\nConnection: close\r\n\r\n".encode())
+    def _onEvent(self, endpoint, events):
+        try:
+            if events & selectors.EVENT_WRITE:
+                self._onWritable(endpoint)
+            else:
+                self._onReadable(endpoint)
+        except (BlockingIOError, InterruptedError):
+            pass # There is another event later.
+        except OSError as error:
+            self._onError(endpoint, error)
 
-    def _onReadyRead(self, endpoint):
-        if not endpoint.running:
-            return
-        if endpoint.answeredAt is None:
-            # The counters are read now, a large answer can take much longer to arrive.
-            endpoint.answeredAt = time.monotonic()
-        endpoint.answer += bytes(endpoint.socket.readAll())
-        if isCompleteAnswer(endpoint.answer):
+    def _onWritable(self, endpoint):
+        error = endpoint.socket.getsockopt(socket.SOL_SOCKET, socket.SO_ERROR)
+        if error:
+            raise OSError(error, errno.errorcode.get(error, "unknown"))
+        endpoint.connected = True
+        endpoint.request = endpoint.request[endpoint.socket.send(endpoint.request):]
+        if not endpoint.request:
+            self.selector.modify(endpoint.socket, selectors.EVENT_READ, endpoint)
+
+    def _onReadable(self, endpoint):
+        try:
+            data = endpoint.socket.recv(1 << 18)
+        except ConnectionResetError:
+            data = b""
+        if data:
+            if endpoint.answeredAt is None:
+                # The counters are read now, a large answer can take much longer to arrive.
+                endpoint.answeredAt = time.monotonic()
+            endpoint.answer += data
+            if isCompleteAnswer(endpoint.answer):
+                self._onFinished(endpoint)
+        elif endpoint.answeredAt is not None:
             self._onFinished(endpoint)
+        else:
+            self._onError(endpoint, "closed without an answer")
 
     def _onError(self, endpoint, error):
-        if not endpoint.running:
-            return
-        if endpoint.answeredAt is not None and error == QAbstractSocket.SocketError.RemoteHostClosedError:
-            endpoint.answer += bytes(endpoint.socket.readAll())
-            self._onFinished(endpoint)
-            return
-        details = endpoint.socket.errorString()
         self._abort(endpoint)
-        self._failed(endpoint, "invalid" if endpoint.answeredAt is not None else "unreachable", details)
+        self._failed(endpoint, "invalid" if endpoint.answeredAt is not None else "unreachable", str(error))
 
     def _onFinished(self, endpoint):
         self._abort(endpoint)
@@ -520,4 +592,4 @@ class MonitorPoller(QObject):
                 data = client.process([entry for result in entries for entry in result], state.participants)
             except Exception as error:
                 logging.exception(f"The statistics could not be processed: {error}")
-        client._deliver.emit(state.run, data, status)
+        client.results.append((state.run, data, status))
