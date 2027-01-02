@@ -12,6 +12,7 @@
 
 import os
 
+import shiboken6
 from PySide6.QtCore import (Property, QAbstractListModel, QByteArray, QDir, QModelIndex, Qt, QUrl,
                             Signal, Slot)
 
@@ -260,7 +261,9 @@ class IdlImportModel(QAbstractListModel):
         job, self._scan = self._scan, None
         sources = job.result or []
         interrupted = job.isInterruptionRequested()
-        job.deleteLater()
+        # Like the jobs of the DataModelHandler
+        job.wait()
+        shiboken6.delete(job)
         if not interrupted:
             self._addSources(sources)
             if not sources:

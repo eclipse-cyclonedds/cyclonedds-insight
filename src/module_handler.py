@@ -12,6 +12,7 @@
 
 from loguru import logger as logging
 import os
+import shiboken6
 from PySide6.QtCore import QObject, QStandardPaths, QThread, Signal, Slot, qtTrId
 import inspect
 import enum
@@ -328,13 +329,15 @@ class DataModelHandler(QObject):
                 self._projects = sort_projects([*self._projects, project])
         self._addLoaded(loaded)
         self._job = None
-        job.result = None
-        job.deleteLater()
-        if job.error:
-            if job.isImport:
-                result = CompileResult(errors={"": job.error})
+        error, isImport = job.error, job.isImport
+        # With deleteLater(), it crashed now and then while the next job was running.
+        job.wait()
+        shiboken6.delete(job)
+        if error:
+            if isImport:
+                result = CompileResult(errors={"": error})
             else:
-                self.operationError.emit(job.error)
+                self.operationError.emit(error)
         if result is not None and result.broken:
             files = "\n".join(f"{name}: {message}" for name, message in result.broken.items())
             self.operationError.emit(qtTrId("datamodel.project.broken").replace("%1", loaded[0][0].name)
