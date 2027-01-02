@@ -71,6 +71,12 @@ class DatamodelProxyModel(QSortFilterProxyModel):
         if self.sourceModel().activeStates().get(project, False):
             self._setCollapsed(self._collapsed ^ {project})
 
+    @Slot(int, result=int)
+    def groupRow(self, row):
+        """Returns the row of the project to which the type in a row belongs."""
+        return next((group for group in range(min(row, self.rowCount() - 1), -1, -1)
+                     if self.data(self.index(group, 0), DatamodelModel.IsGroupRole)), -1)
+
     def filterAcceptsRow(self, source_row, source_parent):
         model = self.sourceModel()
         index = model.index(source_row, 0, source_parent)

@@ -148,6 +148,7 @@ Rectangle {
             onSearchChanged: function(text) {
                 dataModelOverviewId.searchText = text
                 datamodelRepoModelProxy.setFilter(text)
+                dataModelList.currentIndex = -1
             }
         }
 
@@ -183,6 +184,16 @@ Rectangle {
             clip: true
             ScrollBar.vertical: ScrollBar {}
             model: datamodelRepoModelProxy
+            // Like in the trees above, the arrow keys move the selection and open or close a project.
+            activeFocusOnTab: true
+            currentIndex: -1
+            highlightMoveDuration: 0
+            onCountChanged: if (count === 0) currentIndex = -1
+            Keys.onLeftPressed: if (currentItem) currentItem.collapseOrLeave()
+            Keys.onRightPressed: if (currentItem) currentItem.expandOrEnter()
+            Keys.onSpacePressed: if (currentItem) currentItem.toggle()
+            Keys.onReturnPressed: if (currentItem) currentItem.toggle()
+            Keys.onEnterPressed: if (currentItem) currentItem.toggle()
 
             Label {
                 objectName: "dataModelHint"
@@ -198,6 +209,7 @@ Rectangle {
             delegate: Item {
                 id: typeRow
 
+                required property int index
                 required property string name
                 required property bool isGroup
                 required property string project
@@ -210,7 +222,37 @@ Rectangle {
                 implicitWidth: dataModelOverviewId.width
                 implicitHeight: isGroup ? 28 : nameLabel.implicitHeight * 1.5
 
+                function select() {
+                    ListView.view.currentIndex = index
+                    ListView.view.forceActiveFocus()
+                }
+
+                function toggle() {
+                    if (isGroup)
+                        datamodelRepoModelProxy.toggleCollapsed(project)
+                }
+
+                // Closes the project, or goes from a type to its project.
+                function collapseOrLeave() {
+                    if (!isGroup) {
+                        const row = datamodelRepoModelProxy.groupRow(index)
+                        if (row >= 0)
+                            ListView.view.currentIndex = row
+                    } else if (!groupCollapsed) {
+                        toggle()
+                    }
+                }
+
+                // Opens the project, or goes to its first type.
+                function expandOrEnter() {
+                    if (isGroup && groupCollapsed)
+                        toggle()
+                    else if (isGroup && typeCount > 0)
+                        ListView.view.incrementCurrentIndex()
+                }
+
                 function openMenu() {
+                    select()
                     if (isProject) {
                         projectMenu.project = project
                         projectMenu.projectIsActive = active
@@ -224,13 +266,9 @@ Rectangle {
                 Rectangle {
                     height: parent.height
                     width: parent.width - 10
-                    color: (rowHover.hovered
-                            || (dataModelContextMenu.visible && !typeRow.isGroup
-                                && dataModelOverviewId.contextMenuTopicName === typeRow.name)
-                            || (projectMenu.visible && typeRow.isProject && projectMenu.project === typeRow.project))
-                           ? Constants.selectionBackgroundColor(rootWindow.isDarkMode)
-                           : "transparent"
-                    opacity: 0.3
+                    visible: typeRow.ListView.isCurrentItem || rowHover.hovered
+                    color: Constants.selectionBackgroundColor(rootWindow.isDarkMode)
+                    opacity: typeRow.ListView.isCurrentItem ? 0.3 : 0.15
                     radius: Constants.rounded(5)
                 }
 
@@ -285,8 +323,9 @@ Rectangle {
                     anchors.fill: parent
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onClicked: mouse => {
+                        typeRow.select()
                         if (typeRow.isGroup && mouse.button === Qt.LeftButton)
-                            datamodelRepoModelProxy.toggleCollapsed(typeRow.project)
+                            typeRow.toggle()
                         else
                             typeRow.openMenu()
                     }
@@ -307,7 +346,10 @@ Rectangle {
                         checked: typeRow.active
                         toolTipText: typeRow.active ? qsTrId("datamodel.project.deactivate")
                                                     : qsTrId("datamodel.project.activate")
-                        onClicked: datamodelRepoModel.setProjectActive(typeRow.project, !typeRow.active)
+                        onClicked: {
+                            typeRow.select()
+                            datamodelRepoModel.setProjectActive(typeRow.project, !typeRow.active)
+                        }
                     }
                     SidebarIconButton {
                         height: 24

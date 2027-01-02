@@ -734,6 +734,7 @@ def test_list_is_collapsed_and_searched(root, handler):
     proxy.toggleCollapsed("s1")
     import_project(handler, "s2", root / "s2")
     assert listed(proxy) == ["s1", "s2", "  find_b::Berry"]
+    assert [proxy.groupRow(row) for row in range(-1, 4)] == [-1, 0, 1, 1, 1]
     assert proxy.collapsed == ["s1"]
     # The search also looks into collapsed projects.
     proxy.setFilter("APPLE")
