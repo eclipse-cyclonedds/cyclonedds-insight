@@ -25,7 +25,7 @@ from PySide6.QtCore import QEventLoop, QThread, QSettings, QTimer, QUrl
 from dds_access import idlc
 from dds_access.idl_projects import new_project
 from dds_access.idl_sources import IncludeResolver, find_idl_files, read_includes
-from dds_access.idlc import IdlcOptions, compile_idl, module_name
+from dds_access.idlc import IdlcOptions, compile_idl, module_name, replace_path
 from models.datamodel_model.datamodel_model import DatamodelModel
 from models.datamodel_model.datamodel_proxy_model import DatamodelProxyModel
 from models.datamodel_model.idl_import_model import IdlImportModel
@@ -234,6 +234,14 @@ def test_file_names_that_python_does_not_allow(root, handler):
     broken = str(root / "broken-file.idl")
     assert list(result.errors) == [broken]
     assert "broken_file" not in result.errors[broken]
+    assert broken in result.errors[broken]
+
+
+def test_paths_in_messages_are_replaced():
+    copy, file = r"C:\Temp\x 1\a_b.idl", r"D:\my files\a-b.idl"
+    for path in (copy, "C:/Temp/x 1/a_b.idl"):
+        assert replace_path(f"{path}:1:39: syntax error", copy, file) == rf"{file}:1:39: syntax error"
+    assert replace_path("/tmp/a_b.idl:1: error", "/tmp/a_b.idl", "/home/a-b.idl") == "/home/a-b.idl:1: error"
 
 
 def test_one_broken_file_does_not_stop_the_others(root, handler):

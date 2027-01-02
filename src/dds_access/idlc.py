@@ -156,6 +156,11 @@ def run_idlc(command, arguments, folder, cancelled):
     return output or f"idlc exited with code {process.exitCode()}"
 
 
+def replace_path(message, path, replacement):
+    """Replaces a path in a message of idlc, which writes it with slashes on Windows."""
+    return message.replace(path, replacement).replace(path.replace("\\", "/"), replacement)
+
+
 def compile_unit(unit, name, options, tools, destination_py, package, cancelled):
     """Compiles one file and returns the message of a failure."""
     command, generator = tools
@@ -186,7 +191,7 @@ def compile_unit(unit, name, options, tools, destination_py, package, cancelled)
         arguments.append(os.path.normpath(path))
         logging.debug(f"Execute: {command} {' '.join(arguments)}")
         message = run_idlc(command, arguments, destination_py, cancelled)
-        return message.replace(path, unit.path)
+        return replace_path(message, path, unit.path)
 
 
 def replace_folder(new, target):
@@ -298,7 +303,8 @@ def compile_idl(sources, destination_py, destination_idl, options=IdlcOptions(),
             messages = compile_folder(new_idl, new_py, options, tools, package, progress, cancelled)
             failed = [copy for copy in added if copy in messages]
             for copy, message in messages.items():
-                message = message.replace(copy, added.get(copy, copy)).replace(new_idl, destination_idl)
+                message = replace_path(message, copy, added.get(copy, copy))
+                message = replace_path(message, new_idl, destination_idl)
                 logging.error(f"Failed to compile '{added.get(copy, copy)}': {message}")
                 if copy in added:
                     result.errors[added[copy]] = message
