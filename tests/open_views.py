@@ -374,19 +374,23 @@ def import_idl(window):
     call(child_item(types, "toggleProject"), "clicked")
     wait(200)
     expect("the deactivated project", types.property("count"), 1)
-    call(child_item(types, "toggleProject"), "clicked")
+    handler = types.property("model").sourceModel().dataModelHandler
+    QMetaObject.invokeMethod(child_item(types, "toggleProject"), "clicked")
+    # The list would flicker if it showed every short loading.
+    expect("loading", handler.isLoading, True)
+    expect("the progress of a short loading", child_item(window.contentItem(), "dataModelLoading").isVisible(), False)
+    expect("the switch during a short loading", child_item(types, "toggleProject").property("enabled"), True)
     for _ in range(50):
-        # Disabled while loading
-        if child_item(types, "toggleProject").property("enabled"):
+        if not handler.isLoading:
             break
         wait(100)
+    wait(100)
     expect("the activated project, which stays collapsed", types.property("count"), 1)
     types.property("model").toggleCollapsed("idl files")
     wait(100)
     expect("the opened project", types.property("count"), 4)
     other = Path(work) / "other.idl"
     other.write_text("module views { struct Other { long x; }; };\n")
-    handler = types.property("model").sourceModel().dataModelHandler
     handler.importIdl(find_idl_files([str(other)]), IdlcOptions(), "Default project")
     for _ in range(50):
         if not handler.isLoading:
