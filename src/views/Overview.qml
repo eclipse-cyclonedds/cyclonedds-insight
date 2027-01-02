@@ -65,7 +65,10 @@ SplitView {
             id: sidebarContent
             anchors.fill: parent
             orientation: Qt.Vertical
-            handle: ResizeHandle { orientation: sidebarContent.orientation }
+            handle: ResizeHandle {
+                objectName: "sidebarResizeHandle"
+                orientation: sidebarContent.orientation
+            }
 
             Rectangle {
                 id: domainSplit

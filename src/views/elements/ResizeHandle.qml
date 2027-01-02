@@ -28,6 +28,32 @@ Item {
     implicitWidth: touchMode ? 10 : 6
     implicitHeight: touchMode ? 10 : 6
 
+    // The line can also be grabbed a bit beside it.
+    readonly property int grabMargin: 4
+    readonly property int resizeCursor: verticalLine ? Qt.SplitHCursor : Qt.SplitVCursor
+
+    containmentMask: Item {
+        parent: control
+        anchors.fill: parent
+        anchors.margins: -control.grabMargin
+    }
+
+    HoverHandler {
+        margin: control.grabMargin
+        cursorShape: control.resizeCursor
+    }
+
+    // While the line is moved, the mouse can be anywhere, for example when a pane has its smallest
+    // size. The cursor stays the same, whatever is below it.
+    MouseArea {
+        parent: control.Window.contentItem
+        anchors.fill: parent
+        z: 1000
+        visible: control.SplitHandle.pressed
+        acceptedButtons: Qt.NoButton
+        cursorShape: control.resizeCursor
+    }
+
     Rectangle {
         anchors.centerIn: parent
         width: parent.width

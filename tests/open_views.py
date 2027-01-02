@@ -30,6 +30,7 @@ from PySide6 import QtQml
 from PySide6.QtCore import (QDirIterator, QEventLoop, QMetaObject, QMimeData, QObject, QPoint, QPointF, QSettings,
                             QStandardPaths, Qt, QTimer, QtMsgType, QUrl, Q_ARG, Slot)
 from PySide6.QtGui import QDragEnterEvent, QDropEvent, QStandardItem, QStandardItemModel
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from cyclonedds.core import Policy, Qos
 from cyclonedds.util import duration
@@ -262,6 +263,27 @@ def show_rows(window, list_name, **values):
     return lambda: view.setProperty("model", before)
 
 
+def move_handle(window):
+    """The cursor of the line between two panes, also beside it and beyond the smallest size of a pane."""
+    handle = child_item(window.contentItem(), "sidebarResizeHandle")
+    button, keys = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+    start = handle.mapToScene(QPointF(handle.width() / 2, handle.height() + 2)).toPoint()
+
+    def expect_cursor(text, position, shape):
+        QTest.mouseMove(window, position)
+        wait(50)
+        expect(text, window.cursor().shape(), shape)
+
+    expect_cursor("the cursor away from the line", start - QPoint(0, 40), Qt.CursorShape.ArrowCursor)
+    expect_cursor("the cursor beside the line", start, Qt.CursorShape.SplitVCursor)
+    QTest.mousePress(window, button, keys, start)
+    for y in (start.y() - 50, 5, window.height() - 5):
+        expect_cursor(f"the cursor of the moved line at {y}", QPoint(start.x(), y), Qt.CursorShape.SplitVCursor)
+    QTest.mouseMove(window, start)
+    QTest.mouseRelease(window, button, keys, start)
+    expect_cursor("the cursor after moving the line", start - QPoint(0, 40), Qt.CursorShape.ArrowCursor)
+
+
 def import_idl(window):
     """Drops a folder on the window and imports it, first with an error in a file."""
     step_folder = Path(work) / "idl files"
@@ -422,6 +444,9 @@ def open_views():
     expect("the hint without presets", child_item(window.contentItem(), "testerHint").property("visible"), True)
     step = "data types"
     show_rows(window, "dataModelList", name="Module::Type", isGroup=False, project="", active=True, typeCount=0)()
+    result["opened"].append(step)
+    step = "resize handle"
+    move_handle(window)
     result["opened"].append(step)
     step = "import idl"
     import_idl(window)
