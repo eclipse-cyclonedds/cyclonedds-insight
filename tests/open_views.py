@@ -18,6 +18,7 @@ import runpy
 import sys
 import traceback
 from pathlib import Path
+from threading import Event
 from types import SimpleNamespace
 
 SRC = Path(__file__).resolve().parent.parent / "src"
@@ -417,6 +418,19 @@ def import_idl(window):
     types.property("model").toggleCollapsed("idl files")
     wait(100)
     expect("the opened project", types.property("count"), 4)
+    progress, switch = child_item(window.contentItem(), "dataModelLoading"), child_item(types, "toggleProject")
+    for _ in range(2):
+        release = Event()
+        handler._start(lambda job: (None, [] if release.wait(10) else []))
+        wait(600)
+        expect("the progress of a long loading", (progress.isVisible(), switch.property("enabled")), (True, False))
+        release.set()
+        for _ in range(50):
+            if not handler.isLoading:
+                break
+            wait(100)
+        wait(100)
+        expect("the progress after a long loading", (progress.isVisible(), switch.property("enabled")), (False, True))
     other = Path(work) / "other.idl"
     other.write_text("module views { struct Other { long x; }; };\n")
     handler.importIdl(find_idl_files([str(other)]), IdlcOptions(), "Default project")
