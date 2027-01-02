@@ -47,6 +47,7 @@ class DatamodelModel(QAbstractListModel):
     )
     isLoadingSignal = Signal(bool)
     progressChanged = Signal()
+    groupsChanged = Signal()
     requestDataType = Signal(str, int, str, str)
     newWriterSignal = Signal(str, int, str, str, object)
     newReaderSignal = Signal(str, int, str, str, object)
@@ -106,6 +107,11 @@ class DatamodelModel(QAbstractListModel):
         for row, (_, name) in enumerate(self._rows):
             if name is None:
                 self.dataChanged.emit(self.index(row), self.index(row), [self.ActiveRole, self.CountRole])
+        self.groupsChanged.emit()
+
+    def activeStates(self):
+        """Returns the name of each group and whether it is active."""
+        return {group: active for group, (active, _) in self._groups.items()}
 
     def data(self, index: QModelIndex, role: int = Qt.DisplayRole) -> typing.Any:
         if not index.isValid():

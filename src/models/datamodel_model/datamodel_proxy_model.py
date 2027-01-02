@@ -31,11 +31,25 @@ class DatamodelProxyModel(QSortFilterProxyModel):
         super().setSourceModel(model)
         model.rowsInserted.connect(self._sourceChanged)
         model.rowsRemoved.connect(self._sourceChanged)
+        model.groupsChanged.connect(self._groupsChanged)
+        self._groupsChanged()
 
     @Slot()
     def _sourceChanged(self):
         if self._filter:
             self.setFilter(self._filter)
+
+    @Slot()
+    def _groupsChanged(self):
+        """Collapses deactivated projects, so that they do not open when they are activated again."""
+        states = self.sourceModel().activeStates()
+        self._setCollapsed({group for group, active in states.items() if not active or group in self._collapsed})
+
+    def _setCollapsed(self, collapsed):
+        if collapsed != self._collapsed:
+            self._collapsed = collapsed
+            self.collapsedChanged.emit()
+            self.invalidateFilter()
 
     @Slot(str)
     def setFilter(self, text):
@@ -53,9 +67,9 @@ class DatamodelProxyModel(QSortFilterProxyModel):
 
     @Slot(str)
     def toggleCollapsed(self, project):
-        self._collapsed ^= {project}
-        self.collapsedChanged.emit()
-        self.invalidateFilter()
+        # A deactivated project has nothing to show and stays collapsed.
+        if self.sourceModel().activeStates().get(project, False):
+            self._setCollapsed(self._collapsed ^ {project})
 
     def filterAcceptsRow(self, source_row, source_parent):
         model = self.sourceModel()
