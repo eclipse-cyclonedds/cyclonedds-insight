@@ -109,6 +109,11 @@ class DataModelHandler(QObject):
             self._projects = read_projects(self.datamodel_dir)
         return self._projects
 
+    @property
+    def defaultProjectName(self):
+        """The name of the default project, which the user can change. It may not exist yet."""
+        return next((project.name for project in self.projects if not project.package), DEFAULT_PROJECT)
+
     def getProject(self, name):
         name = name.casefold()
         return next((project for project in self.projects if project.name.casefold() == name), None)
@@ -143,10 +148,9 @@ class DataModelHandler(QObject):
         return True
 
     def canRenameProject(self, name, newName):
-        """The default project keeps its name, and two projects cannot have the same one."""
+        """Two projects cannot have the same name."""
         project, other = self.getProject(name), self.getProject(newName)
-        return bool(project and project.package and newName and other in (None, project)
-                    and newName.casefold() != DEFAULT_PROJECT.casefold())
+        return bool(project and newName and other in (None, project))
 
     def renameProject(self, name, newName):
         if self.isLoading or not self.canRenameProject(name, newName):
@@ -258,7 +262,7 @@ class DataModelHandler(QObject):
         else:
             function()
 
-    def importIdl(self, sources, options, projectName=DEFAULT_PROJECT):
+    def importIdl(self, sources, options, projectName):
         """Compiles IDL files and loads their types in the background.
 
         Without any sources, the files of the project are compiled again with the options.

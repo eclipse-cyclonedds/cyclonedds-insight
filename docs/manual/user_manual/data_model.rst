@@ -40,13 +40,13 @@ Projects
 
 The types are grouped by project, for example one for each system you work with. Everything that
 was imported before there were projects is in the "Default project", as
-are single files that you import without choosing a project.
+are single files that you import without choosing a project. You can rename it like any other project.
 
 * Click on a project to collapse or expand it
 * Use the switch to deactivate or activate a project. The types of a deactivated project are
   not listed and not loaded at the next start, but its files are kept. Existing readers and
   writers continue to work. An activated project stays collapsed until you click on it
-* The menu of a project adds IDL files to it, renames it or removes it. The default project keeps its name
+* The menu of a project adds IDL files to it, renames it or removes it
 
 Two projects can have modules with the same name. Types with the same name have to be the same
 in all active projects. If they differ, the project that was activated or imported last is

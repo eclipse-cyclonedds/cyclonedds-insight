@@ -204,7 +204,6 @@ Rectangle {
                     if (isProject) {
                         projectMenu.project = project
                         projectMenu.projectIsActive = active
-                        projectMenu.canRename = datamodelRepoModel.canRenameProject(project, project)
                         projectMenu.popup()
                     } else if (!isGroup) {
                         dataModelOverviewId.contextMenuTopicName = name
@@ -316,7 +315,6 @@ Rectangle {
         id: projectMenu
         property string project: ""
         property bool projectIsActive: true
-        property bool canRename: false
 
         MenuItem {
             text: projectMenu.projectIsActive ? qsTrId("datamodel.project.deactivate")
@@ -331,7 +329,7 @@ Rectangle {
         }
         MenuItem {
             text: qsTrId("datamodel.project.rename")
-            enabled: projectMenu.canRename && !datamodelRepoModel.loading
+            enabled: !datamodelRepoModel.loading
             onTriggered: renameProjectPopup.openProject(projectMenu.project)
         }
         MenuItem {

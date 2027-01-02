@@ -15,7 +15,6 @@ import os
 from PySide6.QtCore import (Property, QAbstractListModel, QByteArray, QDir, QModelIndex, Qt, QUrl,
                             Signal, Slot)
 
-from dds_access.idl_projects import DEFAULT_PROJECT
 from dds_access.idl_sources import IdlSource, find_idl_files, is_idl_file
 from dds_access.idlc import EXTENSIBILITIES, IdlcOptions, split_arguments
 from utils.preset_io import PresetJob
@@ -102,15 +101,18 @@ class IdlImportModel(QAbstractListModel):
         project = self.dataModelHandler.getProject(name)
         return project.name if project else ""
 
+    def _nameOfFolder(self):
+        """Name of the added folder, empty for single files."""
+        return next((os.path.basename(source.root) for source in self._sources if source.root), "")
+
     def _nameOfFiles(self):
         """Name of the added folder. Single files belong to the default project."""
-        roots = [source.root for source in self._sources if source.root]
-        return (os.path.basename(roots[0]) if roots else "") or DEFAULT_PROJECT
+        return self._nameOfFolder() or self.dataModelHandler.defaultProjectName
 
     def _suggestedName(self):
         """A name for a new project that no other one has."""
         name = self._nameOfFiles()
-        if name == DEFAULT_PROJECT and (self._create or self._find(name)):
+        if not self._nameOfFolder() and (self._create or self._find(name)):
             name = os.path.basename(os.path.dirname(self._sources[0].path)) if self._sources else ""
         number, suggestion = 2, name
         while suggestion and self._find(suggestion):
