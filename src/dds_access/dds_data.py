@@ -287,7 +287,9 @@ class BuiltInReceiver(QObject):
         self.running = True
 
     def run(self):
-        logging.info(f"Running BuiltInReceiver ... (thread: {QThread.currentThread()})")
+        # Without the QThread: Qt takes a lock to write it, which another thread can hold while
+        # it waits for Python. Both would wait forever.
+        logging.info("Running BuiltInReceiver ...")
 
         while self.running:
             time.sleep(2)
