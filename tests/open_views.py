@@ -59,8 +59,13 @@ def problem(text):
     result["problems"].append(f"{step}: {text}")
 
 
+# Deleting them while another thread uses Qt can block both threads forever.
+event_loops = []
+
+
 def wait(ms):
     loop = QEventLoop()
+    event_loops.append(loop)
     QTimer.singleShot(ms, loop.quit)
     loop.exec()
 
